@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园健康管家 · 杉团陪伴版概念稿</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#193f38;--main:#146952;--soft:#e6f4e9;--base:#f7f8f3;--muted:#536b63;--edge:#dce6df}
+body{background:var(--base);color:var(--ink);margin:0;font:15px/1.7 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:.02em}
+button{font:inherit;color:inherit;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;min-width:44px;min-height:44px;padding:0 10px;border-radius:16px;transition:transform .18s ease,background .18s}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #15815d;outline-offset:3px}
+svg{flex-shrink:0;display:block}
+main{max-width:1110px;margin:auto;min-height:100dvh;padding:28px 30px 50px}
+header,.row,.logo,nav,.bar,.line,.quick,.stats,.actions{display:flex;align-items:center}
+header,.bar,.line{justify-content:space-between}
+.logo{gap:8px;font-weight:800;font-size:20px}
+.logo>svg{color:var(--main)}
+header{margin-bottom:22px}
+.row{gap:8px}
+.date,.dim,small{font-size:13px;font-weight:500;color:var(--muted)}
+.tools button{background:white;border:1px solid var(--edge);font-size:13px}
+nav{gap:5px}nav button{color:var(--muted);padding:0 18px}nav button.active{background:#dff0df;color:#0c674c}
+#scene{overflow:hidden;position:relative;isolation:isolate;border-radius:32px;min-height:340px;background:linear-gradient(148deg,var(--sky),var(--pale));padding:42px 5%;display:flex;align-items:center}
+#scene .art{z-index:-1;position:absolute;right:0;bottom:0;width:min(74%,720px);height:auto;pointer-events:none}
+#character{width:235px;position:absolute;right:6%;bottom:7%;padding:0;transform-origin:50% 85%;border-radius:50%}
+#character>svg{width:100%;overflow:visible}
+#character:hover{transform:translateY(-3px) rotate(-2deg)}
+.copy{max-width:46%;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:6px;color:var(--ink);background:#ffffffba;padding:5px 13px;font-size:13px;border-radius:30px;font-weight:650}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3vw,38px);letter-spacing:-.025em;line-height:1.32;margin:14px 0 8px}
+h2{font-size:19px}
+p{font-size:15px}
+.copy p{min-height:26px}
+.primary{background:var(--main);color:white;box-shadow:0 3px 0 #0a4a38;font-weight:650;padding:8px 21px;min-height:46px}
+.primary:hover{background:#0e513f}
+.copy .primary{margin-top:20px}
+.primary:active{box-shadow:none;transform:translateY(2px)}
+#below{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:22px;margin-top:24px}
+.stack{display:grid;align-content:start;gap:20px}
+.box{background:white;border:1px solid #e3e8dd;box-shadow:0 5px 18px #20413106;border-radius:24px;padding:22px}
+.bar{margin-bottom:14px}
+.line{padding:10px 0;gap:10px}
+.line+.line{border-top:1px solid var(--edge)}
+.line>b{font-size:14px}.line .dim{margin-right:auto}
+.quick,.stats,.actions{gap:10px}
+.quick button{padding:16px 6px;flex:1;display:grid;justify-items:center;gap:6px;border-radius:22px;font-size:15px;box-shadow:inset 0 -3px 0 #17352808}
+.quick button:nth-child(1){background:#ffeac3;color:#754c1f}
+.quick button:nth-child(2){background:#ffdece;color:#873c2b}
+.quick button:nth-child(3){background:#e6e3fc;color:#474983}
+.quick button:hover{transform:translateY(-3px)}
+.quick svg{width:55px;height:46px;transition:.18s}
+.quick button:hover svg{transform:rotate(-7deg)}
+.stats{justify-content:space-around;text-align:center}
+.stats>div{flex:1}
+.stats>div+div{border-left:1px solid var(--edge)}
+.stats strong{font:700 26px/1.3 "Segoe UI",sans-serif}
+.stats small{display:block}
+.stats em{font-size:12px;font-style:normal;margin-left:3px}
+.actions{flex-wrap:wrap}
+.actions button,.soft{background:var(--base);flex:auto;font-size:14px}
+.actions button.active,.actions button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--main);background:var(--soft);color:var(--main)}
+.actions button:hover,.soft:hover{background:var(--soft)}
+.actions button.primary{background:var(--main)}
+.note{margin-top:12px;border-radius:15px;padding:12px 15px;background:#eef6e9;font-size:14px}
+.link{color:var(--main);font-size:14px;padding:0 4px;text-decoration:underline;text-underline-offset:5px}
+.tag{color:var(--muted);font-size:12px;border:1px solid var(--edge);border-radius:99px;padding:2px 10px}
+#tip{margin:20px 0 0;text-align:center;font-size:12px;color:var(--muted)}
+.rest #scene{color:#fff}
+.rest .copy .primary{background:#ffde97;color:#352f49;box-shadow:0 3px 0 #b28258}
+.rest .chip{background:#ffffff26;color:white}.lights-off .window{opacity:.16}.lights-off #scene{background:linear-gradient(148deg,#19234b,#434b82)}.lights-off .art{filter:brightness(.72)}
+.rest h1{color:#fff7db}
+.time{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#scene .art .sky-detail{animation:drift 5s ease-out both}
+.enter{animation:enter .3s both}
+#character .wave{transform-origin:151px 133px;animation:wave .85s ease-in-out 2}
+#character .sprout{transform-origin:114px 67px;animation:nod 1.2s ease-in-out 2}
+#character .book{transform-origin:115px 156px;animation:leaf .65s ease-out both}
+#character .mark{animation:drop .55s ease-out both}
+#character .jump{transform-origin:110px 206px;animation:jump .75s ease-out both}
+#character .confetti{animation:rain 1s ease-out both}
+#character .zzz{animation:zzz 2s ease-out 2}
+#character .blink{transform-origin:100px 108px;animation:blink 3s 2}
+@keyframes drift{from{transform:translateX(-10px)}}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+@keyframes wave{0%,100%{transform:rotate(0)}38%{transform:rotate(-28deg)}72%{transform:rotate(15deg)}}
+@keyframes nod{40%{transform:rotate(13deg)}75%{transform:rotate(-9deg)}}
+@keyframes leaf{from{transform:translateY(10px) rotate(8deg)}}
+@keyframes drop{from{opacity:0;transform:translateY(-34px)}}
+@keyframes jump{0%,100%{transform:none}12%{transform:scale(1.07,.9)}44%{transform:translateY(-23px) scale(.98,1.05)}77%{transform:scale(1.07,.9)}}
+@keyframes rain{0%{opacity:0;transform:translateY(40px)}35%{opacity:1;transform:translateY(-22px)}100%{opacity:0;transform:translateY(28px)}}
+@keyframes zzz{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(-4px)}}
+@keyframes blink{0%,73%,80%,100%{transform:scaleY(1)}76%{transform:scaleY(.08)}}
+@media (max-width:899px){
+ main{max-width:630px;padding:18px 16px calc(104px + env(safe-area-inset-bottom))}
+ nav{position:fixed;z-index:8;bottom:0;left:0;right:0;border-top:1px solid var(--edge);background:#fff;padding:7px 10px calc(9px + env(safe-area-inset-bottom));gap:2px}
+ nav button{flex:1;flex-direction:column;gap:2px;font-size:13px;padding:5px 0;line-height:1.45}
+ nav button.active{background:#e7f4e9}
+ .logo{font-size:17px;gap:5px}
+ .date{display:none}
+ header{margin-bottom:14px}
+ #scene{min-height:304px;display:block;padding:22px;border-radius:26px}
+ #scene .art{width:440px;right:-3%;mask-image:linear-gradient(to bottom,transparent 6%,black 35%)}
+ #character{width:162px;bottom:4%;right:5%}
+ .copy{max-width:100%;pointer-events:none}
+ .copy button{pointer-events:auto}
+ .copy h1{margin:10px 0 4px;font-size:25px}
+ .copy p{font-size:14px;max-width:85%;line-height:1.6}
+ .copy .primary{margin-top:19px;padding:8px 16px}
+ #below{grid-template-columns:100%;gap:16px;margin-top:16px}
+ .stack{gap:16px}
+ .quick button{padding:12px 3px;gap:3px}
+ .box{padding:17px;border-radius:20px}
+ h2{font-size:17px}
+ .actions{gap:7px}
+ .actions button{font-size:14px;padding-inline:9px}
+}
+@media(max-width:420px){
+ #character{width:44%;bottom:5%;right:2%}
+ #scene .art{right:-4%;width:408px}
+ #scene{padding:18px;min-height:292px}
+ .copy p{max-width:100%}
+ .tools{gap:4px}
+ .logo{font-size:16px}
+}
+@media(max-width:365px){.logo{font-size:14px}.tools button{padding:0 6px}.copy h1{font-size:22px}.copy .primary{font-size:14px;padding:8px 12px}#scene .art{right:-10%;width:371px}#scene{min-height:286px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.still *{animation:none!important;transition:none!important}
+</style>
+<body><main><header>
+<div class="logo"><svg width="32" height="34" viewBox="0 0 32 34" fill="none"><path d="M16 14Q-1 14 2 2Q15 0 16 14M16 14Q15 0 31 2Q32 14 16 14" fill="#81bb46"/><path d="M16 10Q31 10 31 24Q31 33 16 33Q1 33 1 24Q1 10 16 10" fill="#176d55"/><path stroke="white" stroke-width="2.6" stroke-linecap="round" d="M10 21v2m12-2v2m-8 2q2 3 4 0"/></svg>校园健康管家</div>
+<nav aria-label="切换页面"></nav>
+<div class="row tools"><span class="date">12 月 17 日　周四</span><button id="motion" aria-label="减少动效" aria-pressed="false">动效开</button><button id="reset">重置</button></div>
+</header>
+<div id="scene"></div><div id="below"></div>
+<p id="tip">界面概念稿 · 时间与记录为演示样例 · 刷新后复位</p>
+<div aria-live="polite" id="live" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pages=['今天','学习','运动','休息'];
+const names=['today','study','move','rest'];
+const artPaths=[
+'<path d="M3 11 12 3l9 8v9H3z"/><path d="M9 20v-6h6v6"/>',
+'<path d="M2 5q5-2 10 1q5-3 10-1v15q-5-2-10 1q-5-3-10-1zM12 6v15"/>',
+'<circle cx="16" cy="4" r="2"/><path d="m5 10 4-4 6 3 2 4h5m-9-5-4 6 6 2v5m-5-9-3 5-5 1"/>',
+'<path d="M20 16A9 9 0 0 1 8 3a9.5 9.5 0 1 0 12 13ZM17 3v6m-3-3h6"/>'
+]
+function icon(i){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.95" aria-hidden="true">'+artPaths[i]+'</svg>'}
+const nav=document.querySelector('nav')
+nav.innerHTML=pages.map((p,i)=>'<button data-page="'+i+'">'+icon(i)+p+'</button>').join('')
+const colors=[['#bce6f7','#f5f5cf'],['#fbe3b8','#fff4d9'],['#ffc7a2','#fff1bc'],['#293669','#7078ae']]
+const sun='<circle cx="470" cy="88" r="54" fill="#fff5c2" opacity=".5"/><circle cx="470" cy="88" r="39" fill="#ffdc7e"/>'
+const cloud='<g fill="#fff" opacity=".82" class="sky-detail"><path d="M180 106q19-12 39-8q30-38 60-2q24-6 39 10Z"/><path d="M534 64q18-17 39-10q25-36 54-3q19-4 40 13Z"/></g>'
+function scene(i){
+const night=i===3
+const roof=night?'#384574':'#51846c',wall=night?'#6673a7':'#fff2cd',glass=night?'#ffdf8c':'#79ab9b'
+return `<svg class="art" viewBox="0 0 700 330" aria-hidden="true">
+<defs>
+<g id="tree"><path d="M0 0C-48 0-36-35-23-48C-28-69-9-95 0-95C20-94 26-68 25-51C51-14 25 0 0 0" fill="currentColor"/><path d="M0 15V-67m1 40 14-17m-15 7-13-15" fill="none" stroke="#255948" stroke-width="3" stroke-linecap="round"/></g>
+<pattern id="pane" width="19" height="22" patternUnits="userSpaceOnUse"><path fill="${glass}" d="M3 1h10v14H3z"/></pattern>
+<g id="star"><path d="M0 -11Q1 0 9 0Q0 1 0 11Q-2 0-9 0Q-1-1 0-11" fill="#fff5be"/></g>
+</defs>
+${night?'<path fill="#ffeba7" d="M429 48a43 43 0 1 0 50 54a42 42 0 0 1-50-54"/>'+[[320,105],[187,182],[565,52],[618,110],[532,122],[665,33],[221,75],[389,138],[312,41]].map(([x,y])=>'<use href="#star" x="'+x+'" y="'+y+'"/>').join(''):sun+cloud}
+<path d="M0 325Q125 260 198 262C284 265 319 130 426 170Q597 209 700 112V330H0" fill="${night?'#49568d':'#b8d9aa'}"/>
+<path d="M30 330Q163 251 308 241Q442 222 503 199Q628 136 700 175V330H30" fill="${night?'#384777':'#7eb9a1'}"/>
+${i===2?'<g fill="none" stroke="#b16b44" stroke-width="4"><path d="M310 245V144M356 230v-104M403 220v-110"/></g><path fill="#fff5d8" d="M310 144l44 11-44 11M403 110l44 11-44 11"/><path fill="#eb7148" d="M356 126l44 11-44 11"/>':`<g transform="translate(272 105)">
+<path fill="${wall}" d="M0 64h304v108H0Z"/>
+<path class="window" fill="url(#pane)" d="M6 75h292v83H6Z"/>
+<path fill="${roof}" d="M-9 65L14 43H283L314 65Z"/>
+<path fill="${wall}" d="M68 26h82v137H68zM85-6h48v55H85z"/>
+<path fill="${roof}" d="M75-3l34-29 34 29ZM56 43l25-22h55l27 22Z"/>
+<path fill="#44756a" d="M89 154v-28a20 20 0 0 1 40 0v28Z"/>
+<circle cx="109" cy="72" r="19" fill="#fff8db" stroke="${roof}" stroke-width="4"/>
+<path d="M109 57v16l12 5M109-28v-17" fill="none" stroke="${roof}" stroke-width="3" stroke-linecap="round"/>
+<path fill="#f88c52" d="M110-45l29 6-29 6Z"/></g>`}
+<g color="${night?'#293963':'#4b9468'}"><use href="#tree" x="259" y="240"/><use href="#tree" x="655" y="201"/><use href="#tree" transform="translate(701 210) scale(1.6)"/></g>
+<g color="${night?'#52679c':i===2?'#e89752':'#92c561'}"><use href="#tree" x="304" y="253"/><use href="#tree" transform="translate(208 275) scale(.72)"/><use href="#tree" x="621" y="231"/></g>
+<path d="M0 330Q178 271 353 246T700 230V330Z" fill="${night?'#384777':'#b4d879'}"/>
+${i===2?'<path d="M0 330Q333 212 700 245V330Z" fill="#e48157"/><path d="M80 331Q333 221 700 266M188 331Q380 241 700 286M279 331Q455 261 700 307" fill="none" stroke="#fff3ce" stroke-width="3"/>':`<path d="M0 330Q224 254 400 271T700 246V330Z" fill="${night?'#23365b':'#81bf6c'}"/><path d="M390 249Q233 273 330 305L409 330H556Q256 275 410 247Z" fill="${night?'#576da1':'#ffe2a3'}"/>`}
+<path d="M0 330Q84 272 130 300Q168 259 206 298Q269 269 306 330ZM615 330Q615 298 649 286Q658 225 700 232V330" fill="${night?'#1e2e54':'#338361'}"/>
+${[[95,317],[178,298],[223,312],[286,293],[660,301],[684,269],[284,261]].map(([x,y])=>`<g transform="translate(${x} ${y})" fill="#fff8d7"><ellipse rx="4" ry="10"/><ellipse rx="10" ry="4"/><circle r="3.5" fill="#fcb74c"/></g>`).join('')}
+</svg>`}
+function buddy(i,happy){
+const reading=i===1&&!happy, sport=i===2, sleep=i===3
+return `<button id="character" data-do="replay" aria-label="重播杉团动作">
+<svg viewBox="0 0 220 225" aria-hidden="true">
+<ellipse cx="112" cy="204" rx="79" ry="11" fill="#203f3c" opacity=".18"/>
+<g class="${happy||sport?'jump':''}" stroke="#294a3e" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round">
+<g class="sprout">
+<path d="M107 68Q108 44 95 37M107 52Q115 30 125 26" stroke-width="6" fill="none"/>
+<path d="M105 48Q70 52 60 19Q98 11 105 48" fill="#8cca47"/>
+<path d="M110 42Q112-2 163 7Q154 48 110 42" fill="#a6d94a"/>
+<path d="M108 45l-25-15m30 9 23-18" stroke="#4e8a3d" stroke-width="3"/>
+</g>
+<ellipse fill="#fff8db" cx="74" cy="189" rx="21" ry="17"/>
+<ellipse fill="#fff8db" cx="148" cy="189" rx="21" ry="17"/>
+<path fill="#fffdf2" d="M31 135C20 91 55 50 109 50S193 91 188 135Q198 193 110 193Q22 193 31 135Z"/>
+<path d="M35 143Q66 187 119 181Q170 176 184 145Q182 189 110 190Q40 189 35 143" fill="#f5e8c9" stroke="none"/>
+<path d="M72 63Q45 75 42 98" stroke="#fff" stroke-width="8" fill="none"/>
+${sport?'<path d="M176 75q23-30 32-11l-28 21q32-7 29 10l-33-5" fill="#ff8147"/><path d="M38 89Q99 74 181 89L173 73Q118 53 48 74Z" fill="#ff9256"/><path d="M47 80Q109 64 174 81" stroke="#fff7d4" fill="none" stroke-width="4"/>':''}
+<g fill="#ffb09d" stroke="none"><ellipse cx="57" cy="125" rx="14" ry="7.5"/><ellipse cx="154" cy="125" rx="14" ry="7.5"/></g>
+${sleep?'<path d="M62 110q11 12 22 0m43 0q11 12 22 0m-49 17q5 4 10 0" fill="none"/>':happy?'<path d="M61 113q10-15 22 0m44 0q10-15 22 0" fill="none"/><path d="M94 121h23q-10 27-23 0" fill="#ff9577"/>':'<g class="blink" fill="#223c34" stroke="none"><ellipse cx="74" cy="107" rx="6" ry="9"/><ellipse cx="137" cy="107" rx="6" ry="9"/><circle cx="72" cy="104" r="2" fill="white"/><circle cx="135" cy="104" r="2" fill="white"/></g><path d="M97 117q9 13 18 0" fill="none"/>'}
+${reading?`<g class="book"><path d="M106 154Q76 137 43 140l8 49q33-2 55 8q27-9 57-8l9-49q-33-3-66 14Z" fill="#329779"/><path d="M106 154v42M51 147q26 0 47 13m16 0q20-13 47-13" fill="none" stroke="#d9f6dc" stroke-width="3"/><path d="M41 151q25-7 22 16q-4 16-22 7q-19-8 0-23m129 0q-22-7-20 16q4 16 22 7q19-8-2-23" fill="#fffdf2"/><path class="mark" d="M125 147l14-4-2 30-6-6-8 7Z" fill="#ffbf52" stroke-width="2"/></g>`:
+ sleep?'<path d="M22 174Q-1 140 48 145Q104 157 169 145Q213 138 190 178Q222 212 160 204Q107 199 53 206Q-5 213 22 174Z" fill="#aba4ec"/><path d="M83 151q-6 15-18 15t-12-17m73 3q9 16 21 14t12-18" fill="#fffdf2"/><path d="M110 165l4 10 11 1-8 7 2 11-9-5-10 5 2-11-8-7 11-1Z" stroke="none" fill="#fff6a6"/>':
+ `<path d="M48 133L132 182" stroke="#623f27" stroke-width="10"/><path d="M48 133L132 182" stroke="#f39843" stroke-width="5"/><rect x="110" y="151" width="55" height="39" rx="13" fill="#ffad45" transform="rotate(-9 135 170)"/><path d="M111 170l49-8" stroke-width="3"/><rect x="130" y="162" width="10" height="11" rx="3" fill="#fff3ba" stroke-width="2.5"/>
+ <path d="M47 138q-27-10-30 13q5 28 34 7" fill="#fffdf2"/>
+ <g class="wave"><path d="M170 129Q182 96 197 111Q213 131 179 151" fill="#fffdf2"/></g>`}
+</g>
+${sleep?'<g class="zzz" fill="#fff6b7" font-family="sans-serif" font-size="24" font-weight="bold"><text x="163" y="55">z</text><text x="183" y="36" font-size="30">Z</text></g>':''}
+${happy?'<g class="confetti" stroke-width="7" stroke-linecap="round"><path d="M20 45l8 10m160-9 8-10M11 96l8-5" stroke="#ff955b"/><path d="M47 49l6 2m134 12 10 7M50 4l2 10" stroke="#ffcc33"/></g>':''}
+</svg></button>`}
+function sticker(i){
+return `<svg viewBox="0 0 60 48" aria-hidden="true" stroke="#304a41" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${[
+'',
+'<path d="M5 11Q15 7 29 16Q41 7 54 11L53 41Q40 38 29 45Q16 38 6 41Z" fill="#75b998"/><path d="M8 6Q23 4 29 13Q41 4 51 6L50 36Q40 34 29 40Q18 34 9 36Z" fill="#fffdf0"/><path d="M29 13V40M14 16L23 19M14 23L23 26" fill="none"/><path d="M36 10l7-3v19l-4-4-3 5Z" fill="#ffc055"/>',
+'<path d="M8 21l9-12q6 10 13 8l8-4 4 9 12 7q4 5-1 11H11Q4 34 8 21Z" fill="#ff9552"/><path d="M8 32q17-3 29 2h18q2 6-3 7H10Z" fill="#fff9df"/><path d="M39 17l-7 5m11-1-7 5m-9-2-7 6m2-11-9 8" stroke="#fffae0"/><path d="M4 15h4M1 9h8"/>',
+'<path d="M36 3Q23 21 48 30Q34 51 15 36T15 8Q22 1 36 3Z" fill="#ffdb77"/><path d="M17 23q4 5 8 1" fill="none"/><path d="M46 3l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#fffcda"/>'
+][i]}</svg>`}
+let tab=0, state={}
+function reset(){state={mood:'',study:'due',mins:3,saved:false,nap:20,quiet:false,kind:'散步',more:false}}
+reset()
+function btn(label,action,cls='soft'){return `<button class="${cls}" data-do="${action}">${label}</button>`}
+function choice(values,selected,action){return '<div class="actions">'+values.map(v=>`<button data-do="${action}" data-value="${v}" aria-pressed="${selected===v}">${v}</button>`).join('')+'</div>'}
+function box(label,body,tag=''){return `<section class="box"><div class="bar"><h2>${label}</h2>${tag?'<span class="tag">'+tag+'</span>':''}</div>${body}</section>`}
+function stat(label,value,unit){return `<div><strong>${value}</strong><em>${unit}</em><small>${label}</small></div>`}
+function line(time,title,info){return `<div class="line"><small>${time}</small><b>${title}</b><span class="dim"></span><small>${info}</small></div>`}
+function draw(announce=true){
+ const st=state.study,walked=st==='walked',back=st==='back',resting=st==='resting',later=st==='later'
+ let tag,title,message,action,cta,left,right,happy=false
+ const steps=walked?3:0
+ const total=8+steps+(state.saved?state.mins:0)
+ if(tab===0){
+ tag='周四 · 校园日常'
+ title=state.mood==='眼睛累'?'看看窗外吧':state.mood==='想动动'?'出去走一走吧':state.mood==='有点累'?'给自己一小段空闲':state.mood?'状态不错呀！':'下午好，今天怎么样？'
+ message=state.mood?'按你刚才的感受，选个小行动。':'课间有空吗？和杉团去走走吧。'
+ cta=['有点累','眼睛累'].includes(state.mood)?'歇一会儿':'去走走'
+ action=cta==='去走走'?'go2':'go3'
+ left=`<div class="quick">${[1,2,3].map(i=>`<button data-page="${i}">${sticker(i)}${['','去学习','动一动','休息一下'][i]}</button>`).join('')}</div>`+
+ box('现在感觉如何？',choice(['状态好','眼睛累','想动动','有点累'],state.mood,'mood'),'可选')
+ right=box('今天的足迹',`<div class="stats">${stat('学习间歇',1+(walked||resting?1:0),'次')+stat('运动时长',total,'分钟')+stat('昨夜睡眠','7.5','小时')}</div>`,'示例记录')+
+ box('最近记录', (state.saved?line('刚刚',state.kind,state.mins+' 分钟'):'')+(walked?line('14:52','课间步行','3 分钟'):'')+line('12:30','午间休息','20 分钟')+line('10:12','去教学楼','8 分钟'))
+ }else if(tab===1){
+ tag='图书馆 · 安静模式'
+ title=walked?'记好啦，继续看书吧':resting?'给眼睛放个假':back?'刚才休息过吗？':later?'好，等你做完这题':'有空时，歇一会儿'
+ message=walked?'已补记步行 3 分钟，提醒已收回。':resting?'可以放下手机，看看远处。':back?'你刚离开了 5 分钟。':later?'计时继续，书签留在这里。':'已学习 52 分钟，要起来走走吗？'
+ cta=walked?'撤销间歇':resting?'继续学习':back?'刚走了 3 分钟':later?'这题做完了':'做完这题'
+ action=walked||resting?'due':back?'walked':later?'resting':'later'
+ happy=walked
+ left=box('人机交互 · 第三章',`<div class="line"><strong class="time" style="font-size:31px">${walked?'00:49:00':'00:52:00'}</strong><small>${resting?'已暂停':'本次学习'}</small></div><div class="note">进度便签 · 回来先核对图 3 的单位</div>`,'示例计时')
+ right=box('休息提醒',`<div class="actions">${back?btn('还在学习','due')+btn('跳过','skip'):walked?btn('查看今天','go0'):resting?btn('明天继续','go3'):btn('现在休息','resting')+btn('5 分钟后','delay')}</div>`+(!walked&&!back&&!resting?btn('模拟离开 5 分钟后返回','back','link'):'')+(st==='skip'?'<p class="dim">已跳过核实，本次活动未知。</p>':''),'可撤回')
+ if(st==='delay'){title='好，5 分钟后提醒';message='学习计时继续。';action='due';cta='撤销延后'} if(st==='skip'){title='继续按自己的节奏来';message='已跳过这次核实。';action='due';cta='重新体验'}
+ }else if(tab===2){
+ tag='操场 · 课间活动'
+ title=state.saved?'完成啦，辛苦了！':state.more?'刚才动了多久？':'课间，动一动'
+ message=state.saved?'已记录'+state.kind+' '+state.mins+' 分钟。':state.more?'保存前可以改成实际时长。':'小段空闲，也能出去透透气。'
+ cta=state.saved?'撤销记录':state.more?'确认保存':'体验'+state.mins+'分钟'+state.kind
+ action=state.saved?'undoMove':state.more?'save':'trial'
+ happy=state.saved
+ left=box('选择活动',state.saved?'<p>'+state.kind+' · '+state.mins+' 分钟</p>':choice(['散步','慢跑','拉伸','自由活动'],state.kind,'kind'),'手动选择')
+ right=box(state.saved?'今天已运动':state.more?'实际时长':'可用时间',state.saved?'<p>'+total+' 分钟</p>'+btn('查看今天','go0','link'):choice(['3 分钟','5 分钟','10 分钟'],state.mins+' 分钟','mins')+'<small>概念稿会直接跳到结算，不会开始真实计时。</small>')
+ }else{
+ tag='宿舍 · 睡前'
+ title=state.quiet?'晚安，明天见':'今晚就到这里吧'
+ message=state.quiet?'已静音至明早 07:00。':'记下进度，明天接着来。'
+ cta=state.quiet?'撤销收尾':'结束今天'
+ action='toggleQuiet'
+ left=box('留一句给明天','<p>回来先核对图 3 的单位</p><div class="note">'+(state.quiet?'进度已保存 · 实际入睡时间待补记':'收尾只会静音，实际睡眠明早再填。')+'</div>','进度便签')
+ right=box('午休时长',choice(['15 分钟','20 分钟','30 分钟'],state.nap+' 分钟','nap')+'<p class="dim" style="margin-top:12px">仅在页面前台提示。锁屏请另设系统闹钟。</p>')
+ }
+ document.body.classList.toggle('rest',tab===3);document.body.classList.toggle('lights-off',tab===3&&state.quiet)
+ Array.from(nav.children).forEach((el,i)=>{el.classList.toggle('active',i===tab);if(i===tab)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')})
+ const hero=$('scene')
+ hero.style.setProperty('--sky',colors[tab][0]);hero.style.setProperty('--pale',colors[tab][1])
+ const focused=document.activeElement
+ const keep=focused?.dataset?.do, val=focused?.dataset?.value
+ hero.innerHTML=scene(tab)+buddy(tab,happy)+`<div class="copy enter"><span class="chip">${tag}</span><h1>${title}</h1><p>${message}</p>${btn(cta,action,'primary')}</div>`
+ $('below').innerHTML=`<div class="stack">${left}</div><div class="stack">${right}</div>`
+ if(keep)Array.from(document.querySelectorAll('[data-do]')).find(el=>el.dataset.do===keep&&el.dataset.value===val)?.focus({preventScroll:true})
+ if(announce)$('live').textContent=title+' '+message
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return
+ const {page,do:act,value}=b.dataset
+ if(b.id==='motion'){
+ const still=document.body.classList.toggle('still')
+ b.textContent=still?'动效关':'动效开';b.setAttribute('aria-pressed',String(still));return
+ }
+ if(b.id==='reset'){reset();tab=0}
+ else if(page!==undefined||act?.startsWith('go')){tab=Number(page??act.slice(2));window.scrollTo(0,0)}
+ else if(act==='kind'||act==='mood')state[act]=value
+ else if(act==='nap'||act==='mins')state[act]=parseInt(value)
+ else if(act==='toggleQuiet')state.quiet=!state.quiet
+ else if(act==='trial')state.more=true
+ else if(act==='save'){state.saved=true;state.more=false}
+ else if(act==='undoMove')state.saved=false
+ else if(act==='replay'){const ch=$('character');ch.getAnimations({subtree:true}).forEach(a=>{a.currentTime=0;a.play()});return}
+ else state.study=act
+ draw()
+})
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('motion').click()
+draw(false)
+</script></body></html>
