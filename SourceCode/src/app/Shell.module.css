@@ -158,3 +158,18 @@
   a:is(:hover, [aria-current='page']) {
   background: var(--night-active);
 }
+
+.shell:has([data-focus]) :is(.sidebar, .mobileSettings) {
+  display: none;
+}
+.content:has([data-focus]) {
+  left: 0;
+  margin: 0;
+  width: 100%;
+  padding: 0;
+  gap: 0;
+}
+
+.content:has([data-focus]) > :is(:global(.notice), section[aria-label='迷你播放器']) {
+  display: none;
+}

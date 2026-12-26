@@ -24,10 +24,16 @@ const suggestions = {
   闭眼: { kind: 'break', name: '闭眼短休', minutes: 3, tip: '放下手机，安静地歇一会儿。' },
 } as const
 
-export function Fatigue({ studyId }: { studyId: string }) {
+export function Fatigue({
+  studyId,
+  onDone,
+}: {
+  studyId: string
+  onDone?: (saved: boolean) => void
+}) {
   const { state, send, place } = useApp()
   const launch = useLaunch()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!onDone)
   const [tags, setTags] = useState<FatigueLabel[]>([])
   const [index, setIndex] = useState(0)
   const [saved, setSaved] = useState(false)
@@ -35,27 +41,30 @@ export function Fatigue({ studyId }: { studyId: string }) {
   const ordered = [...new Set([...tags, '闭眼' as const, ...fatigueLabels])]
   const options = ordered.map((key) => suggestions[key]).filter((v) => !quiet || v.kind !== 'walk')
   const choice = options[index % options.length]!
-  function close() {
+  function close(recorded = false) {
+    onDone?.(recorded)
     setOpen(false)
     setIndex(0)
     setTags([])
   }
   return (
     <div className={styles.before} data-feelings>
-      <button
-        type="button"
-        className={styles.toggle}
-        aria-expanded={open}
-        onClick={() => {
-          setSaved(false)
-          if (open) close()
-          else setOpen(true)
-        }}
-      >
-        <HeartPulse size={17} />
-        有点累<span>自评</span>
-        <ChevronDown size={16} />
-      </button>
+      {!onDone && (
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={open}
+          onClick={() => {
+            setSaved(false)
+            if (open) close()
+            else setOpen(true)
+          }}
+        >
+          <HeartPulse size={17} />
+          有点累<span>自评</span>
+          <ChevronDown size={16} />
+        </button>
+      )}
       {saved && <p role="status">已记下感受，学习计时继续。</p>}
       {open && (
         <>
@@ -102,7 +111,7 @@ export function Fatigue({ studyId }: { studyId: string }) {
                   className={styles.link}
                   onClick={() => {
                     send({ type: 'recordFatigue', studyId, tags })
-                    close()
+                    close(true)
                     setSaved(true)
                   }}
                 >
@@ -111,7 +120,7 @@ export function Fatigue({ studyId }: { studyId: string }) {
               </div>
             </>
           )}
-          <button type="button" className={styles.link} onClick={close}>
+          <button type="button" className={styles.link} onClick={() => close()}>
             跳过自评
           </button>
         </>

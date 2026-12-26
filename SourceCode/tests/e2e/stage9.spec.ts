@@ -94,6 +94,7 @@ test('M06 手选校园地标、途经点、缩短与自由步行，校验跨日�
 test('M06 学习发起往返路线，提前折返再刷新，实际六分钟只计一次间歇', async ({ page }) => {
   await page.goto('/#/study')
   await button(page, '开始学习').click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByText('校园步行', { exact: true }).click()
   await page.getByLabel(/内部预览/).check()
   await expect(page.getByText('10 分钟', { exact: true })).toBeVisible()
@@ -108,7 +109,8 @@ test('M06 学习发起往返路线，提前折返再刷新，实际六分钟只�
   await page.getByLabel('实际时长').fill('360')
   await button(page, '保存记录').click()
   await expect(page.getByText('继续学习', { exact: true })).toBeVisible()
-  await page.getByText('结束学习').click()
+  await page.getByRole('button', { name: '结束学习', exact: true }).click()
+  await page.getByText('确认结束学习').click()
   await expect(page.getByText(/已确认间歇 1 次/)).toBeVisible()
   await expect(page.getByRole('button', { name: /运动时长/ })).toContainText('6 分钟')
   await page.getByRole('navigation').getByText('运动').click()

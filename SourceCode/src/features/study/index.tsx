@@ -1,3 +1,5 @@
+import { Focus, StudySheet } from './Focus'
+import focus from './Focus.module.css'
 import { StudyTools } from './StudyTools'
 import { timeConflict, conflictMessage } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
@@ -16,10 +18,10 @@ import {
   Coffee,
   Footprints,
   Moon,
+  Maximize2,
   Pause,
   PencilLine,
   Play,
-  Square,
   Undo2,
 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
@@ -44,60 +46,82 @@ import styles from './Study.module.css'
 
 const Posture = lazy(() => import('./Posture'))
 
-function PostureEntry() {
-  const [open, setOpen] = useState(false)
+function PostureEntry({
+  open,
+  toggle,
+  focused,
+}: {
+  open: boolean
+  toggle: (open: boolean) => void
+  focused: boolean
+}) {
   if (open)
     return (
-      <Suspense fallback={<p role="status">正在打开坐姿提示…</p>}>
-        <Posture close={() => setOpen(false)} />
-      </Suspense>
+      <div className={focused ? focus.camera : undefined}>
+        <Suspense fallback={<p role="status">正在打开坐姿提示…</p>}>
+          <Posture close={() => toggle(false)} />
+        </Suspense>
+      </div>
     )
+  if (focused) return null
   return (
-    <button className={styles.posture} onClick={() => setOpen(true)} aria-label="坐姿提示">
+    <button className={styles.posture} onClick={() => toggle(true)} aria-label="坐姿提示">
       <ScanFace size={20} />
       坐姿提示 <small>可选 · 开启前先了解相机用途</small>
     </button>
   )
 }
 
-function Desk({ now, children, session }: { now: number; children: ReactNode; session?: Session }) {
+function Desk({
+  now,
+  children,
+  session,
+  focused,
+}: {
+  focused?: boolean
+  now: number
+  children: ReactNode
+  session?: Session
+}) {
   const { place, state } = useApp()
   const running = state.runtime.activeRef?.kind === 'study'
   const quiet = prefersQuiet(state, place, now)
   return (
-    <div className={campus.page}>
-      <CampusHeader title="学习" now={now} />
-      <section className={campus.hero} data-scene="desk">
-        <div className={campus.copy}>
-          <span className={campus.chip}>
-            <BookOpen size={16} />
-            {session
-              ? running
-                ? '本次学习'
-                : '已暂停'
-              : place === 'library'
-                ? '南理工 · 图书馆'
-                : '南理工 · 图书馆窗景'}
-            {quiet && ' · 安静'}
-          </span>
-          {session ? (
-            <>
-              <strong className={campus.time} role="timer">
-                {timerText(studySeconds(state, session, now))}
-              </strong>
-              <h2 className={styles.task} title={session.title}>
-                {session.title}
-              </h2>
-            </>
-          ) : (
-            <>
-              <h2>开始一段学习</h2>
-              <p>{quiet ? '安静自习，书签会提醒你休息。' : '专注一会儿，记得抬头看看窗外。'}</p>
-            </>
-          )}
-        </div>
-        <Companion pose="study" />
-      </section>
+    <div className={campus.page} data-focus={focused || undefined}>
+      {!focused && <CampusHeader title="学习" now={now} />}
+      {!focused && (
+        <section className={campus.hero} data-scene="desk">
+          <div className={campus.copy}>
+            <span className={campus.chip}>
+              <BookOpen size={16} />
+              {session
+                ? running
+                  ? '本次学习'
+                  : '已暂停'
+                : place === 'library'
+                  ? '南理工 · 图书馆'
+                  : '南理工 · 图书馆窗景'}
+              {quiet && ' · 安静'}
+            </span>
+            {session ? (
+              <>
+                <strong className={campus.time} role="timer">
+                  {timerText(studySeconds(state, session, now))}
+                </strong>
+                <h2 className={styles.task} title={session.title}>
+                  {session.title}
+                </h2>
+              </>
+            ) : (
+              <>
+                <h2>开始一段学习</h2>
+                <p>{quiet ? '安静自习，书签会提醒你休息。' : '专注一会儿，记得抬头看看窗外。'}</p>
+              </>
+            )}
+          </div>
+          <Companion pose="study" />
+        </section>
+      )}
       {children}
     </div>
   )
@@ -108,6 +132,14 @@ export function Study() {
   const { id } = useParams()
   const now = useNow()
   const study = currentStudy(state)
+  const [posture, setPosture] = useState(false)
+  const [mode, setMode] = useState<'desk' | 'focus'>()
+  const running = state.runtime.activeRef?.kind === 'study'
+  const focused = !!study && !!id && (mode ? mode === 'focus' : running)
+  function switchMode(active: boolean) {
+    setMode(active ? 'focus' : 'desk')
+    window.scrollTo(0, 0)
+  }
   if (id && (!study || study.id !== id)) return <Missing to="/study" />
   if (currentActivity(state))
     return (
@@ -116,12 +148,19 @@ export function Study() {
       </Desk>
     )
   return (
-    <Desk now={now} session={study}>
-      {(!study || state.runtime.activeRef?.kind === 'study') && <PostureEntry />}
+    <Desk now={now} session={study} focused={focused}>
+      {(!study || running) && <PostureEntry open={posture} toggle={setPosture} focused={focused} />}
       {!study ? (
         <StudyStart />
       ) : id ? (
-        <StudySession study={study} now={now} />
+        <StudySession
+          study={study}
+          now={now}
+          focused={focused}
+          switchMode={switchMode}
+          posture={posture}
+          togglePosture={setPosture}
+        />
       ) : (
         <Navigate replace to={'/study/' + study.id} />
       )}
@@ -298,7 +337,7 @@ function Backfill({ entry }: { entry: StudyBreak }) {
 }
 
 type Choice = Extract<StudyCommand, { type: 'respondReminder' }>['choice']
-function Reminder({ open }: { open: () => void }) {
+function Reminder({ open, focused }: { open: () => void; focused: boolean }) {
   const { state, send, place } = useApp()
   const now = useNow()
   const reminder = currentReminder(state)
@@ -331,7 +370,7 @@ function Reminder({ open }: { open: () => void }) {
         <button onClick={() => setExpanded(true)}>查看选择</button>
       </div>
     )
-  return (
+  const panel = (
     <section className={styles.card} data-bookmark>
       {reminder.hiddenAt !== undefined ? (
         <>
@@ -384,6 +423,16 @@ function Reminder({ open }: { open: () => void }) {
         </>
       )}
     </section>
+  )
+  return focused ? (
+    <StudySheet
+      label="学习间歇提醒"
+      dismiss={reminder.hiddenAt === undefined ? () => setExpanded(false) : undefined}
+    >
+      {panel}
+    </StudySheet>
+  ) : (
+    panel
   )
 }
 
@@ -474,7 +523,21 @@ function Note({
   )
 }
 
-function StudySession({ study, now }: { study: Session; now: number }) {
+function StudySession({
+  study,
+  now,
+  focused,
+  switchMode,
+  posture,
+  togglePosture,
+}: {
+  study: Session
+  now: number
+  focused: boolean
+  switchMode: (active: boolean) => void
+  posture: boolean
+  togglePosture: (open: boolean) => void
+}) {
   const id = study.id
   const location = useLocation()
   const { state, send } = useApp()
@@ -502,80 +565,131 @@ function StudySession({ study, now }: { study: Session; now: number }) {
       }}
     />
   )
+  const status = !running ? (
+    <h2>
+      <Pause size={18} />
+      已暂停
+    </h2>
+  ) : view.muted ? (
+    <h2>
+      <BellOff size={18} />
+      夜间静音中
+    </h2>
+  ) : reminder?.state === 'muted' ? (
+    <div className={styles.links}>
+      <span>本次已静音</span>
+      <button
+        className={styles.text}
+        onClick={() => send({ type: 'restoreReminder', studyId: id })}
+      >
+        恢复提醒
+      </button>
+    </div>
+  ) : (
+    <h2>
+      <Bell size={18} />
+      {due || !reminder ? '学习计时中' : '下次提醒 ' + timeOf(reminder.dueAt)}
+    </h2>
+  )
+  const seat = (
+    <button
+      className={styles.text}
+      aria-pressed={seated?.end === null}
+      onClick={() => {
+        if (seated?.end === null) {
+          togglePosture(false)
+          switchMode(focused)
+        }
+        send({ type: 'toggleSeat', studyId: id })
+      }}
+    >
+      <Armchair size={18} />
+      {seated?.end === null ? (
+        <span>
+          本段坐着 {timerText(elapsed([seated], now))}
+          <br />
+          已起身
+        </span>
+      ) : (
+        '我正坐着'
+      )}
+    </button>
+  )
+
+  const actions = (
+    <>
+      <button
+        onClick={() => {
+          togglePosture(false)
+          switchMode(!running || focused)
+          send({ type: running ? 'pauseStudy' : 'resumeStudy', studyId: id })
+          if (location.state?.feedbackId) navigate(location.pathname, { replace: true })
+        }}
+      >
+        {running ? (
+          <>
+            <Pause size={18} />
+            暂停学习
+          </>
+        ) : (
+          <>
+            <Play size={18} />
+            继续学习
+          </>
+        )}
+      </button>
+      <ConfirmButton
+        label="结束学习"
+        message={'确认结束「' + study.title + '」并查看本次学习小结吗？'}
+        confirm={() => {
+          send({ type: 'endStudy', studyId: id })
+          navigate('/today', { state: { completedStudy: id } })
+        }}
+      />
+    </>
+  )
+  const notice = choosing ? (
+    focused ? (
+      <StudySheet label="选择短休" dismiss={() => setOpenId(undefined)}>
+        {note}
+      </StudySheet>
+    ) : (
+      note
+    )
+  ) : (
+    due && <Reminder focused={focused} key={reminder.id} open={() => setOpenId(reminder.id)} />
+  )
+  const backfill = entry && <Backfill key={entry.id} entry={entry} />
+  if (focused)
+    return (
+      <Focus
+        study={study}
+        now={now}
+        running={running}
+        exit={() => switchMode(false)}
+        posture={posture}
+        togglePosture={() => togglePosture(!posture)}
+        status={due ? notice : status}
+        due={due}
+        seat={seat}
+        actions={actions}
+        backfill={backfill}
+      />
+    )
   return (
     <>
-      {choosing ? note : due && <Reminder key={reminder.id} open={() => setOpenId(reminder.id)} />}
-      {entry && <Backfill key={entry.id} entry={entry} />}
+      <button className="secondary" onClick={() => switchMode(true)}>
+        <Maximize2 size={17} />
+        进入专注
+      </button>
+      {notice}
+      {backfill}
       <div className={choosing ? undefined : styles.pair}>
         <section className={styles.card}>
-          {!running ? (
-            <h2>
-              <Pause size={18} />
-              已暂停
-            </h2>
-          ) : view.muted ? (
-            <h2>
-              <BellOff size={18} />
-              夜间静音中
-            </h2>
-          ) : reminder?.state === 'muted' ? (
-            <div className={styles.links}>
-              <span>本次已静音</span>
-              <button
-                className={styles.text}
-                onClick={() => send({ type: 'restoreReminder', studyId: id })}
-              >
-                恢复提醒
-              </button>
-            </div>
-          ) : (
-            <h2>
-              <Bell size={18} />
-              {due || !reminder ? '学习计时中' : '下次提醒 ' + timeOf(reminder.dueAt)}
-            </h2>
-          )}
+          {status}
           {!running && study.note && <p className={styles.resume}>接着做 · {study.note}</p>}
-          <div className={styles.actions}>
-            <button
-              onClick={() => {
-                send({ type: running ? 'pauseStudy' : 'resumeStudy', studyId: id })
-                if (location.state?.feedbackId) navigate(location.pathname, { replace: true })
-              }}
-            >
-              {running ? (
-                <>
-                  <Pause size={17} />
-                  暂停学习
-                </>
-              ) : (
-                <>
-                  <Play size={17} />
-                  继续学习
-                </>
-              )}
-            </button>
-            <button
-              className="secondary"
-              onClick={() => {
-                send({ type: 'endStudy', studyId: id })
-                navigate('/today', { state: { completedStudy: id } })
-              }}
-            >
-              <Square size={16} />
-              结束学习
-            </button>
-          </div>
-          {running && (
-            <button
-              className={styles.text}
-              onClick={() => send({ type: 'toggleSeat', studyId: id })}
-            >
-              <Armchair size={18} />
-              {seated?.end === null
-                ? '本段坐着 ' + timerText(elapsed([seated], now)) + ' · 已起身'
-                : '我正坐着'}
-            </button>
-          )}
+          <div className={styles.actions}>{actions}</div>
+          {running && seat}
           {running && <Fatigue studyId={id} />}
         </section>
         {!running && <FeedbackPrompt />}

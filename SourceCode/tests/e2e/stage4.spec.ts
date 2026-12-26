@@ -12,6 +12,7 @@ test('轻提醒可继续学习，远眺中断后核对记录并汇总', async ({
   await page.getByText('这题做完了').click()
   await page.getByText('继续学习', { exact: true }).click()
   await expect(page.getByText('下次提醒 14:02')).toBeVisible()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByText(/短休设置/).click()
   await page.getByRole('button', { name: '远眺', exact: true }).click()
   await page.getByRole('button', { name: '远眺 3 分钟' }).click()
@@ -22,7 +23,8 @@ test('轻提醒可继续学习，远眺中断后核对记录并汇总', async ({
   await page.getByText('核对实际时长').click()
   await expect(page.getByLabel('实际时长')).toHaveValue('180')
   await page.getByText('保存记录').click()
-  await page.getByText('结束学习').click()
+  await page.getByRole('button', { name: '结束学习', exact: true }).click()
+  await page.getByText('确认结束学习').click()
   await expect(page.getByText(/净学习/)).toContainText('已确认间歇 1 次')
 })
 test('活动无匹配时显式放宽，保存后更正名称与次数', async ({ page }) => {
@@ -96,6 +98,7 @@ test('自定收尾提醒、撤销后原任务暂停，再收尾可以修改与�
   await page.getByLabel('每日收尾时间').fill('14:02')
   await page.getByRole('navigation').getByText('学习').click()
   await page.getByText('开始学习', { exact: true }).click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByLabel('进度便签').fill('读到第二章')
   await page.clock.fastForward(121000)
   await page.getByText(/到睡前收尾时间了/).click()
@@ -115,6 +118,7 @@ test('自定收尾提醒、撤销后原任务暂停，再收尾可以修改与�
   await page.getByText('归档便签').click()
   await expect(page.getByText(/核对公式/)).toHaveCount(0)
   await page.getByText('继续上次任务').click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await expect(page.getByLabel('进度便签')).toHaveValue('')
 })
 test('单时间点草稿不计入周视图，补全后按醒来日汇总', async ({ page }) => {

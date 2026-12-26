@@ -100,6 +100,7 @@ test('L04 遮挡不能校准，后台停用，恢复后手动暂停和关闭不�
   await click(p, '开启摄像头')
   await expect(button(p, '设为参考')).toBeEnabled()
   await click(p, '结束学习')
+  await click(p, '确认结束学习')
   await expect(root(p)).toHaveAttribute('data-stopped', '4')
 })
 

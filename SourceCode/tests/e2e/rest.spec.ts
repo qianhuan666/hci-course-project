@@ -9,6 +9,7 @@ test('午休显示结束时间，暂停、延长和刷新后仍能回到原任�
   await expect(page.locator('svg[data-pose=sleeping]')).toBeVisible()
   await page.getByRole('navigation').getByText('学习').click()
   await page.getByText('开始学习', { exact: true }).click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByLabel('进度便签').fill('核对用例')
   await page.getByRole('navigation').getByText('休息').click()
   await page.getByLabel('午休时长').fill('2')
@@ -34,6 +35,7 @@ test('午休显示结束时间，暂停、延长和刷新后仍能回到原任�
   await page.getByText('保存记录').click()
   await expect(page.getByText('接着做 · 核对用例')).toBeVisible()
   await page.getByText('继续学习', { exact: true }).click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await expect(page.getByLabel('进度便签')).toHaveValue('核对用例')
 })
 

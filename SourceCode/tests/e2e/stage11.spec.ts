@@ -22,6 +22,7 @@ test('H05 图书馆学习间歇点亮，删除和撤销同步恢复成就', asyn
   await click(page, '返回今天')
   await click(page, '专注学习')
   await click(page, '开始学习')
+  await page.getByRole('button', { name: '退出专注' }).click()
   await click(page, '离屏短休 3 分钟')
   await page.clock.fastForward(60000)
   await click(page, '结束休息')

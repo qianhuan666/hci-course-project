@@ -34,10 +34,27 @@
 </g>
 <path d="M97 117q9 13 18 0" fill="none"/>
 </g>
+<g class="closed">
+<path d="M62 110q11 12 22 0m43 0q11 12 22 0m-50 16q6 5 12 0" fill="none"/>
+<rect x="50" y="154" width="115" height="30" rx="6" fill="#329779"/>
+<path d="M56 161h105v16H56q-6-8 0-16" stroke="none" fill="#fff5d6"/>
+<path d="M128 170v18l6-5 5 5v-18Z" fill="#f2aa43" stroke-width="2"/>
+<path d="M44 138q21-7 22 15c-7 21-38 9-28-11ZM171 138q-21-7-21 15c8 21 38 9 27-11Z" fill="#fffdf2"/>
+</g>
+<g class="stretch">
+<path d="M55 108q11-14 23 0m53 0q11-14 23 0M98 116q9 4 18 0q-6 25-18 0Z" fill="#ffad83"/>
+<path class="leftArm" d="M35 145Q-6 112 8 96Q26 84 40 112" fill="#fffdf2"/>
+<path class="rightArm" d="M185 145Q226 112 212 96Q194 84 180 112" fill="#fffdf2"/>
+</g>
+<g class="care">
+<path d="M60 108q11-10 21-1m49 0q11-9 21 1m-57 8q10 14 21 0" fill="none"/>
+<path d="M186 74C145 46 174 29 186 47C198 29 227 46 186 74Z" fill="#ff9688" stroke-width="3"/>
+</g>
 <g class="book">
 <path d="M106 154Q76 137 43 140l8 49q33-2 55 8q27-9 57-8l9-49q-33-3-66 14Z" fill="#329779"/>
 <path d="M106 154v42M51 147q26 0 47 13m16 0q20-13 47-13" fill="none" stroke="#d9f6dc" stroke-width="3"/>
-<path d="M41 151q25-7 22 16q-4 16-22 7q-19-8 0-23m129 0q-22-7-20 16q4 16 22 7q19-8-2-23" fill="#fffdf2"/>
+<path class="pageTurn" d="M106 154q28-24 56-18l-8 45q-24-4-48 12Z" fill="#fff4ca" stroke="#527e66" stroke-width="2"/>
+<path class="hands" d="M41 151q25-7 22 16q-4 16-22 7q-19-8 0-23m129 0q-22-7-20 16q4 16 22 7q19-8-2-23" fill="#fffdf2"/>
 <g class="mark"><path d="M125 147l14-4-2 30-6-6-8 7Z" fill="#ffbf52" stroke-width="2"/>
 <path d="M132 154c-7-5-6 4-1 2-5 7 4 6 2 0 7 5 6-5 0-2 5-7-4-6-1 0" fill="#8853bc" stroke="none"/>
 </g></g>

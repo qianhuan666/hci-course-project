@@ -81,6 +81,7 @@ test('L05 前台学习页面才计入可见区间，离开模块或后台时结�
   await page.goto('/#/study')
   await page.getByText('开始学习', { exact: true }).click()
   await page.clock.fastForward(60000)
+  await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByRole('navigation').getByText('今天').click()
   const lastView = async () => (await snapshot(page)).studyViews.at(-1)
   await expect.poll(async () => (await lastView()).end).toBeGreaterThan(0)

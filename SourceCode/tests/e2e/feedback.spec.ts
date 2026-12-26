@@ -54,6 +54,7 @@ test('首页状态与短休感受分开，选择后换一种，按地点解释�
 test('学习短休后可跳过并继续，稍后在学习页补填、修改和删除', async ({ page }) => {
   await page.getByText('专注学习').click()
   await page.getByText('开始学习', { exact: true }).click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByLabel('进度便签').fill('检查图 3')
   await page.getByText('开始前的感受').click()
   await page.getByText('有点紧张').click()
@@ -63,6 +64,7 @@ test('学习短休后可跳过并继续，稍后在学习页补填、修改和�
   await card.getByText('跳过').click()
   await expect(card).toHaveCount(0)
   await page.getByText('继续学习', { exact: true }).click()
+  await page.getByRole('button', { name: '退出专注' }).click()
   await expect(page.getByLabel('进度便签')).toHaveValue('检查图 3')
   await page.getByRole('link', { name: /查看记录/ }).click()
   await expect(card).toContainText('有点紧张')
