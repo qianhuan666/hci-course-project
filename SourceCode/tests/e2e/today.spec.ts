@@ -5,6 +5,38 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/#/today')
 })
 
+test('手机、平板与电脑首页共用全屏背景和两栏概览，切换宽度保留已展开的明细', async ({ page }) => {
+  const hero = page.getByRole('region', { name: '当前状态' })
+  const footprints = page.getByRole('group', { name: '今日足迹' })
+  const weather = page.getByRole('status').filter({ has: page.getByLabel('刷新天气') })
+  const sleep = footprints.getByRole('button', { name: /昨夜睡眠/ })
+  const details = page.getByRole('region', { name: '睡眠明细' })
+  await sleep.click()
+  for (const width of [320, 390, 412, 768, 900, 901, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 })
+    await expect(hero.getByRole('group', { name: '今日足迹' })).toBeVisible()
+    await expect(footprints).toHaveCount(1)
+    await expect(footprints.getByRole('button')).toHaveCount(3)
+    await expect(weather).toHaveCount(1)
+    const backdrop = await hero.evaluate((el) => {
+      const style = getComputedStyle(el.parentElement!, '::before')
+      return [style.position, style.width, style.height]
+    })
+    expect(backdrop).toEqual(['fixed', width + 'px', '800px'])
+    const left = (await weather.boundingBox())!
+    const right = (await footprints.boundingBox())!
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x)
+    expect(Math.abs(left.y - right.y)).toBeLessThan(5)
+    await expect(details).toBeVisible()
+    const box = (await details.boundingBox())!
+    expect(box.width).toBeGreaterThanOrEqual(left.width + right.width)
+    expect(box.y).toBeGreaterThanOrEqual(right.y + right.height)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await sleep.click()
+  await expect(details).toBeHidden()
+})
+
 test('首页使用当前场景和自评，短休中优先返回原活动', async ({ page }) => {
   const hero = page.getByRole('region', { name: '当前状态' })
   await expect(hero.getByRole('heading')).toContainText('下午好')
@@ -35,10 +67,7 @@ test('撤回图书馆安静偏好后，首页和运动页都推荐步行', async
   await page.getByLabel('图书馆优先安静活动').uncheck()
   await page.getByText('返回今天').click()
   await page.getByText('去走走').click()
-  await expect(page.getByRole('button', { name: '步行' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(page.getByRole('button', { name: '步行' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('安静地动一动')).toHaveCount(0)
   await page.getByLabel('选择场景').selectOption('dorm')
   await expect(page.getByText('安静地动一动')).toBeVisible()
@@ -81,9 +110,6 @@ test('首页不显示吉祥物，学习页仍可控制杉团显示和动态效�
   await page.getByText('继续上次任务').click()
   await expect(page.getByRole('button', { name: '显示杉团' })).toBeVisible()
   await page.getByRole('button', { name: '显示杉团' }).click()
-  await expect(page.locator('svg[data-pose="reading"]')).toHaveAttribute(
-    'data-reduced',
-    'true',
-  )
+  await expect(page.locator('svg[data-pose="reading"]')).toHaveAttribute('data-reduced', 'true')
   await expect(page.getByRole('button', { name: '重播杉团动作' })).toHaveCount(0)
 })

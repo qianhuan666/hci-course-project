@@ -77,6 +77,12 @@
 .mobileSettings {
   display: none;
 }
+@media (min-width: 901px) {
+  .shell:has([data-scene='garden']) .sidebar {
+    background: rgb(255 255 255 / 90%);
+    backdrop-filter: blur(12px);
+  }
+}
 @media (max-width: 900px) {
   .shell {
     --rail: 0px;
@@ -122,6 +128,9 @@
     top: 22px;
     right: 8px;
     color: var(--muted);
+  }
+  .content:has([data-scene='garden'][data-night='true']) .mobileSettings {
+    color: white;
   }
   .content header {
     padding-right: 36px;

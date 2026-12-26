@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Plus, Undo2, X } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronRight, Footprints, Moon, Undo2, X } from 'lucide-react'
 import { useApp } from '../../app/state'
 import { dailySummary, isMove } from '../../domain/selectors'
 import type { Activity } from '../../domain/model'
 import { dayKey, timeOf, timerText } from '../../domain/time'
 import { labels } from '../../ui/common'
 import { activitySource } from '../../ui/RecordActions'
+import { WeatherSummary } from './Weather'
 import styles from './Today.module.css'
 
 type Summary = ReturnType<typeof dailySummary>
 const headings = { breaks: '学习间歇', movement: '运动时长', sleep: '昨夜睡眠' }
 type Panel = keyof typeof headings
+const icons = { breaks: BookOpen, movement: Footprints, sleep: Moon }
 
 export function UnverifiedBreaks({ intervals }: { intervals: Summary['unverified'] }) {
   if (!intervals.length) return null
@@ -158,7 +160,7 @@ function Details({ panel, summary, now }: { panel: Panel; summary: Summary; now:
   )
 }
 
-export function Footprints({ summary, now }: { summary: Summary; now: number }) {
+export function DailyOverview({ summary, now }: { summary: Summary; now: number }) {
   const { state: origin } = useLocation()
   const initial = origin?.panel as Panel | undefined
   const [expanded, setExpanded] = useState<Panel | undefined>(
@@ -166,8 +168,7 @@ export function Footprints({ summary, now }: { summary: Summary; now: number }) 
   )
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (initial && initial in headings)
-      panel.current?.querySelector('h2')?.scrollIntoView?.({ block: 'start' })
+    if (initial && initial in headings) panel.current?.scrollIntoView?.({ block: 'start' })
   }, [initial])
   const minutes = Math.floor(summary.sleepSec / 60)
   const pending = <span className={styles.pending}>待记录</span>
@@ -175,7 +176,6 @@ export function Footprints({ summary, now }: { summary: Summary; now: number }) 
   const values = {
     breaks: summary.breakKnown ? (
       <span>
-        {summary.breakCount > 0 && <span className={styles.bloom} aria-hidden="true" />}
         <strong>{summary.breakCount}</strong> 次
       </span>
     ) : (
@@ -198,41 +198,50 @@ export function Footprints({ summary, now }: { summary: Summary; now: number }) 
     ),
     sleep: summary.sleep.length ? (
       <span className={styles.sleep}>
-        <strong>{Math.floor(minutes / 60)}</strong>小时<strong>{minutes % 60}</strong>分
+        <span>
+          <strong>{Math.floor(minutes / 60)}</strong>小时
+        </span>
+        <span>
+          <strong>{minutes % 60}</strong>分
+        </span>
       </span>
     ) : (
       pending
     ),
   }
   return (
-    <section className={styles.box} ref={panel}>
-      <div className={styles.bar}>
-        <h2>今天的足迹</h2>
-        <Link className={styles.add} to="/today/trends">
-          健康趋势
-        </Link>
-        <Link className={styles.add} to="/sleep">
-          <Plus size={15} />
-          补记睡眠
-        </Link>
-      </div>
-      <div className={styles.stats}>
-        {(Object.keys(headings) as Panel[]).map((key) => (
-          <button
-            key={key}
-            aria-expanded={expanded === key}
-            onClick={() => setExpanded(expanded === key ? undefined : key)}
-          >
-            {values[key]}
-            <small>
-              {headings[key]}
-              <ChevronDown size={13} aria-hidden="true" />
-            </small>
-            {key === 'breaks' && summary.unverified.length > 0 && (
-              <small>{summary.unverified.length} 段未核实</small>
-            )}
-          </button>
-        ))}
+    <section className={styles.dashboard} ref={panel}>
+      <WeatherSummary />
+      <div className={styles.overview} role="group" aria-label="今日足迹">
+        <div className={styles.bar}>
+          <strong>今日足迹</strong>
+          <Link className={styles.add} to="/today/trends">
+            健康趋势
+            <ChevronRight size={14} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className={styles.metrics}>
+          {(Object.keys(headings) as Panel[]).map((key) => {
+            const Icon = icons[key]
+            return (
+              <button
+                key={key}
+                aria-expanded={expanded === key}
+                onClick={() => setExpanded(expanded === key ? undefined : key)}
+              >
+                {values[key]}
+                <small>
+                  <Icon size={16} aria-hidden="true" />
+                  {headings[key]}
+                </small>
+                <ChevronDown size={13} aria-hidden="true" />
+                {key === 'breaks' && summary.unverified.length > 0 && (
+                  <small className={styles.unverified}>{summary.unverified.length} 段未核实</small>
+                )}
+              </button>
+            )
+          })}
+        </div>
       </div>
       {expanded && (
         <>

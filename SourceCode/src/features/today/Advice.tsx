@@ -4,6 +4,7 @@ import { ArrowRight, Sun, Moon, Clock3, RefreshCw, Timer, X } from 'lucide-react
 import { useApp } from '../../app/state'
 import {
   activePath,
+  type dailySummary,
   windDownDue,
   currentActivity,
   currentStudy,
@@ -22,7 +23,7 @@ import { feelings, SwitchNote } from '../../ui/Feedback'
 import { QuietPreference } from '../../ui/QuietPreference'
 import campus from '../../ui/Campus.module.css'
 import styles from './Today.module.css'
-import { WeatherSummary } from './Weather'
+import { DailyOverview } from './Overview'
 
 type Prompt = { title: string; message: string; cta: string; to: string }
 function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
@@ -126,7 +127,8 @@ function recommendation(
   return { options, key, reason, next, quiet, hour }
 }
 
-export function Hero({ now, answer }: { now: number; answer?: string | null }) {
+export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof dailySummary> }) {
+  const answer = summary.feedback?.answer
   const { state, place, choosePlace, send, minutes, chooseMinutes, choice, setChoice } = useApp()
   const launch = useLaunch()
   const navigate = useNavigate()
@@ -147,6 +149,7 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
   )
   const current = choice?.key === key ? choice : undefined
   const offset = current?.offset ?? 0
+  const override = !!current?.inconvenient || offset > 0
   const kind = options[offset] ?? options[0]!
   const duration = Math.min(minutes ?? 5, kind === 'break' ? 3 : kind === 'walk' ? 10 : 5)
   const postponed = current?.until !== undefined && now < current.until
@@ -184,6 +187,13 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
   const prompt = priority ?? prompts[kind]
   const idle = !priority
   const hidden = idle && postponed
+  const title = hidden
+    ? dismissed
+      ? '按自己的节奏来'
+      : '稍后再提醒你'
+    : idle && next && !override
+      ? '这次，换个方式吧'
+      : prompt.title
   const view = selectAvatarView(state, now)
   const night = view.muted || view.activity === 'nap' || hour >= 20 || hour < 6
   const record = (choice: Suggestion['choice']) => send({ type: 'suggestion', kind, place, choice })
@@ -205,65 +215,55 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
     setChoice({ key, offset, until })
     setShown(false)
   }
-  const override = !!current?.inconvenient || offset > 0
   return (
     <>
-      <section className={campus.hero} data-night={night} data-scene="garden" aria-label="当前状态">
-        <div className={`${campus.copy} ${styles.homeCopy}`}>
-          <span className={campus.chip}>
-            {night ? <Moon size={16} /> : <Sun size={16} />}{' '}
-            <span className={campus.mobileDate}>{dayTitle(now).replace('星期', ' · 周')} · </span>
-            南理工 · 和平园
-          </span>
-          {hidden ? (
-            <>
-              <h2>{dismissed ? '按自己的节奏来' : '稍后再提醒你'}</h2>
-              <p>
-                {dismissed
-                  ? '已收起这次建议，偏好不变。'
-                  : timeOf(current.until!) + ' 后重新推荐。'}
-              </p>
-              <div className={styles.actions}>
-                <button className={styles.cta} onClick={() => setChoice(undefined)}>
-                  恢复建议
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>{idle && next && !override ? '这次，换个方式吧' : prompt.title}</h2>
-              {idle ? (
-                <>
-                  <WeatherSummary />
-                  <p className={styles.activitySuggestion}>{prompt.message}</p>
-                </>
-              ) : (
-                <p>{prompt.message}</p>
-              )}
-              <div className={styles.actions}>
-                {idle ? (
-                  <button className={styles.cta} onClick={accept}>
-                    {prompt.cta}
-                    <ArrowRight size={17} />
-                  </button>
-                ) : (
-                  <Link className={styles.cta} to={prompt.to}>
-                    {prompt.cta}
-                    <ArrowRight size={17} />
-                  </Link>
-                )}
-                {idle && (
-                  <button
-                    className={styles.reason}
-                    aria-expanded={shown}
-                    onClick={() => setShown(!shown)}
-                  >
-                    为什么推荐
-                  </button>
-                )}
-              </div>
-            </>
-          )}
+      <section
+        className={styles.intro}
+        data-night={night}
+        data-scene="garden"
+        aria-label="当前状态"
+      >
+        <span className={campus.chip}>
+          {night ? <Moon size={16} /> : <Sun size={16} />}{' '}
+          <span className={campus.mobileDate}>{dayTitle(now).replace('星期', ' · 周')} · </span>
+          南理工 · 和平园
+        </span>
+        <h2>{title}</h2>
+        <DailyOverview now={now} summary={summary} />
+        <div className={styles.prompt}>
+          <p>
+            {hidden
+              ? dismissed
+                ? '已收起这次建议，偏好不变。'
+                : timeOf(current.until!) + ' 后重新推荐。'
+              : prompt.message}
+          </p>
+          <div className={styles.actions}>
+            {hidden ? (
+              <button className={styles.cta} onClick={() => setChoice(undefined)}>
+                恢复建议
+              </button>
+            ) : idle ? (
+              <button className={styles.cta} onClick={accept}>
+                {prompt.cta}
+                <ArrowRight size={17} />
+              </button>
+            ) : (
+              <Link className={styles.cta} to={prompt.to}>
+                {prompt.cta}
+                <ArrowRight size={17} />
+              </Link>
+            )}
+            {idle && !hidden && (
+              <button
+                className={styles.reason}
+                aria-expanded={shown}
+                onClick={() => setShown(!shown)}
+              >
+                为什么推荐
+              </button>
+            )}
+          </div>
         </div>
       </section>
       {idle && !hidden && (

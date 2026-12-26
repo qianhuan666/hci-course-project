@@ -58,7 +58,7 @@
 }
 .date {
   font-size: 14px;
-  color: var(--muted);
+  color: var(--scene-ink, var(--muted));
 }
 .place,
 .show {
@@ -293,9 +293,6 @@
     height: 30px;
     top: 12%;
     z-index: -1;
-  }
-  .hero[data-scene='garden'][data-night='true']::after {
-    display: none;
   }
   .companion {
     right: 4%;

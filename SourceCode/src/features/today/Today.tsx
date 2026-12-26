@@ -1,13 +1,13 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronRight, Sprout, CalendarDays } from 'lucide-react'
+import { ChevronRight, Plus, Sprout, CalendarDays } from 'lucide-react'
 import growth from './Growth.module.css'
 import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
 import { MorningCard } from '../../ui/Morning'
 import { Hero } from './Advice'
-import { Footprints, UnverifiedBreaks } from './Overview'
+import { UnverifiedBreaks } from './Overview'
 import { ConfirmButton, labels } from '../../ui/common'
 import { CampusHeader } from '../../ui/Campus'
 import campus from '../../ui/Campus.module.css'
@@ -272,6 +272,10 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
     <section className={styles.box}>
       <div className={styles.bar}>
         <h2>最近记录</h2>
+        <Link className={styles.add} to="/sleep">
+          <Plus size={15} />
+          补记睡眠
+        </Link>
         {rows.length > 3 && (
           <button className={styles.add} onClick={() => setMore(!more)} aria-expanded={more}>
             {more ? '收起' : '查看全部'}
@@ -311,9 +315,9 @@ export function Today() {
   const now = useNow()
   const summary = dailySummary(state, now)
   return (
-    <div className={campus.page}>
+    <div className={`${campus.page} ${styles.today}`}>
       <CampusHeader now={now} title="今天" />
-      <Hero now={now} answer={summary.feedback?.answer} />
+      <Hero now={now} summary={summary} />
       <FeedbackPrompt />
       <StudySummary />
       {state.stress.some((row) => row.shared && dayKey(row.createdAt) === dayKey(now)) && (
@@ -324,22 +328,17 @@ export function Today() {
         </section>
       )}
       <ProgressNote now={now} />
+      <div className={styles.quick} role="group" aria-label="快速开始">
+        {shortcuts.map(({ to, title, art }) => (
+          <Link key={to} to={to}>
+            <img src={art} alt="" />
+            {title}
+          </Link>
+        ))}
+      </div>
       <div className={styles.columns}>
-        <div className={styles.stack}>
-          <div className={styles.quick} role="group" aria-label="快速开始">
-            {shortcuts.map(({ to, title, art }) => (
-              <Link key={to} to={to}>
-                <img src={art} alt="" />
-                {title}
-              </Link>
-            ))}
-          </div>
-          <Feelings summary={summary} date={dayKey(now)} />
-        </div>
-        <div className={styles.stack}>
-          <Footprints summary={summary} now={now} />
-          <RecordsList summary={summary} now={now} />
-        </div>
+        <Feelings summary={summary} date={dayKey(now)} />
+        <RecordsList summary={summary} now={now} />
       </div>
       <div className={growth.links}>
         <Link to="/today/habits">
