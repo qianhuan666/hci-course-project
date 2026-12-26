@@ -38,7 +38,9 @@ jobs:
       - name: Assemble bundled release
         run: |
           test -s android/app/src/main/assets/public/models/pose_landmarker_lite.task
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36'
+          fi
           version=$(node -p 'require("./package.json").version')
           cd android
           bash gradlew --no-daemon :app:assembleRelease \
@@ -65,8 +67,10 @@ jobs:
       - name: Align and inspect package
         shell: bash
         run: |
-          sdkmanager 'build-tools;36.0.0'
           tools="$ANDROID_HOME/build-tools/36.0.0"
+          if [[ ! -x "$tools/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
+          fi
           echo "$tools" >> "$GITHUB_PATH"
           "$tools/zipalign" -P 16 -f 4 app-release-unsigned.apk aligned.apk
           "$tools/aapt" dump badging aligned.apk > package.txt
