@@ -1,19 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import {
-  ArrowLeft,
-  BookOpen,
-  HeartPulse,
-  Maximize,
-  Minimize,
-  ScanFace,
-  RotateCw,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, BookOpen, HeartPulse, ScanFace, RotateCw, X } from 'lucide-react'
 import { useApp } from '../../app/state'
 import type { StudySession } from '../../domain/model'
 import { studySeconds } from '../../domain/selectors'
 import { timerText, timeOf } from '../../domain/time'
 import { AvatarSlot } from '../../ui/common'
+import { Fullscreen } from '../../ui/Fullscreen'
 import { Fatigue } from './Fatigue'
 import css from './Focus.module.css'
 
@@ -45,46 +37,6 @@ export function StudySheet({
     >
       {children}
     </dialog>
-  )
-}
-
-function Fullscreen() {
-  const [active, setActive] = useState(!!document.fullscreenElement)
-  const [failed, setFailed] = useState(false)
-  const owned = useRef(false)
-  useEffect(() => {
-    const sync = () => {
-      setActive(!!document.fullscreenElement)
-      if (!document.fullscreenElement) owned.current = false
-    }
-    document.addEventListener('fullscreenchange', sync)
-    return () => {
-      document.removeEventListener('fullscreenchange', sync)
-      if (owned.current && document.fullscreenElement)
-        void document.exitFullscreen().catch(() => {})
-    }
-  }, [])
-  if (!document.fullscreenEnabled) return null
-  async function toggle() {
-    try {
-      setFailed(false)
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else {
-        await document.documentElement.requestFullscreen()
-        owned.current = true
-      }
-    } catch {
-      setFailed(true)
-    }
-  }
-  const label = active ? '退出全屏' : '全屏'
-  return (
-    <>
-      {failed && <span role="status">浏览器暂不支持切换全屏</span>}
-      <button onClick={toggle} aria-label={label} title={label}>
-        {active ? <Minimize /> : <Maximize />}
-      </button>
-    </>
   )
 }
 

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#ffb282"/><stop offset="1" stop-color="#fff4bf"/></linearGradient>
+<linearGradient id="piste" x2="0" y2="1"><stop stop-color="#ffab77"/><stop offset="1" stop-color="#df6845"/></linearGradient>
+<g id="tree"><path d="M0 0v-67" stroke="#66523b" stroke-width="6"/><path d="M0-102q-39 49-19 74q19 21 38 0Q42-53 0-102" fill="#518965"/></g>
+<g id="row"><use href="#tree"/><use href="#tree" x="40" y="10"/><use href="#tree" x="100"/><use href="#tree" x="155" y="6"/><use href="#tree" x="185"/></g>
+</defs>
+<path d="M0 0h1000v390H0z" fill="url(#sky)"/><circle cx="670" cy="152" r="77" fill="#fff2ad"/>
+<path d="M0 209Q120 120 405 260Q640 178 830 295Q932 190 1000 221V373H0" fill="#9bac74"/>
+<path d="M0 285Q400 210 565 311Q890 218 1000 270V363H0" fill="#709b65"/>
+<g fill="#faf2c8"><path d="M408 320v-93h240v93Z"/><path d="M450 228l80-28 80 28Z"/></g>
+<path d="M430 248h195m-195 30h195" stroke="#82a6a2" stroke-width="13" stroke-dasharray="16 8"/>
+<use href="#row" x="340" y="350"/><use href="#row" x="790" y="347"/><use href="#row" x="215" y="348"/>
+<path fill="#a5c86d" d="M0 337H1000V640H0Z"/>
+<path d="M0 362H539Q900 356 1000 449V640H0V527Q980 389 0 389Z" fill="url(#piste)"/>
+<path d="M0 368H475Q1140 372 541 640M0 380H370Q1000 405 224 640M0 374H474Q1166 400 854 640M0 386H320Q915 425 0 577" fill="none" stroke="#fff6cb" stroke-width="5"/>
+</svg>

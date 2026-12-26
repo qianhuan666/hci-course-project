@@ -21,6 +21,24 @@ const art = {
       <path d="M4 15h4M1 9h8" fill="none" />
     </>
   ),
+  squat: (
+    <g fill="none">
+      <circle cx="34" cy="8" r="6" fill="#ffcf99" />
+      <path d="M30 15L16 30l19 1 5 13M16 30l-2 12H8M40 44h7" strokeWidth="6" />
+      <path d="M33 14l-11 1-10 11 6 8 14-13Z" fill="#72acf0" />
+      <path d="M27 18h23" strokeWidth="6" />
+      <path d="M27 18h23" stroke="#ffdc9e" strokeWidth="2" />
+    </g>
+  ),
+  'jumping-jack': (
+    <g fill="none">
+      <path d="M22 16L11 6m27 10L49 6M28 28L15 44m17-16 13 16" strokeWidth="6" />
+      <path d="M22 16L11 6m27 10L49 6" stroke="#ffda9b" strokeWidth="2" />
+      <circle cx="30" cy="8" r="6" fill="#ffda9b" />
+      <path d="M22 12l-5 6 6 4-1 9h16l-1-9 6-4-5-6-8 4Z" fill="#ac91ee" />
+      <path d="M8 20l-4-3m8 9H5m47-6 4-3m-8 9h7" stroke="#7b62b2" />
+    </g>
+  ),
   ball: (
     <g transform="rotate(-25 30 24)">
       <circle cx="30" cy="24" r="20" fill="#ff985c" />
@@ -37,7 +55,7 @@ const art = {
     </g>
   ),
 }
-export function SportIcon({ kind }: { kind: Sport }) {
+export function SportIcon({ kind }: { kind: Sport | 'squat' | 'jumping-jack' }) {
   return (
     <svg
       viewBox="0 0 60 48"

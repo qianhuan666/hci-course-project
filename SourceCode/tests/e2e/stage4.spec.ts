@@ -42,9 +42,7 @@ test('活动无匹配时显式放宽，保存后更正名称与次数', async ({
   await page.getByText('开始运动').click()
   await expect(page.getByText('手腕放松 · 计时中')).toBeVisible()
   await page.getByText('结束运动').click()
-  await expect(
-    page.getByText('未开启动作识别，本次只记录运动时长，不生成动作次数。'),
-  ).toBeVisible()
+  await expect(page.getByText('本次仅记录运动时长，未采集到动作次数。')).toBeVisible()
   await expect(page.getByLabel('动作次数')).toHaveCount(0)
   await page.getByText('保存记录').click()
   await page.getByRole('link', { name: /手腕放松/ }).click()
@@ -156,6 +154,7 @@ test('按时长午休提前返回后仍可延长，顺路走走保留计划时�
   await page.getByRole('navigation').getByText('运动').click()
   await page.getByRole('button', { name: '深蹲' }).click()
   await page.getByLabel('计划时长').fill('8')
+  await page.getByText('更多设置').click()
   await page.getByText('顺路走走 · 8 分钟').click()
   await expect(page.getByText('计划 8 分钟')).toBeVisible()
   await expect(page.getByText('顺路走走', { exact: true })).toBeVisible()

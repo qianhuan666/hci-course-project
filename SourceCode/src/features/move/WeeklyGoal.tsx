@@ -112,7 +112,7 @@ export function WeeklyGoal({ now }: { now: number }) {
   const done = goal && progress >= goal.target
   const paused = goals?.paused
   return (
-    <section className={styles.goal} ref={card} aria-label="本周运动目标">
+    <section id="weekly-goal" className={styles.goal} ref={card} aria-label="本周运动目标">
       <div className={styles.bar}>
         <h2>
           <Target size={20} />

@@ -14,6 +14,7 @@ test('运动按场景推荐、保留时长，刷新后暂停、继续和保存',
   const modes = page.getByRole('group', { name: '运动方式' })
   await expect(modes.getByRole('button')).toHaveCount(4)
   await expect(modes.getByRole('button', { name: '深蹲' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByText('更多设置').click()
   await expect(page.getByText('记录方式：摄像头识别深蹲次数')).toBeVisible()
   await page.getByLabel('计划时长').fill('8')
   await page.getByLabel('选择场景').selectOption('outdoor')
@@ -32,6 +33,7 @@ test('运动按场景推荐、保留时长，刷新后暂停、继续和保存',
   await page.clock.fastForward(420000)
   await expect(page.getByText('已达计划，可继续运动')).toBeVisible()
   await page.getByText('结束运动').click()
+  await page.getByText('修改运动记录').click()
   await page.getByLabel('实际时长').fill('462')
   await page.getByText('保存记录').click()
   await expect(page).toHaveURL(/#\/today$/)
@@ -41,7 +43,7 @@ test('运动按场景推荐、保留时长，刷新后暂停、继续和保存',
 })
 
 test('快捷运动选择器打开对应识别模式，并从活动页开启自动识别', async ({ page }) => {
-  await page.getByRole('link', { name: '深蹲 视频识别次数' }).click()
+  await page.getByRole('button', { name: /深蹲.*视频计数/ }).click()
   const modes = page.getByRole('group', { name: '运动方式' })
   await expect(modes.getByRole('button', { name: '深蹲' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('link', { name: '抬手触达' })).toHaveCount(0)
@@ -49,9 +51,9 @@ test('快捷运动选择器打开对应识别模式，并从活动页开启自�
   await page.getByRole('button', { name: '开始运动' }).click()
   await expect(page).toHaveURL(/#\/move\/a-/)
   await expect(page.getByRole('region', { name: '自动动作识别' })).toContainText('视频识别 · 深蹲')
-  await expect(page.getByRole('button', { name: '开启视频动作识别' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '开启视频计数' })).toBeVisible()
   await page.getByRole('button', { name: '结束运动' }).click()
-  await expect(page.getByText('未开启动作识别，本次只记录运动时长，不生成动作次数。')).toBeVisible()
+  await expect(page.getByText('本次仅记录运动时长，未采集到动作次数。')).toBeVisible()
   await expect(page.getByLabel('动作次数')).toHaveCount(0)
 })
 
@@ -69,7 +71,7 @@ test('步行可用手机陀螺仪与加速度信号自动计步并保存识别�
   await page.reload()
   await page.goto('/#/move?exercise=walk')
   await page.getByRole('button', { name: '开始运动' }).click()
-  await page.getByRole('button', { name: '开启陀螺仪步数识别' }).click()
+  await page.getByRole('button', { name: '开启计步' }).click()
   const emitMotion = async (beta: number, at: number) =>
     page.evaluate(
       ({ rotation, timestamp }) => {
@@ -88,10 +90,10 @@ test('步行可用手机陀螺仪与加速度信号自动计步并保存识别�
   await emitMotion(35, 450)
   await expect(page.getByRole('region', { name: '自动动作识别' })).toContainText('2 步')
   await page.getByRole('button', { name: '结束运动' }).click()
-  await expect(page.getByText('自动识别次数：2')).toBeVisible()
+  await expect(page.getByText('2 步')).toBeVisible()
   await page.getByRole('button', { name: '保存记录' }).click()
-  const saved = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities[0],
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities[0],
   )
   expect(saved).toMatchObject({ count: 2, countSource: 'sensor' })
 })
@@ -103,6 +105,7 @@ test('深蹲通过视频姿态识别完整下蹲与站起', async ({ page }) => 
       contentType: 'application/javascript',
       body: `function pose(angle){
 const points=Array.from({length:33},()=>({x:0.5,y:0.5,visibility:1}))
+points[11]={x:0.36,y:0.18,visibility:1};points[12]={x:0.64,y:0.18,visibility:1}
 points[23]={x:0.4,y:0.4,visibility:1};points[24]={x:0.6,y:0.4,visibility:1}
 points[25]={x:0.4,y:0.6,visibility:1};points[26]={x:0.6,y:0.6,visibility:1}
 const theta=(angle-90)*Math.PI/180,dx=0.2*Math.cos(theta),dy=0.2*Math.sin(theta)
@@ -116,24 +119,26 @@ export async function openVision(){return {detect(){return pose(document.documen
   await page.goto('/#/move?exercise=squat')
   await page.clock.resume()
   await page.getByRole('button', { name: '开始运动' }).click()
-  await page.getByRole('button', { name: '开启视频动作识别' }).click()
+  await page.getByRole('button', { name: '开启视频计数' }).click()
   const recognition = page.getByRole('region', { name: '自动动作识别' })
   await expect(page.locator('html')).toHaveAttribute('data-calls', '1')
-  await page.waitForTimeout(500)
+  const skeleton = recognition.locator('svg:has(line)')
+  await expect(skeleton).toBeVisible()
+  await expect(skeleton.locator('line')).toHaveCount(12)
+  await expect(recognition).toContainText('准备下蹲')
   await page.evaluate(() => {
     document.documentElement.dataset.exercise = 'down'
   })
-  await page.waitForTimeout(500)
+  await expect(recognition).toContainText('已下蹲')
   await page.evaluate(() => {
     document.documentElement.dataset.exercise = 'stand'
   })
-  await page.waitForTimeout(500)
   await expect(recognition).toContainText('1 次')
   await page.getByRole('button', { name: '结束运动' }).click()
-  await expect(page.getByText('自动识别次数：1')).toBeVisible()
+  await expect(page.getByText('1 次')).toBeVisible()
   await page.getByRole('button', { name: '保存记录' }).click()
-  const saved = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities[0],
+  const saved = await page.evaluate(
+    () => JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities[0],
   )
   expect(saved).toMatchObject({ exercise: 'squat', count: 1, countSource: 'pose' })
 })

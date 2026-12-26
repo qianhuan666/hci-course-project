@@ -10,16 +10,11 @@ async function narrow(page: Page) {
 test('M08 回顾按周月和项目过滤，从某天更正后回到原筛选，删除和撤销同步汇总', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 })
   await page.goto('/#/move')
-  await page
-    .getByRole('group', { name: '运动方式' })
-    .getByRole('button', { name: /^步行/ })
-    .click()
+  await page.getByRole('group', { name: '运动方式' }).getByRole('button', { name: /^步行/ }).click()
   await button(page, '开始运动').click()
   await page.clock.fastForward(360000)
   await button(page, '结束运动').click()
-  await expect(
-    page.getByText('未开启动作识别，本次只记录运动时长，不生成动作次数。'),
-  ).toBeVisible()
+  await expect(page.getByText('本次仅记录运动时长，未采集到步数。')).toBeVisible()
   await expect(page.getByLabel('动作次数')).toHaveCount(0)
   await button(page, '保存记录').click()
   await button(page, '舒服些了').click()
@@ -106,6 +101,7 @@ test('M06 学习发起往返路线，提前折返再刷新，实际六分钟只�
   await page.clock.fastForward(180000)
   await button(page, '结束运动').click()
   await expect(page.getByText(/预计 10 分钟/)).toBeVisible()
+  await page.getByText('修改运动记录').click()
   await page.getByLabel('实际时长').fill('360')
   await button(page, '保存记录').click()
   await expect(page.getByText('继续学习', { exact: true })).toBeVisible()

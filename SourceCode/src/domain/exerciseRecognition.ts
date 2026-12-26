@@ -2,7 +2,8 @@ import type { Landmark } from './posture'
 
 export type VideoExercise = 'squat' | 'jumping-jack'
 
-type ExercisePose = {
+export type ExercisePose = {
+  phase: 'start' | 'ready' | 'active'
   count: number
   valid: boolean
 }
@@ -41,13 +42,10 @@ export class ExerciseRepTracker {
   update(points: readonly Landmark[], at: number, aspect = 4 / 3): ExercisePose {
     if (at <= this.lastAt || at - this.lastAt > 1500) this.resetPhase()
     this.lastAt = at
-    const pose =
-      this.exercise === 'squat'
-        ? this.squat(points, aspect)
-        : this.jumpingJack(points)
+    const pose = this.exercise === 'squat' ? this.squat(points, aspect) : this.jumpingJack(points)
     if (!pose) {
       this.resetPhase()
-      return { count: this.count, valid: false }
+      return { phase: this.phase, count: this.count, valid: false }
     }
 
     const { active, resting } = pose
@@ -67,7 +65,7 @@ export class ExerciseRepTracker {
       this.phase = 'ready'
       this.since = undefined
     }
-    return { count: this.count, valid: true }
+    return { phase: this.phase, count: this.count, valid: true }
   }
 
   private squat(points: readonly Landmark[], aspect: number) {
@@ -85,11 +83,9 @@ export class ExerciseRepTracker {
     const shoulderWidth = Math.abs(points[11]!.x - points[12]!.x)
     if (shoulderWidth < 0.08) return
     const ankleWidth = Math.abs(points[27]!.x - points[28]!.x)
-    const armsRaised =
-      points[15]!.y < points[11]!.y - 0.08 && points[16]!.y < points[12]!.y - 0.08
+    const armsRaised = points[15]!.y < points[11]!.y - 0.08 && points[16]!.y < points[12]!.y - 0.08
     const legsApart = ankleWidth > shoulderWidth * 1.4
-    const armsDown =
-      points[15]!.y > points[11]!.y - 0.02 && points[16]!.y > points[12]!.y - 0.02
+    const armsDown = points[15]!.y > points[11]!.y - 0.02 && points[16]!.y > points[12]!.y - 0.02
     const legsTogether = ankleWidth < shoulderWidth * 1.2
     return { active: armsRaised && legsApart, resting: armsDown && legsTogether }
   }

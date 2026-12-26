@@ -53,6 +53,10 @@ export interface ExercisePosePort {
     signal: AbortSignal,
     onCount: (count: number) => void,
     onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+    onFrame?: (
+      points: readonly import('../domain/posture').Landmark[],
+      pose: import('../domain/exerciseRecognition').ExercisePose,
+    ) => void,
   ): Promise<void>
   stop(): void
 }

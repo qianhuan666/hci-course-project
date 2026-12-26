@@ -7,6 +7,7 @@ import { AppProvider, useApp } from './state'
 import { createServices } from './services'
 import { Today, Records, SettingsPage } from '../features/today'
 import { UndoNotice } from '../features/today/Overview'
+import { WorkoutSaved } from '../features/move/Workout'
 import { Study } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
 import { Breathing } from '../features/rest/Breathing'
@@ -180,6 +181,7 @@ export default function App({ services = defaults }) {
                 <Route path="*" element={<Navigate to="/today" replace />} />
               </Routes>
               <UndoNotice />
+              <WorkoutSaved />
             </main>
           </div>
         </SoundProvider>

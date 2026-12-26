@@ -119,6 +119,7 @@
     gap: 15px;
   }
   .mobileSettings {
+    z-index: 2;
     display: flex;
     position: absolute;
     align-items: center;

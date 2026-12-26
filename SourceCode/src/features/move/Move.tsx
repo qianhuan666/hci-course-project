@@ -8,7 +8,7 @@ import {
   Clock3,
   History,
   Play,
-  RefreshCw,
+  ChevronDown,
   Timer,
   Undo2,
 } from 'lucide-react'
@@ -26,51 +26,24 @@ import {
 import { timeConflict } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
-import { ConfirmButton, labels, Ongoing, placeNames } from '../../ui/common'
+import { ConfirmButton, labels, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { WeeklyGoal } from './WeeklyGoal'
-import explore from './Explore.module.css'
 import { Lake } from './Lake'
+import { SportIcon } from './SportIcon'
+import prep from './Prepare.module.css'
 import styles from './Move.module.css'
 import { BeforeFeeling, SwitchNote } from '../../ui/Feedback'
 
 export type Sport = 'walk' | 'run' | 'ball' | 'other'
 type ExerciseId = 'walk' | 'run' | 'squat' | 'jumping-jack'
 type ExerciseKind = 'walk' | 'run' | 'other'
-type Idea = {
-  name: string
-  space: '座位' | '一臂' | '开阔场地'
-  silent: boolean
-  posture: string
-  recognition: string
-}
-function idea(
-  name: string,
-  space: Idea['space'],
-  silent = true,
-  recognition = '陀螺仪与加速度计估算步数，不读取定位',
-): Idea {
-  return { name, space, silent, recognition, posture: space === '座位' ? '坐姿' : '站姿' }
-}
 const exercises: { id: ExerciseId; label: string; kind: ExerciseKind; method: string }[] = [
-  { id: 'walk', label: '步行', kind: 'walk', method: '陀螺仪识步' },
-  { id: 'run', label: '跑步', kind: 'run', method: '陀螺仪识步' },
-  { id: 'squat', label: '深蹲', kind: 'other', method: '视频识别次数' },
-  { id: 'jumping-jack', label: '开合跳', kind: 'other', method: '视频识别次数' },
+  { id: 'walk', label: '步行', kind: 'walk', method: '手机计步' },
+  { id: 'run', label: '跑步', kind: 'run', method: '手机计步' },
+  { id: 'squat', label: '深蹲', kind: 'other', method: '视频计数' },
+  { id: 'jumping-jack', label: '开合跳', kind: 'other', method: '视频计数' },
 ]
-const ideas = {
-  walk: ['顺路走一段', '去接杯水再回来', '沿林荫道走一走', '去紫霞湖边散散步'].map((name) =>
-    idea(name, '开阔场地'),
-  ),
-  run: ['去操场慢跑', '绕跑道轻松跑一段'].map((name) =>
-    idea(name, '开阔场地', false),
-  ),
-  squat: [idea('深蹲', '一臂', true, '摄像头识别深蹲次数')],
-  'jumping-jack': [
-    idea('开合跳', '一臂', false, '摄像头识别开合跳次数'),
-  ],
-}
-
 function exerciseForKind(kind: string | undefined): ExerciseId {
   if (kind === 'run') return 'run'
   if (kind === 'other' || kind === 'ball') return 'squat'
@@ -95,7 +68,6 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
     setPicked(presetExercise)
   }, [location.search, presetExercise])
   const next = pendingSwitch(state, place, useNow())
-  const [index, setIndex] = useState(0)
   const suggested = location.state?.place === place ? location.state : undefined
   const [minutes, setMinutes] = useState(String(suggested?.minutes ?? 5))
   const [custom, setCustom] = useState(![3, 5, 10].includes(Number(minutes)))
@@ -117,99 +89,98 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const [space, setSpace] = useState('')
   const [customName, setName] = useState('')
   const quietOnly = silent ?? quiet
-  const matches = ideas[exerciseId].filter(
-    (v) =>
-      (!quietOnly || v.silent) &&
-      (!posture || posture === v.posture) &&
-      (!space || space === v.space),
-  )
-  const canWalk = (!posture || posture === '站姿') && (!space || space === '开阔场地')
-  const choice = matches.length ? matches[index % matches.length] : undefined
-  const tip =
-    exerciseId === 'walk' && indoor
-      ? '轻声走到室外再开始。'
-      : exerciseId === 'run'
-        ? '到室外跑道再开始计时。'
-        : ''
+  const quietConflict = quietOnly && (exerciseId === 'run' || exerciseId === 'jumping-jack')
+  const neededSpace = kind === 'other' ? '一臂' : '开阔场地'
+  const allowed = !quietConflict && posture !== '坐姿' && (!space || space === neededSpace)
+  const name =
+    kind === 'walk'
+      ? '顺路走一段'
+      : kind === 'run'
+        ? '去操场慢跑'
+        : customName.trim() || exercise.label
+  const canWalk = posture !== '坐姿' && (!space || space === '开阔场地')
   return (
     <form
-      className={styles.card}
+      className={prep.setup}
       onSubmit={(e) => {
         e.preventDefault()
-        if (choice)
+        if (allowed)
           launch(kind, Number(minutes), before, {
             suggestionId: suggested?.suggestionId,
-            name: kind === 'other' && customName.trim() ? customName.trim() : choice.name,
+            name,
             exercise:
               exerciseId === 'squat' || exerciseId === 'jumping-jack' ? exerciseId : undefined,
           })
       }}
     >
-      {next && !suggested?.override && <SwitchNote place={place} />}
-      <div className={styles.fields}>
-        <div className={styles.field} role="group" aria-label="运动方式">
-          <b>运动方式</b>
-          <div className={styles.sports}>
-            {exercises.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={exerciseId === item.id}
-                onClick={() => {
-                  setPicked(item.id)
-                  setIndex(0)
-                }}
-              >
-                {item.label}
-                <small>{item.method}</small>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="minutes">
-            <Timer size={18} />
-            计划时长（分钟）
-          </label>
-          <div className={styles.duration}>
-            {[3, 5, 10].map((m) => (
-              <button
-                type="button"
-                key={m}
-                aria-pressed={!custom && Number(minutes) === m}
-                onClick={() => {
-                  setCustom(false)
-                  setMinutes(String(m))
-                }}
-              >
-                {m}
-              </button>
-            ))}
-            <input
-              id="minutes"
-              name="minutes"
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max="360"
-              placeholder="自定义"
-              required={custom}
-              value={custom ? minutes : ''}
-              onChange={(e) => {
-                setCustom(true)
-                setMinutes(e.target.value)
+      <div className={prep.sports} role="group" aria-label="运动方式">
+        {exercises.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-sport={item.id}
+            aria-pressed={exerciseId === item.id}
+            onClick={() => setPicked(item.id)}
+          >
+            <SportIcon kind={item.id} />
+            <span>
+              {item.label}
+              <small>{item.method}</small>
+            </span>
+            {exerciseId === item.id && (
+              <i>
+                <Check size={14} strokeWidth={3} />
+              </i>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className={prep.plan}>
+        <label htmlFor="minutes">
+          <Timer size={18} />
+          计划时长（分钟）
+        </label>
+        <div className={prep.duration}>
+          {[3, 5, 10].map((m) => (
+            <button
+              type="button"
+              key={m}
+              aria-pressed={!custom && Number(minutes) === m}
+              onClick={() => {
+                setCustom(false)
+                setMinutes(String(m))
               }}
-            />
-          </div>
+            >
+              {m} 分钟
+            </button>
+          ))}
+          <input
+            id="minutes"
+            aria-label="计划时长（分钟）"
+            name="minutes"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max="360"
+            placeholder="自定义"
+            required={custom}
+            value={custom ? minutes : ''}
+            onChange={(e) => {
+              setCustom(true)
+              setMinutes(e.target.value)
+            }}
+          />
         </div>
       </div>
-      <details className={styles.filters}>
+      <details className={styles.filters + ' ' + prep.more}>
         <summary>
-          活动条件 ·{' '}
-          {[quietOnly ? '安静' : '声音不限', posture || '姿势不限', space || '空间不限'].join(
-            ' / ',
-          )}
+          <span>更多设置</span>
+          <small>
+            活动条件 · {quietOnly ? '安静' : posture || '姿势不限'} · {space || '空间不限'}
+          </small>
+          <ChevronDown size={17} />
         </summary>
+        {next && !suggested?.override && <SwitchNote place={place} />}
         <div className={styles.fields}>
           <label>
             姿势
@@ -217,7 +188,6 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
               value={posture}
               onChange={(e) => {
                 setPosture(e.target.value)
-                setIndex(0)
               }}
             >
               <option value="">不限</option>
@@ -231,7 +201,6 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
               value={space}
               onChange={(e) => {
                 setSpace(e.target.value)
-                setIndex(0)
               }}
             >
               <option value="">不限</option>
@@ -247,41 +216,52 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
             checked={quietOnly}
             onChange={(e) => {
               setSilent(e.target.checked)
-              setIndex(0)
             }}
           />
           只看安静活动
         </label>
-      </details>
-      {choice ? (
-        <div className={styles.idea}>
-          <div aria-live="polite">
-            <b>{choice.name}</b>
-            <p>
-              {place && placeNames[place] + ' · '}
-              {minutes || '待选'} 分钟 · {choice.posture} · {choice.space}
-              {choice.silent ? ' · 安静' : ''}。
-              <br />
-              记录方式：{choice.recognition}
-              {tip && '。' + tip}
-            </p>
-          </div>
-          <button disabled={matches.length === 1} type="button" onClick={() => setIndex(index + 1)}>
-            <RefreshCw size={15} />
-            换一个
+        {kind === 'other' && (
+          <label>
+            自定义名称（选填）
+            <input
+              value={customName}
+              maxLength={60}
+              placeholder={exercise.label}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
+        {kind !== 'walk' && canWalk && (
+          <button
+            type="button"
+            className="secondary"
+            onClick={(e) => {
+              if (e.currentTarget.form?.reportValidity())
+                launch('walk', Number(minutes), before, {
+                  name: '顺路走走',
+                  suggestionId: suggested?.suggestionId,
+                })
+            }}
+          >
+            顺路走走 · {minutes || '待选'} 分钟
           </button>
-        </div>
-      ) : (
-        <div className={styles.idea} role="status">
+        )}
+        <BeforeFeeling value={before} onChange={setBefore} />
+        <p>
+          {kind === 'other'
+            ? '记录方式：摄像头识别' + exercise.label + '次数'
+            : '记录方式：陀螺仪与加速度计估算步数，不读取定位'}
+          。识别可选，也可以只计时。
+        </p>
+      </details>
+      {!allowed && (
+        <div role="status" className={styles.idea}>
           <div>
             <b>没有符合条件的活动</b>
             <p>
-              {kind === 'other'
-                ? '选择座位时请用坐姿，一臂空间可选站姿。'
-                : '这类活动需要站姿和开阔场地。'}
-              {quietOnly && (kind === 'run' || exerciseId === 'jumping-jack')
+              {quietConflict
                 ? '如需安静，可改选步行或深蹲。'
-                : ''}
+                : '当前运动需要站姿和' + neededSpace + '空间。'}
             </p>
           </div>
           <button
@@ -290,49 +270,32 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
               setSilent(false)
               setPosture('')
               setSpace('')
-              setIndex(0)
             }}
           >
             放宽条件
           </button>
         </div>
       )}
-      {kind === 'other' && (
-        <label>
-          自定义名称（选填）
-          <input
-            value={customName}
-            maxLength={60}
-            placeholder={choice?.name}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </label>
+      {allowed && indoor && kind !== 'other' && (
+        <small>{kind === 'walk' ? '轻声走到室外再开始。' : '到室外跑道再开始计时。'}</small>
       )}
-      {kind !== 'walk' && canWalk && (
-        <button
-          type="button"
-          className={styles.link}
-          onClick={(e) => {
-            if (e.currentTarget.form?.reportValidity())
-              launch('walk', Number(minutes), before, {
-                name: '顺路走走',
-                suggestionId: suggested?.suggestionId,
-              })
-          }}
-        >
-          顺路走走 · {minutes || '待选'} 分钟
-        </button>
-      )}
-      <BeforeFeeling value={before} onChange={setBefore} />
-      <div className={styles.bottom}>
-        <button type="button" className={styles.link} onClick={onWalk}>
-          <History size={17} />
+      <button className={prep.start} disabled={!allowed}>
+        <Play size={18} fill="currentColor" />
+        开始运动
+      </button>
+      <div className={prep.shortcuts}>
+        <Link to="/move/routes" state={{ ...location.state, before }}>
+          <MapPinned size={18} />
+          <span>校园步行</span>
+        </Link>
+        <button type="button" onClick={onWalk}>
+          <History size={18} />
           刚刚走过
         </button>
-        <button className={styles.start} disabled={!choice}>
-          <Play size={18} fill="currentColor" />
-          开始运动
-        </button>
+        <Link to="/move/review">
+          <ChartColumn size={18} />
+          <span>运动回顾</span>
+        </Link>
       </div>
       {currentStudy(state) && <p>运动期间不计学习时长，结束后回到原任务。</p>}
     </form>
@@ -485,45 +448,13 @@ export function Move() {
       ? '补记刚才的步行'
       : quiet
         ? '安静地动一动'
-        : '出发，动一动！'
+        : '今天也要动一动！'
   return (
-    <Lake now={now} heading={heading}>
+    <Lake now={now} heading={heading} summary={!log && !active}>
       {active ? (
         <Ongoing />
       ) : (
         <>
-          {!log && (
-            <div className={explore.paths}>
-              <Link to="/move?exercise=squat" className={explore.squat}>
-                <Timer size={22} />
-                <span>
-                  <b>深蹲</b>
-                  <small>视频识别次数</small>
-                </span>
-              </Link>
-              <Link to="/move?exercise=jumping-jack" className={explore.jumpingJack}>
-                <Play size={22} />
-                <span>
-                  <b>开合跳</b>
-                  <small>视频识别次数</small>
-                </span>
-              </Link>
-              <Link to="/move/routes" state={origin}>
-                <MapPinned size={22} />
-                <span>
-                  <b>校园步行</b>
-                  <small>按时间选路线</small>
-                </span>
-              </Link>
-              <Link to="/move/review">
-                <ChartColumn size={22} />
-                <span>
-                  <b>运动回顾</b>
-                  <small>查看周月记录</small>
-                </span>
-              </Link>
-            </div>
-          )}
           {log ? (
             <WalkForm now={now} back={() => setLog(false)} />
           ) : (
@@ -531,10 +462,10 @@ export function Move() {
           )}
           <Ongoing />
           {!log && (
-            <>
+            <div className={prep.history}>
               <WeeklyGoal now={now} />
               <TodayMoves now={now} />
-            </>
+            </div>
           )}
         </>
       )}

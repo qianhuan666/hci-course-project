@@ -16,7 +16,9 @@ test('足迹分清未记录和确认零次，运动更正、关联间歇删除�
   await page.getByRole('button', { name: '退出专注' }).click()
   await page.getByText('走一走').click()
   await page.getByText('开始运动').click()
+  await page.getByText('退出沉浸').click()
   await page.getByText('结束运动').click()
+  await page.getByText('修改运动记录').click()
   await page.getByLabel('实际时长').fill('600')
   await page.getByText('保存记录').click()
   await page.getByText('舒服些了', { exact: true }).click()
@@ -108,12 +110,10 @@ test('建议依据可改，时间带到计时，换一个和不方便不会写�
   await expect(hero).toContainText('去运动')
   await expect(panel.getByLabel('图书馆优先安静活动')).not.toBeChecked()
   await hero.getByText('去运动').click()
-  await expect(page.getByRole('button', { name: '深蹲' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(page.getByRole('button', { name: '深蹲' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByLabel('计划时长')).toHaveValue('2')
   await page.getByText('开始运动').click()
+  await page.getByRole('button', { name: '退出沉浸' }).click()
   await page.getByRole('navigation').getByText('今天').click()
   await expect(hero).toContainText('返回活动')
   await expect(panel).toHaveCount(0)

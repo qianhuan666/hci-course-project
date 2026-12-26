@@ -63,8 +63,9 @@ export class ExercisePoseCounter implements ExercisePosePort {
     signal: AbortSignal,
     onCount: (count: number) => void,
     onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+    onFrame?: Parameters<ExercisePosePort['start']>[3],
   ) {
-    let count = 0
+    let count: number | undefined
     return this.camera.start(
       signal,
       (points, at) => {
@@ -75,7 +76,8 @@ export class ExercisePoseCounter implements ExercisePosePort {
             ? this.video.videoWidth / this.video.videoHeight
             : 4 / 3,
         )
-        if (view.count !== count) {
+        onFrame?.(points, view)
+        if (view.valid && view.count !== count) {
           count = view.count
           onCount(count)
         }

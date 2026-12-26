@@ -91,6 +91,7 @@ for (const [module, start, end, kind] of [
     await page.setViewportSize({ width: 320, height: 800 })
     const nav = page.getByRole('navigation')
     await nav.getByText(module, { exact: true }).click()
+    if (module === '运动') await page.getByText('更多设置').click()
     await page.getByText('开始前的感受').click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.getByText('身体疲惫').click()

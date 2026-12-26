@@ -85,8 +85,14 @@ export class BrowserPhoneMotion implements PhoneMotionPort {
     if (this.stopped) return 'cancelled'
 
     const counter = mode === 'steps' ? new MotionStepCounter() : new MotionRepCounter()
+    let waitingForSample = mode === 'steps'
     this.listener = (event) => {
-      if (counter.update(motionIntensity(event), event.timeStamp)) onCount(counter.count)
+      const { rotationRate: rate, acceleration: acc } = event
+      if (![rate?.alpha, rate?.beta, rate?.gamma, acc?.x, acc?.y, acc?.z].some(Number.isFinite))
+        return
+      if (counter.update(motionIntensity(event), event.timeStamp) || waitingForSample)
+        onCount(counter.count)
+      waitingForSample = false
     }
     window.addEventListener('devicemotion', this.listener)
     return 'started'

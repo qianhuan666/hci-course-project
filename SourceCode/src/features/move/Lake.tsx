@@ -1,54 +1,93 @@
 import type { ReactNode } from 'react'
 import { Flag, Waves } from 'lucide-react'
-import { CampusHeader, Companion } from '../../ui/Campus'
-import { labels } from '../../ui/common'
+import { CampusHeader } from '../../ui/Campus'
+import { AvatarSlot } from '../../ui/common'
 import { timerText } from '../../domain/time'
 import type { Activity } from '../../domain/model'
 import campus from '../../ui/Campus.module.css'
 import styles from './Move.module.css'
 
-type LakeProps = {
-  now: number
-  activity?: Activity
-  seconds?: number
-  heading?: string
-  children: ReactNode
+import { useApp } from '../../app/state'
+import { dailySummary } from '../../domain/selectors'
+import { goalsAt, weeklyMovement } from '../../domain/selectors/progress'
+import prep from './Prepare.module.css'
+
+export function WeekValue({ now, extra }: { now: number; extra?: number }) {
+  const { state } = useApp()
+  const goals = goalsAt(state, now)
+  const goal = goals?.current
+  if (!goal) return <>未设置</>
+  if (goals.paused) return <>已暂停</>
+  const { seconds, count } = weeklyMovement(state, now)
+  const value =
+    goal.unit === 'minutes' ? (seconds + (extra ?? 0)) / 60 : count + Number(extra !== undefined)
+  return <>{Math.min(100, Math.floor((value * 100) / goal.target))}%</>
 }
-export function Lake({ now, activity, seconds = 0, heading, children }: LakeProps) {
+
+export function Lake({
+  now,
+  children,
+  heading,
+  summary,
+}: {
+  now: number
+  children: ReactNode
+  heading: string
+  summary: boolean
+}) {
+  const { state } = useApp()
+  const { movement, moveSec } = dailySummary(state, now)
+  const unknown = movement.length && !movement.some((a) => a.actualSec !== null)
   return (
-    <div className={campus.page}>
+    <div className={campus.page + ' ' + prep.lobby}>
       <CampusHeader now={now} title="运动" />
-      <section
-        className={campus.hero + ' ' + styles.lake}
-        data-scene="lake"
-        aria-label="紫霞湖与三迎桥"
-      >
-        <div className={campus.copy}>
-          <span className={campus.chip}>
-            <Waves size={16} />
-            {activity
-              ? (activity.kind === 'other' && activity.name
-                  ? activity.name
-                  : labels[activity.kind]) +
-                ' · ' +
-                (activity.status === 'active' ? '计时中' : '已暂停')
-              : '南理工 · 紫霞湖与三迎桥'}
-          </span>
-          {activity ? (
-            <strong className={campus.time} role="timer">
-              {timerText(seconds)}
-            </strong>
-          ) : (
-            <h2>{heading}</h2>
-          )}
+      <section className={prep.hero} aria-label="紫霞湖与三迎桥">
+        <span>
+          <Waves size={17} />
+          南理工 · 紫霞湖与三迎桥
+        </span>
+        <h2>{heading}</h2>
+        {summary && (
+          <div className={prep.stats}>
+            <div>
+              今日运动
+              <strong>
+                {unknown
+                  ? '待补'
+                  : moveSec < 60 && moveSec > 0
+                    ? moveSec
+                    : Math.floor(moveSec / 60)}
+                {!unknown && <small>{moveSec < 60 && moveSec > 0 ? '秒' : '分钟'}</small>}
+              </strong>
+            </div>
+            <div>
+              运动次数
+              <strong>
+                {movement.length}
+                <small>次</small>
+              </strong>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                document.getElementById('weekly-goal')?.scrollIntoView({ block: 'center' })
+              }
+            >
+              本周目标
+              <strong>
+                <WeekValue now={now} />
+              </strong>
+            </button>
+          </div>
+        )}
+        <div className={prep.buddy}>
+          <AvatarSlot pose="move" />
         </div>
-        <Companion pose="move" />
       </section>
       {children}
     </div>
   )
 }
-
 export function MoveProgress({
   activity,
   seconds,

@@ -126,7 +126,7 @@ test('L04 离开学习页后才批准权限也会立即停用相机', async ({ p
   await click(p, '开启摄像头')
   await expect(root(p)).toHaveAttribute('data-calls', '1')
   await p.getByRole('navigation').getByText('运动', { exact: true }).click()
-  await expect(p.getByRole('link', { name: '深蹲 视频识别次数' })).toBeVisible()
+  await expect(p.getByRole('button', { name: /深蹲.*视频计数/ })).toBeVisible()
   await p.evaluate(() => window.dispatchEvent(new Event('approve')))
   await expect(root(p)).toHaveAttribute('data-stopped', '1')
 })

@@ -1,45 +1,89 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Camera, Footprints, Pause, Play, ShieldCheck } from 'lucide-react'
 import { useApp } from '../../app/state'
 import type { Activity } from '../../domain/model'
 import type { ExercisePosePort, PhoneMotionPort } from '../../ports'
 import type { VideoExercise } from '../../domain/exerciseRecognition'
+import type { Landmark } from '../../domain/posture'
+import type { ExercisePose } from '../../domain/exerciseRecognition'
 import styles from './ExerciseRecognition.module.css'
 
 export type RecognitionMode = 'steps' | VideoExercise
-export type RecognitionSource = 'sensor' | 'pose'
 
 export function recognitionMode(activity: Activity): RecognitionMode | undefined {
   if (activity.kind === 'walk' || activity.kind === 'run') return 'steps'
   return activity.exercise
 }
 
-function modeLabel(mode: RecognitionMode) {
-  if (mode === 'steps') return { title: '手机传感器 · 步数估算', unit: '步' }
-  if (mode === 'squat') return { title: '视频识别 · 深蹲', unit: '次' }
-  return { title: '视频识别 · 开合跳', unit: '次' }
+type Frame = { points: readonly Landmark[]; pose: ExercisePose; width: number; height: number }
+const bones = [
+  [11, 12],
+  [11, 13],
+  [13, 15],
+  [12, 14],
+  [14, 16],
+  [11, 23],
+  [12, 24],
+  [23, 24],
+  [23, 25],
+  [25, 27],
+  [24, 26],
+  [26, 28],
+] as const
+const joints = [...new Set(bones.flat())]
+export function Skeleton({ frame }: { frame: Frame }) {
+  const { points, width, height } = frame
+  const valid = (p: Landmark | undefined) =>
+    p && (p.visibility ?? 0) >= 0.55 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
+  return (
+    <svg viewBox={'0 0 ' + width + ' ' + height} className={styles.skeleton} aria-hidden="true">
+      {bones.map(
+        ([a, b]) =>
+          valid(points[a]) &&
+          valid(points[b]) && (
+            <line
+              key={a + '-' + b}
+              x1={points[a]!.x * width}
+              y1={points[a]!.y * height}
+              x2={points[b]!.x * width}
+              y2={points[b]!.y * height}
+            />
+          ),
+      )}
+      {joints.map(
+        (i) =>
+          valid(points[i]) && (
+            <circle
+              key={i}
+              cx={points[i]!.x * width}
+              cy={points[i]!.y * height}
+              r={width * 0.009}
+            />
+          ),
+      )}
+    </svg>
+  )
 }
 
-export function ExerciseRecognition({
-  mode,
-  active,
-  count,
-  onCount,
-  onStart,
-}: {
-  mode: RecognitionMode
-  active: boolean
-  count?: number
-  onCount: (count: number) => void
-  onStart: (source: RecognitionSource) => void
-}) {
-  const { services } = useApp()
+export function useRecognition(activity: Activity, active: boolean) {
+  const mode = recognitionMode(activity)
+  const { moveDraft, services } = useApp()
+  const [count, setCount] = useState(() =>
+    moveDraft.current?.id === activity.id ? moveDraft.current.count : undefined,
+  )
+  function onCount(value: number) {
+    moveDraft.current = {
+      id: activity.id,
+      source: mode === 'steps' ? 'sensor' : 'pose',
+      count: value,
+    }
+    setCount(value)
+  }
+  const [frame, setFrame] = useState<Frame>()
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'error'>('idle')
   const [message, setMessage] = useState('')
   const video = useRef<HTMLVideoElement>(null)
   const motion = useRef<PhoneMotionPort | null>(null)
   const pose = useRef<{ counter: ExercisePosePort; controller: AbortController } | null>(null)
-  const label = modeLabel(mode)
 
   const stop = useCallback((update = true) => {
     const currentMotion = motion.current
@@ -50,6 +94,7 @@ export function ExerciseRecognition({
     currentPose?.controller.abort()
     currentPose?.counter.stop()
     if (update) {
+      setFrame(undefined)
       setStatus('idle')
       setMessage('')
     }
@@ -57,8 +102,15 @@ export function ExerciseRecognition({
 
   useEffect(() => {
     if (!active) stop()
-    return () => stop(false)
-  }, [active, stop])
+    const hide = () => {
+      if (document.hidden && mode !== 'steps') stop()
+    }
+    document.addEventListener('visibilitychange', hide)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      stop(false)
+    }
+  }, [active, stop, mode])
 
   async function startSensor() {
     if (!active || status === 'starting' || status === 'running') return
@@ -68,7 +120,11 @@ export function ExerciseRecognition({
     motion.current = current
     const offset = count ?? 0
     try {
-      const result = await current.start((next) => onCount(offset + next), 'steps')
+      const result = await current.start((next) => {
+        if (motion.current !== current) return
+        onCount(offset + next)
+        setMessage('正在计步 · 步数由手机运动信号估算')
+      }, 'steps')
       if (motion.current !== current) {
         current.stop()
         return
@@ -88,9 +144,8 @@ export function ExerciseRecognition({
         )
         return
       }
-      onStart('sensor')
       setStatus('running')
-      setMessage('识别中；步数为手机运动信号估算值。')
+      setMessage('正在等待手机运动信号，未收到信号时只计时。')
     } catch {
       if (motion.current === current) {
         motion.current = null
@@ -103,6 +158,7 @@ export function ExerciseRecognition({
 
   function startVideo() {
     if (
+      !mode ||
       mode === 'steps' ||
       !active ||
       !video.current ||
@@ -113,17 +169,18 @@ export function ExerciseRecognition({
     setStatus('starting')
     setMessage('正在开启摄像头并加载识别模型…')
     const controller = new AbortController()
-    const counter = services.exerciseCounter(video.current, mode)
+    const element = video.current
+    const counter = services.exerciseCounter(element, mode)
     pose.current = { counter, controller }
     const offset = count ?? 0
     const updateStatus = (next: 'ready' | 'denied' | 'unavailable') => {
       if (controller.signal.aborted) return
       if (next === 'ready') {
-        onStart('pose')
         setStatus('running')
-        setMessage('识别中；请让全身保持在画面内。')
+        setMessage('')
       } else {
         pose.current = null
+        setFrame(undefined)
         setStatus('error')
         setMessage(
           next === 'denied'
@@ -137,6 +194,15 @@ export function ExerciseRecognition({
         controller.signal,
         (next) => onCount(offset + next),
         updateStatus,
+        (points, pose) => {
+          if (!controller.signal.aborted)
+            setFrame({
+              points,
+              pose,
+              width: element.videoWidth || 640,
+              height: element.videoHeight || 480,
+            })
+        },
       )
       .catch(() => {
         if (!controller.signal.aborted) {
@@ -148,67 +214,27 @@ export function ExerciseRecognition({
       })
   }
 
-  const start = mode === 'steps' ? startSensor : startVideo
-  return (
-    <section className={styles.recognition} aria-label="自动动作识别">
-      <div className={styles.heading}>
-        <div>
-          <h2>{label.title}</h2>
-          <p>
-            {mode === 'steps'
-              ? '用陀螺仪与加速度计估算步数，不读取定位。'
-              : '用摄像头关键点自动识别动作次数，不录制或保存画面。'}
-          </p>
-        </div>
-        <strong className={styles.count} role="status" aria-live="polite">
-          {count ?? 0} <span>{label.unit}</span>
-        </strong>
-      </div>
-      {mode === 'steps' ? (
-        <div className={styles.sensorVisual} aria-hidden="true">
-          <Footprints size={30} />
-          <span>{status === 'running' ? '正在识别步伐' : '等待开启传感器'}</span>
-        </div>
-      ) : (
-        <div className={styles.viewport} data-active={status === 'running'}>
-          <video ref={video} playsInline muted aria-label="动作识别取景画面" />
-          {status !== 'running' && (
-            <span>
-              <Camera size={24} />
-              请固定手机并确保全身入镜
-            </span>
-          )}
-        </div>
-      )}
-      {message && (
-        <p className={status === 'error' ? styles.error : styles.message} role="status">
-          {message}
-        </p>
-      )}
-      {!active && <p className={styles.message}>计时暂停时识别会关闭，继续运动后可重新开启。</p>}
-      {active && (
-        <button
-          className={styles.toggle}
-          type="button"
-          disabled={status === 'starting'}
-          onClick={() => (status === 'running' ? stop() : start())}
-        >
-          {status === 'running' ? <Pause size={18} /> : <Play size={18} />}
-          {status === 'running'
-            ? '暂停识别'
-            : status === 'starting'
-              ? '正在开启…'
-              : mode === 'steps'
-                ? '开启陀螺仪步数识别'
-                : '开启视频动作识别'}
-        </button>
-      )}
-      <small className={styles.privacy}>
-        <ShieldCheck size={17} />
-        {mode === 'steps'
-          ? '手机携带位置和步幅会影响估算精度；暂停运动时可关闭识别。'
-          : '仅在本机分析画面。光线充足、正对镜头并完整入镜时识别更准确。'}
-      </small>
-    </section>
-  )
+  const started = status === 'running' || status === 'starting'
+  const hint = !frame?.pose.valid
+    ? '请调整位置，让全身入镜'
+    : frame.pose.phase === 'start'
+      ? '站稳，准备开始'
+      : mode === 'squat'
+        ? frame.pose.phase === 'active'
+          ? '已下蹲 · 站起完成一次'
+          : '站立 · 准备下蹲'
+        : frame.pose.phase === 'active'
+          ? '已打开 · 并拢完成一次'
+          : '准备开合跳'
+  return {
+    mode,
+    count,
+    video,
+    frame,
+    status,
+    started,
+    stop,
+    message: status === 'running' && mode !== 'steps' ? hint : message,
+    toggle: () => (started ? stop() : mode === 'steps' ? startSensor() : startVideo()),
+  }
 }

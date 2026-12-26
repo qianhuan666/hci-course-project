@@ -31,7 +31,11 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
   return { current }
 }
 
+type MoveConfirmation = Extract<Command, { type: 'confirmActivity' }>
 type Value = {
+  lastSavedMove?: string
+  confirmMove: (command: MoveConfirmation) => boolean
+  moveDraft: { current: { id: string; count: number; source: 'sensor' | 'pose' } | null }
   reachDraft: { current: { id: string; count: number } | null }
   state: Snapshot
   send: (command: Command) => string
@@ -90,10 +94,12 @@ function load(services: Services) {
 }
 export function AppProvider({ services, children }: { services: Services; children: ReactNode }) {
   // Keep unconfirmed totals across in-app navigation, outside the persisted snapshot.
+  const moveDraft = useRef<Value['moveDraft']['current']>(null)
   const reachDraft = useRef<{ id: string; count: number } | null>(null)
   const [boot, setBoot] = useState(() => load(services))
   const [{ current: state, undo }, dispatch] = useReducer(withUndo, { current: boot.snapshot })
   const [choice, setChoice] = useState<AdviceChoice>()
+  const [lastSavedMove, setLastSavedMove] = useState<string>()
   const [failed, setFailed] = useState(false)
   const [manual, setManual] = useState<ContextHint | null>(null)
   const [hint, setHint] = useState<ContextHint | null>(null)
@@ -119,6 +125,27 @@ export function AppProvider({ services, children }: { services: Services; childr
     },
     [services],
   )
+  // Keep the editable workout open until the confirmed record is actually stored.
+  function confirmMove(command: MoveConfirmation) {
+    if (boot.blocked || currentActivity(state)?.id !== command.activityId) return false
+    const next = reducer(state, {
+      command,
+      stamp: { id: services.newId(), now: services.clock.now() },
+    })
+    if (!next.activities.some((a) => a.id === command.activityId && a.status === 'confirmed'))
+      return false
+    try {
+      services.store.save(next)
+    } catch {
+      return false
+    }
+    persisted.current = next
+    setFailed(false)
+    dispatch(next)
+    setLastSavedMove(command.activityId)
+    moveDraft.current = null
+    return true
+  }
   const save = useCallback(() => {
     if (boot.blocked || persisted.current === state) return
     try {
@@ -155,6 +182,7 @@ export function AppProvider({ services, children }: { services: Services; childr
       dispatch(snapshot)
       setBoot({ snapshot, blocked: false })
       setFailed(false)
+      moveDraft.current = null
       setManual(null)
       setChoice(undefined)
       setHint(null)
@@ -190,6 +218,9 @@ export function AppProvider({ services, children }: { services: Services; childr
     <AppContext.Provider
       value={{
         reachDraft,
+        lastSavedMove,
+        confirmMove,
+        moveDraft,
         state,
         send,
         services,

@@ -7,8 +7,8 @@
 <path d="M110 42Q112-2 163 7Q154 48 110 42" fill="#a6d94a"/>
 <path d="M108 45l-25-15m30 9 23-18" stroke="#4e8a3d" stroke-width="3"/>
 </g>
-<ellipse fill="#fff8db" cx="74" cy="189" rx="21" ry="17"/>
-<ellipse fill="#fff8db" cx="148" cy="189" rx="21" ry="17"/>
+<ellipse class="leftFoot" fill="#fff8db" cx="74" cy="189" rx="21" ry="17"/>
+<ellipse class="rightFoot" fill="#fff8db" cx="148" cy="189" rx="21" ry="17"/>
 <path fill="#fffdf2" d="M31 135C20 91 55 50 109 50S193 91 188 135Q198 193 110 193Q22 193 31 135Z"/>
 <path d="M35 143Q66 187 119 181Q170 176 184 145Q182 189 110 190Q40 189 35 143" fill="#f5e8c9" stroke="none"/>
 <path d="M72 63Q45 75 42 98" stroke="#fff" stroke-width="8" fill="none"/>
