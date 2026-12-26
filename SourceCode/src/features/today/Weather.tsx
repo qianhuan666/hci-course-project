@@ -82,7 +82,7 @@ export function WeatherSummary() {
             {loading ? '正在获取南京当前天气…' : '天气暂不可用'}
           </strong>
           {!loading && failed && (
-            <span className={styles.meta}>实时天气暂不可用，已保留常规活动建议。</span>
+            <span className={styles.meta}>请稍后刷新天气。</span>
           )}
         </span>
       )}

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { setHomeAdvice } from '../fixtures/home'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-17T14:00:00+08:00') })
@@ -85,6 +86,7 @@ test('多段睡眠按醒来日求和，修改后返回睡眠卡，删除后可�
 })
 
 test('建议依据可改，时间带到计时，换一个和不方便不会写入长期偏好', async ({ page }) => {
+  await setHomeAdvice(page, true)
   await page.setViewportSize({ width: 320, height: 800 })
   const hero = page.getByRole('region', { name: '当前状态' })
   const panel = page.getByRole('region', { name: '调整建议' })
@@ -116,6 +118,7 @@ test('建议依据可改，时间带到计时，换一个和不方便不会写�
 })
 
 test('稍后会到时恢复，这次不需要可撤回，主动偏好可持久化和恢复默认', async ({ page }) => {
+  await setHomeAdvice(page, true)
   const hero = page.getByRole('region', { name: '当前状态' })
   await page.getByText('稍后', { exact: true }).click()
   await expect(hero).toContainText('14:10')

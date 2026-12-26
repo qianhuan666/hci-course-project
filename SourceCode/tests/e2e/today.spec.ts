@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { setHomeAdvice } from '../fixtures/home'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-17T14:00:00+08:00'))
@@ -37,7 +38,30 @@ test('手机、平板与电脑首页共用全屏背景和两栏概览，切换�
   await expect(details).toBeHidden()
 })
 
+test('默认移除活动推荐和调整栏，切换场景、记录感受或刷新后保持显示偏好', async ({ page }) => {
+  const hero = page.getByRole('region', { name: '当前状态' })
+  const toolbar = page.getByRole('region', { name: '调整建议' })
+  await expect(hero.getByRole('heading')).toContainText('下午好')
+  await expect(hero).not.toContainText('去水杉林')
+  await expect(hero.getByText('去走走')).toHaveCount(0)
+  await expect(toolbar).toHaveCount(0)
+  await page.getByLabel('选择场景').selectOption('dorm')
+  await page.getByRole('button', { name: '眼睛累' }).click()
+  await expect(hero.getByRole('heading')).toContainText('下午好')
+  await expect(hero.getByText('为什么推荐')).toHaveCount(0)
+  await expect(page.getByText('专注学习')).toBeVisible()
+  await setHomeAdvice(page, true)
+  await page.reload()
+  await expect(toolbar).toBeVisible()
+  await setHomeAdvice(page, false)
+  await page.reload()
+  await expect(hero.getByRole('heading')).toContainText('下午好')
+  await expect(toolbar).toHaveCount(0)
+  await expect(hero.getByText('离屏短休')).toHaveCount(0)
+})
+
 test('首页使用当前场景和自评，短休中优先返回原活动', async ({ page }) => {
+  await setHomeAdvice(page, true)
   const hero = page.getByRole('region', { name: '当前状态' })
   await expect(hero.getByRole('heading')).toContainText('下午好')
   await expect(page.getByText('完成第一次活动', { exact: false })).toBeVisible()
@@ -58,6 +82,7 @@ test('首页使用当前场景和自评，短休中优先返回原活动', async
 })
 
 test('撤回图书馆安静偏好后，首页和运动页都推荐步行', async ({ page }) => {
+  await setHomeAdvice(page, true)
   await page.getByLabel('选择场景').selectOption('library')
   await page.getByText('为什么推荐').click()
   await expect(page.getByLabel('图书馆优先安静活动')).not.toBeChecked()

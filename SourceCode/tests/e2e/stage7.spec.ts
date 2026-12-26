@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { setHomeAdvice } from '../fixtures/home'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-17T14:00:00+08:00') })
@@ -102,6 +103,7 @@ test('L05 前台学习页面才计入可见区间，离开模块或后台时结�
 })
 test('H06 采纳、换一项与主动运动分开，反馈通过活动关联', async ({ page }) => {
   await page.goto('/#/today')
+  await setHomeAdvice(page, true)
   await page.getByLabel('选择场景').selectOption('outdoor')
   await page.getByText('去走走').click()
   await page.getByText('开始运动').click()

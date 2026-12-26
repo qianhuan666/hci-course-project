@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { setHomeAdvice } from '../fixtures/home'
 
 test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-17T14:00:00+08:00') })
@@ -62,6 +63,7 @@ test('H05 暂停、跨天补记、撤销与更换习惯', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 test('H06 接受、完成与反馈可回查，跨周切换和撤销保留筛选', async ({ page }) => {
+  await setHomeAdvice(page, true)
   await scene(page, 'outdoor')
   await click(page, '去走走')
   await click(page, '开始运动')
@@ -91,6 +93,7 @@ test('H06 接受、完成与反馈可回查，跨周切换和撤销保留筛选'
   await expect(page.getByRole('link', { name: /舒服些了/ })).toBeVisible()
 })
 test('H06 图书馆试用不影响宿舍，支持撤回、到期和明确长期确认', async ({ page }) => {
+  await setHomeAdvice(page, true)
   await scene(page, 'library')
   await click(page, '每周健康回顾')
   await click(page, '保持原样')

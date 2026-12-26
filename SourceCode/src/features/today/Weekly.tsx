@@ -133,6 +133,9 @@ export default function Weekly() {
               {current ? '本周' : '往期'} · 建议与行动
             </h2>
             <strong>{period}</strong>
+            {!state.preferences.showHomeAdvice && (
+              <p>首页活动推荐已关闭，仍可查看以往的推荐记录。</p>
+            )}
             <div className="row">
               <button
                 className="secondary"

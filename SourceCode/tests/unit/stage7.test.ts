@@ -92,7 +92,9 @@ it('旧快照可继续使用，空白历史不会变成晨间自评或建议采�
   delete legacy.mornings
   delete legacy.studyViews
   delete legacy.suggestions
+  delete legacy.preferences.showHomeAdvice
   expect(snapshotSchema.parse(legacy)).toMatchObject({
+    preferences: { showHomeAdvice: false },
     mornings: [],
     studyViews: [],
     suggestions: [],

@@ -205,6 +205,7 @@ export const snapshotSchema = z
       sleepTarget: z.object({ bed: clockTime, wake: clockTime }).optional(),
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),
+      showHomeAdvice: z.boolean().default(false),
     }),
     runtime: z.object({
       activeRef: z.object({ kind: z.enum(['study', 'activity']), id }).optional(),
@@ -273,6 +274,7 @@ export function initialState(): Snapshot {
       quietConfigured: true,
       reducedMotion: false,
       showAvatar: true,
+      showHomeAdvice: false,
     },
   }
 }

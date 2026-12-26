@@ -40,8 +40,7 @@ test('首页显示校园当前天气和穿衣建议，并允许手动刷新', as
     0,
   )
   await expect(weather).not.toContainText('活动建议')
-  const suggestion = page.getByRole('region', { name: '当前状态' }).locator('p').last()
-  await expect(suggestion).toContainText('分钟')
+  await expect(page.getByRole('region', { name: '调整建议' })).toHaveCount(0)
   await expect(weather).not.toContainText('Open-Meteo')
   const sourceToggle = weather.getByRole('button', { name: '天气来源说明' })
   const refresh = weather.getByRole('button', { name: '刷新天气' })
@@ -73,11 +72,12 @@ test('首页显示校园当前天气和穿衣建议，并允许手动刷新', as
   await expect.poll(() => requests).toBeGreaterThan(initialRequests)
 })
 
-test('天气服务不可用时保留原活动建议并说明天气暂不可用', async ({ page }) => {
+test('天气服务不可用时提示刷新，快捷入口仍可使用', async ({ page }) => {
   await page.route('https://api.open-meteo.com/**', (route) => route.abort())
   await page.goto('/#/today')
 
-  const weather = page.getByRole('status').filter({ hasText: '实时天气暂不可用' })
-  await expect(weather).toContainText('已保留常规活动建议')
-  await expect(page.getByRole('button', { name: '去走走' })).toBeVisible()
+  const weather = page.getByRole('status').filter({ hasText: '天气暂不可用' })
+  await expect(weather).toContainText('请稍后刷新天气')
+  await expect(weather.getByRole('button', { name: '刷新天气' })).toBeEnabled()
+  await expect(page.getByText('专注学习')).toBeVisible()
 })

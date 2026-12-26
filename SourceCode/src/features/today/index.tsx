@@ -254,6 +254,16 @@ export function SettingsPage() {
             }}
           />
         </label>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={prefs.showHomeAdvice}
+            onChange={(e) =>
+              send({ type: 'preferences', patch: { showHomeAdvice: e.target.checked } })
+            }
+          />
+          在首页显示活动推荐
+        </label>
         <h2>场景偏好</h2>
         {places.map((place) => (
           <QuietPreference key={place} place={place} />

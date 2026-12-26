@@ -184,16 +184,16 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
       to: '/wind-down',
     },
   }
-  const prompt = priority ?? prompts[kind]
-  const idle = !priority
-  const hidden = idle && postponed
+  const showAdvice = !priority && state.preferences.showHomeAdvice
+  const prompt = priority ?? (showAdvice ? prompts[kind] : undefined)
+  const hidden = showAdvice && postponed
   const title = hidden
     ? dismissed
       ? '按自己的节奏来'
       : '稍后再提醒你'
-    : idle && next && !override
+    : showAdvice && next && !override
       ? '这次，换个方式吧'
-      : prompt.title
+      : (prompt?.title ?? greeting + '，今天怎么样？')
   const view = selectAvatarView(state, now)
   const night = view.muted || view.activity === 'nap' || hour >= 20 || hour < 6
   const record = (choice: Suggestion['choice']) => send({ type: 'suggestion', kind, place, choice })
@@ -202,7 +202,7 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
     if (kind === 'break') {
       launch('break', duration, carry === answer ? carry : undefined, { suggestionId })
     } else
-      navigate(prompt.to, {
+      navigate(prompts[kind].to, {
         state: { suggestionId, suggestedKind: kind, minutes: duration, place, override },
       })
   }
@@ -230,43 +230,45 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
         </span>
         <h2>{title}</h2>
         <DailyOverview now={now} summary={summary} />
-        <div className={styles.prompt}>
-          <p>
-            {hidden
-              ? dismissed
-                ? '已收起这次建议，偏好不变。'
-                : timeOf(current.until!) + ' 后重新推荐。'
-              : prompt.message}
-          </p>
-          <div className={styles.actions}>
-            {hidden ? (
-              <button className={styles.cta} onClick={() => setChoice(undefined)}>
-                恢复建议
-              </button>
-            ) : idle ? (
-              <button className={styles.cta} onClick={accept}>
-                {prompt.cta}
-                <ArrowRight size={17} />
-              </button>
-            ) : (
-              <Link className={styles.cta} to={prompt.to}>
-                {prompt.cta}
-                <ArrowRight size={17} />
-              </Link>
-            )}
-            {idle && !hidden && (
-              <button
-                className={styles.reason}
-                aria-expanded={shown}
-                onClick={() => setShown(!shown)}
-              >
-                为什么推荐
-              </button>
-            )}
+        {prompt && (
+          <div className={styles.prompt}>
+            <p>
+              {hidden
+                ? dismissed
+                  ? '已收起这次建议，偏好不变。'
+                  : timeOf(current.until!) + ' 后重新推荐。'
+                : prompt.message}
+            </p>
+            <div className={styles.actions}>
+              {hidden ? (
+                <button className={styles.cta} onClick={() => setChoice(undefined)}>
+                  恢复建议
+                </button>
+              ) : showAdvice ? (
+                <button className={styles.cta} onClick={accept}>
+                  {prompt.cta}
+                  <ArrowRight size={17} />
+                </button>
+              ) : (
+                <Link className={styles.cta} to={prompt.to}>
+                  {prompt.cta}
+                  <ArrowRight size={17} />
+                </Link>
+              )}
+              {showAdvice && !hidden && (
+                <button
+                  className={styles.reason}
+                  aria-expanded={shown}
+                  onClick={() => setShown(!shown)}
+                >
+                  为什么推荐
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </section>
-      {idle && !hidden && (
+      {showAdvice && !hidden && (
         <section className={styles.suggestions} aria-label="调整建议">
           <div className={styles.toolbar}>
             <button aria-expanded={shown} onClick={() => setShown(!shown)}>

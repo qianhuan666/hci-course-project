@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { setHomeAdvice } from '../fixtures/home'
 
 const feedback = (page: Page) => page.getByRole('region', { name: '活动感受' })
 async function save(page: Page, end = '结束休息') {
@@ -13,6 +14,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('首页状态与短休感受分开，选择后换一种，按地点解释并撤回', async ({ page }) => {
+  await setHomeAdvice(page, true)
   await page.getByLabel('选择场景').selectOption('library')
   await page.getByText('为什么推荐').click()
   await page.getByLabel('图书馆优先安静活动').check()
