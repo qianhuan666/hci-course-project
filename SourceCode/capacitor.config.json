@@ -1,0 +1,15 @@
+{
+  "appId": "io.github.qianhuan666.campushealth",
+  "appName": "校园健康管家",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "contain"
+    }
+  }
+}

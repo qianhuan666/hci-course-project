@@ -6,6 +6,16 @@
 
 当前以 [v0.3 开发基线](./校园全天候健康管家-开发基线-v0.3.md) 为准，已搭建前端工程和四个模块的基础流程。详细需求见 [v0.3 功能清单](./校园全天候健康管家-功能清单-v0.3.md)。
 
+### 安卓安装包
+
+在 [Android APK](https://github.com/qianhuan666/hci-course-project/actions/workflows/android.yml) 打开最近一次成功运行，下载 **CampusHealth-Android-编号**，解压后在安卓手机打开 `CampusHealth.apk`。下载构建产物需登录 GitHub，保留 30 天。`unsigned-intermediate` 只用于签名步骤，不能安装。
+
+推送 `SourceCode/` 或安卓工作流变更到 `main` 时自动打包，也可以在该工作流选择 **Run workflow** 并选用 `main`。无需在本机配置 Android SDK。CI 采用 Node.js 24、JDK 21 和 Android SDK 36，使用 `npm run android:sync` 打包本地页面和姿态模型。天气需要联网，摄像头由用户主动授权。请使用较新的 Android System WebView。
+
+应用包名为 `io.github.qianhuan666.campushealth`。每次新运行使用递增的工作流编号作为版本号。更新时请直接覆盖安装，卸载会清除应用数据。浏览器与应用的本地数据相互独立。签名使用仅允许 main 分支的 `android-signing` 环境中的 `ANDROID_STORE_BASE64` 和 `ANDROID_STORE_PASSWORD`，请勿提交密钥或更换签名。
+
+### 网页版
+
 快速启动请使用 Node.js 24.14.0 和 npm 11.9.0：
 
 ```sh

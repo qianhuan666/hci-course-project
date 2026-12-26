@@ -1,0 +1,110 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'SourceCode/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: SourceCode
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: SourceCode/.nvmrc
+          cache: npm
+          cache-dependency-path: SourceCode/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Assemble bundled release
+        run: |
+          test -s android/app/src/main/assets/public/models/pose_landmarker_lite.task
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          version=$(node -p 'require("./package.json").version')
+          cd android
+          bash gradlew --no-daemon :app:assembleRelease \
+            -PappVersionCode="$GITHUB_RUN_NUMBER" -PappVersionName="$version+$GITHUB_RUN_NUMBER"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-intermediate
+          path: SourceCode/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          overwrite: true
+
+  # A fresh runner signs only the APK. It never checks out or executes project code.
+  sign:
+    needs: build
+    environment: android-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v6
+        with:
+          name: unsigned-intermediate
+      - name: Align and inspect package
+        shell: bash
+        run: |
+          sdkmanager 'build-tools;36.0.0'
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          echo "$tools" >> "$GITHUB_PATH"
+          "$tools/zipalign" -P 16 -f 4 app-release-unsigned.apk aligned.apk
+          "$tools/aapt" dump badging aligned.apk > package.txt
+          grep -F "package: name='io.github.qianhuan666.campushealth' versionCode='$GITHUB_RUN_NUMBER'" package.txt
+          grep -F "application-label:'校园健康管家'" package.txt
+          grep -F "android.permission.CAMERA" package.txt
+          if grep -Fq "application-debuggable" package.txt; then exit 1; fi
+          unzip -tq aligned.apk assets/public/index.html assets/public/models/pose_landmarker_lite.task
+      - name: Sign with the Android environment key
+        env:
+          STORE_B64: ${{ secrets.ANDROID_STORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        run: |
+          umask 077
+          store="$RUNNER_TEMP/campus.p12"
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$STORE_B64" | tr -d '[:space:]' | base64 --decode > "$store"
+          export STORE_PASSWORD="$(printf '%s' "$STORE_PASSWORD" | tr -d '\r\n')"
+          apksigner sign --ks "$store" --ks-type PKCS12 --ks-pass env:STORE_PASSWORD \
+            --key-pass env:STORE_PASSWORD --out CampusHealth.apk aligned.apk
+      - name: Verify signing certificate and checksum
+        shell: bash
+        run: |
+          apksigner verify --verbose --print-certs CampusHealth.apk | tee certificate.txt
+          grep -Fi 'Signer #1 certificate SHA-256 digest: 945168531C135BBC512EB04813994E1E843E056C132503DC92BE996506699804' certificate.txt
+          zipalign -c -P 16 4 CampusHealth.apk
+          sha256sum CampusHealth.apk | tee CampusHealth.apk.sha256
+          cat CampusHealth.apk.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        id: apk
+        with:
+          name: CampusHealth-Android-${{ github.run_number }}
+          path: |
+            CampusHealth.apk
+            CampusHealth.apk.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+          overwrite: true
+      - name: Link to installable APK
+        run: echo '[下载已签名安装包，解压后打开 CampusHealth.apk](${{ steps.apk.outputs.artifact-url }})' >> "$GITHUB_STEP_SUMMARY"

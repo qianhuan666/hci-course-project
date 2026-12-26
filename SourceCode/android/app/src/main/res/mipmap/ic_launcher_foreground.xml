@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android vector version of src/ui/mark.svg, inset for adaptive icon masks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="12" android:translateY="11">
+        <path android:fillColor="#81BB46"
+            android:pathData="M16,14 Q-1,14 2,2 Q15,0 16,14 M16,14 Q15,0 31,2 Q32,14 16,14" />
+        <path android:fillColor="#176D55"
+            android:pathData="M16,10 Q31,10 31,24 Q31,33 16,33 Q1,33 1,24 Q1,10 16,10" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.6"
+            android:strokeLineCap="round" android:pathData="M10,21 v2 m12,-2 v2 m-8,2 q2,3 4,0" />
+    </group>
+</vector>

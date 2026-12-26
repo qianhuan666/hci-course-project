@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">校园健康管家</string>
+    <string name="title_activity_main">校园健康管家</string>
+    <string name="package_name">io.github.qianhuan666.campushealth</string>
+    <string name="custom_url_scheme">io.github.qianhuan666.campushealth</string>
+</resources>
