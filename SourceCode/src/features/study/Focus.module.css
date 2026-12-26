@@ -1,10 +1,14 @@
-.room {
+.room,
+.backdrop {
   --wall: #fff0c9;
   --frame: #fffbeb;
   --clock: var(--ink);
   --bar: #fffdf4eb;
   --desk: #ffdfa7;
   --grain: #efb776;
+  background: linear-gradient(110deg, var(--wall) 16%, var(--frame) 74%);
+}
+.room {
   --bottom: max(5dvh, env(safe-area-inset-bottom));
   --edge-pad: max(4vw, env(safe-area-inset-left), env(safe-area-inset-right));
   --horizon: 32%;
@@ -14,16 +18,15 @@
   isolation: isolate;
   height: 100dvh;
   min-height: 300px;
-  background: linear-gradient(110deg, var(--wall) 16%, var(--frame) 74%);
   overflow: clip;
 }
-.room[data-light='dusk'] {
+:is(.room, .backdrop)[data-light='dusk'] {
   --wall: #ffe1ba;
   --frame: #fff1ce;
   --desk: #ffcf8d;
   --grain: #da8e5a;
 }
-.room[data-light='night'] {
+:is(.room, .backdrop)[data-light='night'] {
   --clock: #fff6d7;
   --wall: #232d52;
   --frame: #536088;
@@ -730,5 +733,47 @@
   }
   .room {
     --digit: min(10.4vw, 16dvh);
+  }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --horizon: 29%;
+}
+.backdrop .view {
+  inset: 0 0 var(--horizon);
+  mask-image: linear-gradient(90deg, transparent 8%, #0002 30%, black 76%);
+}
+.backdrop .garden {
+  background-size: cover;
+}
+.backdrop .frame {
+  background:
+    linear-gradient(transparent 27%, var(--frame) 27% 29%, #74573b33 29% 29.6%, transparent 29.6%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 18vw,
+      var(--frame) 18vw 19vw,
+      #6d53322b 19vw 19.35vw
+    );
+}
+@media (max-width: 720px) {
+  .backdrop .view {
+    mask-image: linear-gradient(120deg, transparent 7%, #0002 28%, #000b 73%);
+  }
+  .backdrop .frame {
+    background:
+      linear-gradient(transparent 19%, var(--frame) 19% 20%, transparent 20%),
+      linear-gradient(
+        90deg,
+        transparent 40%,
+        var(--frame) 40% 42%,
+        transparent 42% 90%,
+        var(--frame) 90% 92%,
+        transparent 92%
+      );
   }
 }

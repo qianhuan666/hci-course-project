@@ -85,3 +85,42 @@ test('自定义间隔，起身暂停，静音后可恢复提醒', async ({ page 
   await page.getByRole('navigation').getByText('学习').click()
   await expect(page.getByText('暂停学习')).toBeVisible()
 })
+
+test('学习准备页在手机横竖屏和电脑上都能直接开始学习，切换布局保留设置', async ({ page }) => {
+  const start = page.getByRole('button', { name: '开始学习', exact: true })
+  const task = page.getByLabel('学习任务')
+  const interval = page.getByLabel('休息提醒间隔')
+  await expect(page.getByRole('group', { name: '今日学习概览' })).toBeVisible()
+  await task.fill('复习数据结构')
+  await interval.fill('181')
+  await expect(start).toBeDisabled()
+  await interval.fill('35')
+  await expect(page.getByText('预计 14:35 提醒')).toBeVisible()
+  await interval.blur()
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568],
+    [360, 640],
+    [568, 320],
+    [844, 390],
+    [768, 1024],
+    [1024, 768],
+    [1366, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(
+        () =>
+          start.evaluate((button) => {
+            const rect = button.getBoundingClientRect()
+            const bottom = document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2)
+            return document.documentElement.scrollWidth <= innerWidth && button.contains(bottom)
+          }),
+        { message: `开始按钮在 ${width}×${height} 首屏内可用，页面无横向溢出` },
+      )
+      .toBe(true)
+  }
+  await expect(task).toHaveValue('复习数据结构')
+  await start.click()
+  await expect(page.getByRole('region', { name: '学习专注页' })).toContainText('下次提醒 14:35')
+})

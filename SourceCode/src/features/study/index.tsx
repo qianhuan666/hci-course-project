@@ -1,6 +1,9 @@
 import { Focus, StudySheet } from './Focus'
 import focus from './Focus.module.css'
-import { StudyTools } from './StudyTools'
+import { studyLight, WindowScene } from './WindowScene'
+import library from './Library.module.css'
+import { usageDay } from '../../domain/selectors/usage'
+import { StudyTools, StressHistory } from './StudyTools'
 import { timeConflict, conflictMessage } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { Fatigue } from './Fatigue'
@@ -13,6 +16,9 @@ import {
   Bell,
   BellOff,
   BookOpen,
+  ChartNoAxesColumn,
+  PersonStanding,
+  ArrowUpRight,
   Check,
   Clock3,
   Coffee,
@@ -29,11 +35,12 @@ import {
   currentActivity,
   currentReminder,
   currentStudy,
+  dailySummary,
   prefersQuiet,
   selectAvatarView,
   studySeconds,
 } from '../../domain/selectors'
-import { elapsed, timeOf, timerText } from '../../domain/time'
+import { dayKey, elapsed, timeOf, timerText } from '../../domain/time'
 import type { StudyCommand } from '../../domain/commands'
 import type { StudyBreak, StudySession as Session } from '../../domain/model'
 import { RestSound } from '../../ui/Session'
@@ -72,6 +79,41 @@ function PostureEntry({
   )
 }
 
+function StudySummary({ now }: { now: number }) {
+  const { state } = useApp()
+  const day = usageDay(state, dayKey(now), now)
+  const { breakCount } = dailySummary(state, now)
+  const sessions = state.studies.filter((study) =>
+    study.runningSpans.some((span) => span.start < now && (span.end ?? now) > day.midnight),
+  )
+  const minutes = Math.floor(day.learning / 60)
+  return (
+    <div className={library.stats} role="group" aria-label="今日学习概览">
+      <div>
+        今日学习
+        <strong>
+          {day.learning > 0 && !minutes ? '不足 1' : minutes}
+          <small>分钟</small>
+        </strong>
+      </div>
+      <div>
+        学习次数
+        <strong>
+          {sessions.length}
+          <small>次</small>
+        </strong>
+      </div>
+      <div>
+        学习间歇
+        <strong>
+          {breakCount}
+          <small>次</small>
+        </strong>
+      </div>
+    </div>
+  )
+}
+
 function Desk({
   now,
   children,
@@ -86,13 +128,23 @@ function Desk({
   const { place, state } = useApp()
   const running = state.runtime.activeRef?.kind === 'study'
   const quiet = prefersQuiet(state, place, now)
+  const light = studyLight(now)
   return (
-    <div className={campus.page} data-focus={focused || undefined}>
+    <div
+      className={focused ? campus.page : campus.page + ' ' + library.page}
+      data-library={focused ? undefined : light}
+      data-focus={focused || undefined}
+    >
+      {!focused && (
+        <div className={focus.backdrop} data-light={light}>
+          <WindowScene />
+        </div>
+      )}
       {!focused && <CampusHeader title="学习" now={now} />}
       {!focused && (
-        <section className={campus.hero} data-scene="desk">
-          <div className={campus.copy}>
-            <span className={campus.chip}>
+        <section className={library.hero} data-session={!!session} aria-label="图书馆窗景">
+          <div className={library.intro}>
+            <span>
               <BookOpen size={16} />
               {session
                 ? running
@@ -105,21 +157,19 @@ function Desk({
             </span>
             {session ? (
               <>
-                <strong className={campus.time} role="timer">
-                  {timerText(studySeconds(state, session, now))}
-                </strong>
-                <h2 className={styles.task} title={session.title}>
-                  {session.title}
-                </h2>
+                <strong role="timer">{timerText(studySeconds(state, session, now))}</strong>
+                <h2 title={session.title}>{session.title}</h2>
               </>
             ) : (
-              <>
-                <h2>开始一段学习</h2>
-                <p>{quiet ? '安静自习，书签会提醒你休息。' : '专注一会儿，记得抬头看看窗外。'}</p>
-              </>
+              <h2>开始一段学习</h2>
             )}
           </div>
-          <Companion pose="study" />
+          {!session && <StudySummary now={now} />}
+          <div className={library.scene}>
+            <span className={library.books} />
+            <Companion pose="study" />
+            <span className={library.plant} />
+          </div>
         </section>
       )}
       {children}
@@ -149,9 +199,11 @@ export function Study() {
     )
   return (
     <Desk now={now} session={study} focused={focused}>
-      {(!study || running) && <PostureEntry open={posture} toggle={setPosture} focused={focused} />}
+      {(study ? running : posture) && (
+        <PostureEntry open={posture} toggle={setPosture} focused={focused} />
+      )}
       {!study ? (
-        <StudyStart />
+        <StudyStart now={now} posture={posture} togglePosture={() => setPosture(!posture)} />
       ) : id ? (
         <StudySession
           study={study}
@@ -168,32 +220,83 @@ export function Study() {
   )
 }
 
-function StudyStart() {
+function StudyStart({
+  now,
+  posture,
+  togglePosture,
+}: {
+  now: number
+  posture: boolean
+  togglePosture: () => void
+}) {
   const { state, send } = useApp()
   const navigate = useNavigate()
   const [minutes, setMinutes] = useState(String(state.preferences.intervalSec / 60))
   const [custom, setCustom] = useState(![25, 45, 50].includes(Number(minutes)))
+  const interval = Number(minutes)
+  const valid = Number.isInteger(interval) && interval >= 1 && interval <= 180
+  const due = now + interval * 60000
+  const quietUntil = state.windDowns[0]?.quietUntil ?? 0
   return (
     <>
       <form
-        className={styles.card}
+        className={library.setup}
         onSubmit={(event) => {
           event.preventDefault()
+          if (!valid) return
           const data = new FormData(event.currentTarget)
           const id = send({
             type: 'startStudy',
             title: String(data.get('title')),
-            intervalSec: Number(minutes) * 60,
+            intervalSec: interval * 60,
             seated: data.has('seated'),
           })
           navigate('/study/s-' + id)
         }}
       >
-        <div className={styles.pair}>
+        <div className={library.tiles} role="group" aria-label="学习与放松">
           <label>
-            <span className={styles.label}>
-              <PencilLine size={19} />
-              学习任务<small>选填</small>
+            <input name="seated" type="checkbox" aria-label="我正坐着" />
+            <Armchair />
+            <span>
+              <b>我正坐着</b>
+              <small>记录久坐时间</small>
+            </span>
+          </label>
+          <button
+            type="button"
+            onClick={togglePosture}
+            aria-expanded={posture}
+            aria-label="坐姿提示"
+          >
+            <ScanFace />
+            <span>
+              <b>坐姿提示</b>
+              <small>{posture ? '收起并关闭' : '相机可选'}</small>
+            </span>
+          </button>
+          <Link to="/study/stretch" aria-label="肩颈放松">
+            <PersonStanding />
+            <span>
+              <b>肩颈放松</b>
+              <small>跟练舒展</small>
+            </span>
+            <ArrowUpRight />
+          </Link>
+          <Link to="/study/usage" aria-label="使用回顾">
+            <ChartNoAxesColumn />
+            <span>
+              <b>使用回顾</b>
+              <small>计时与阅读</small>
+            </span>
+            <ArrowUpRight />
+          </Link>
+        </div>
+        <div className={library.fields}>
+          <label className={library.task}>
+            <span>
+              <PencilLine size={18} />
+              学习任务 <small>选填</small>
             </span>
             <input
               aria-label="学习任务"
@@ -202,17 +305,29 @@ function StudyStart() {
               placeholder="例如，复习数据结构的图论部分"
             />
           </label>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="interval">
-              <Bell size={19} />
-              休息提醒间隔（分钟）
-            </label>
-            <div className={styles.presets}>
+          <div className={library.interval}>
+            <div className={library.line}>
+              <label htmlFor="interval">
+                <Bell size={18} />
+                休息提醒间隔<small>（分钟）</small>
+              </label>
+              <small id="next-reminder">
+                {!valid
+                  ? '请输入 1–180 分钟'
+                  : quietUntil > due
+                    ? '夜间静音中'
+                    : '预计 ' +
+                      (dayKey(now) === dayKey(due) ? '' : '明天 ') +
+                      timeOf(due) +
+                      ' 提醒'}
+              </small>
+            </div>
+            <div className={library.presets}>
               {[25, 45, 50].map((n) => (
                 <button
                   type="button"
                   key={n}
-                  aria-pressed={!custom && Number(minutes) === n}
+                  aria-pressed={!custom && interval === n}
                   onClick={() => {
                     setCustom(false)
                     setMinutes(String(n))
@@ -223,9 +338,10 @@ function StudyStart() {
               ))}
               <input
                 id="interval"
+                aria-describedby="next-reminder"
                 name="interval"
-
                 type="number"
+                inputMode="numeric"
                 min="1"
                 max="180"
                 placeholder="自定义"
@@ -239,20 +355,16 @@ function StudyStart() {
             </div>
           </div>
         </div>
-        <div className={styles.bottom}>
-          <label className={styles.seat}>
-            <input name="seated" type="checkbox" />
-            <span>
-              我正坐着<small>同时记录这段久坐时间</small>
-            </span>
-          </label>
-          <button className={styles.start}>
-            <Play size={18} fill="currentColor" />
-            开始学习
-          </button>
-        </div>
+        <button disabled={!valid} className={library.start}>
+          <Play size={18} fill="currentColor" />
+          开始学习
+        </button>
       </form>
-      <StudyTools />
+      {state.stress.length > 0 && (
+        <div className={styles.surface}>
+          <StressHistory />
+        </div>
+      )}
       <FatigueHistory />
     </>
   )

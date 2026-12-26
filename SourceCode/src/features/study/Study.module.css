@@ -14,14 +14,9 @@
   font-weight: 400;
   font-size: 13px;
 }
-[data-scene] .task {
-  font-size: clamp(17px, 1.75vw, 24px);
-  margin: 6px 0 0;
-}
 .pair,
 .surface,
-.card,
-.field {
+.card {
   display: grid;
   min-width: 0;
   gap: 20px;
@@ -56,15 +51,12 @@
 .card[data-bookmark='true'] > h2 {
   padding-right: 46px;
 }
-.field,
 .surface label,
 .card label {
   gap: 10px;
   min-width: 0;
 }
 .label,
-.seat,
-.bottom,
 .links,
 .links a,
 .actions,
@@ -85,31 +77,13 @@
   color: var(--main);
   flex: none;
 }
-.label small,
-.seat small {
+.label small {
   font-weight: 400;
   font-size: 13px;
 }
-.seat {
-  cursor: pointer;
-  min-height: 44px;
-}
-.seat small {
-  margin-left: 12px;
-}
-.seat input {
-  accent-color: var(--main);
-  margin: 0;
-  flex: none;
-}
-.bottom,
 .links,
 .folded {
   justify-content: space-between;
-}
-.bottom {
-  border-top: 1px solid var(--edge);
-  padding-top: 18px;
 }
 .surface input:not([type='checkbox']),
 .card input:not([type='checkbox']) {
@@ -149,17 +123,6 @@
 .card button:not(:global(.secondary), .text, .presets button, [data-feelings] button):hover,
 .folded button:hover {
   background: var(--strong);
-}
-.card .start {
-  min-width: 32%;
-  box-shadow: 0 3px 0 var(--strong);
-  font-size: 16px;
-}
-.card .start:hover {
-  transform: translateY(-2px);
-}
-.card .start:active {
-  transform: translateY(1px);
 }
 .card .presets button {
   background: var(--base);
@@ -230,23 +193,11 @@
   .actions {
     gap: 7px;
   }
-  .bottom {
-    flex-direction: column;
-    align-items: stretch;
-    padding-top: 8px;
-  }
-  .seat small {
-    display: block;
-    margin-left: 0;
-  }
   .card button,
   .card a,
   .folded button {
     padding-inline: 9px;
     font-size: 14px;
-  }
-  .card .start {
-    font-size: 16px;
   }
   .card[data-bookmark='true']::before {
     right: 18px;
@@ -257,14 +208,6 @@
     display: grid;
     grid-template-columns: repeat(2, 1fr);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .card .start:hover {
-    transform: none;
-  }
-}
-:global([data-reduced='true']) .card .start:hover {
-  transform: none;
 }
 .options summary {
   color: var(--main);

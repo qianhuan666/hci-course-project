@@ -60,6 +60,16 @@
   font-size: 14px;
   color: var(--scene-ink, var(--muted));
 }
+.page[data-library] .date {
+  padding: 4px 12px;
+  background: #fffdf3e6;
+  border-radius: 18px;
+  color: var(--ink);
+}
+.page[data-library='night'] .date {
+  background: #232d52db;
+  color: var(--scene-ink);
+}
 .place,
 .show {
   position: relative;
@@ -388,91 +398,11 @@
   }
 }
 
-.hero[data-scene='desk'] {
-  background: var(--apricot);
-  min-height: clamp(246px, 22vw, 300px);
-}
-.hero[data-scene='desk']::before {
-  background-size: 68% 100%;
-  mask-image: linear-gradient(90deg, transparent 32%, black 65%);
-}
-.hero[data-scene='desk']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, var(--apricot) 33%, transparent 65%),
-    linear-gradient(
-      transparent 73%,
-      var(--lamp) 73% 77%,
-      var(--wood) 77% 79%,
-      var(--study) 79%,
-      var(--wood)
-    ),
-    linear-gradient(transparent 17%, var(--lamp) 17% 20%, transparent 20%),
-    repeating-linear-gradient(90deg, transparent 0 19%, var(--lamp) 19% 20%);
-}
-.hero[data-scene='desk'] .companion {
-  width: min(23%, 206px);
-  bottom: 5%;
-  right: 9%;
-}
-@media (max-width: 650px) {
-  .hero[data-scene='desk'] {
-    min-height: 216px;
-    display: flex;
-  }
-  .hero[data-scene='desk']::before {
-    background-size: 115% 100%;
-    mask-image: linear-gradient(90deg, transparent 30%, black 85%);
-  }
-  .hero[data-scene='desk']::after {
-    background:
-      linear-gradient(90deg, var(--apricot) 34%, transparent 74%),
-      linear-gradient(
-        transparent 73%,
-        var(--lamp) 73% 77%,
-        var(--wood) 77% 79%,
-        var(--study) 79%,
-        var(--wood)
-      ),
-      linear-gradient(transparent 17%, var(--lamp) 17% 21%, transparent 21%),
-      repeating-linear-gradient(90deg, transparent 0 46%, var(--lamp) 46% 48%);
-  }
-  .hero[data-scene='desk'] .companion {
-    width: min(42%, 180px);
-    right: 1.5%;
-    bottom: 8%;
-  }
-  .hero[data-scene='desk'] .copy {
-    width: 61%;
-    padding: 0;
-  }
-  .hero[data-scene='desk'] .chip {
-    padding: 5px 8px;
-    gap: 4px;
-    font-size: 12px;
-  }
-  .hero[data-scene='desk'] .copy p {
-    max-width: 12em;
-  }
-}
-
 @media (max-width: 370px) {
   .chip {
     gap: 4px;
     font-size: 12px;
     padding-inline: 8px;
-  }
-  .hero[data-scene='desk'] .copy :where(h2) {
-    font-size: 21px;
-  }
-  .hero[data-scene='desk'] .copy p {
-    font-size: 14px;
-  }
-  .hero[data-scene='desk'] .chip svg {
-    display: none;
   }
 }
 .time {

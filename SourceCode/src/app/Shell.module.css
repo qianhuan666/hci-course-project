@@ -175,6 +175,15 @@
   display: none;
 }
 
-.content:has([data-lake='night']) .mobileSettings {
+.content:has([data-lake='night'], [data-library='night']) .mobileSettings {
   color: #fff9e5;
+}
+
+@media (max-height: 660px) and (max-width: 900px) {
+  .content:has([data-library] form) {
+    padding-top: 6px;
+  }
+  .content:has([data-library] form) .mobileSettings {
+    top: 6px;
+  }
 }

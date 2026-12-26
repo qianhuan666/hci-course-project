@@ -119,8 +119,7 @@ function Pressure({ session }: { session: StudySession }) {
     </div>
   )
 }
-export function StudyTools({ session }: { session?: StudySession }) {
-  const { state, send } = useApp()
+export function StudyTools({ session }: { session: StudySession }) {
   const [open, setOpen] = useState(false)
   return (
     <section className={study.surface} aria-label="学习与放松">
@@ -129,49 +128,50 @@ export function StudyTools({ session }: { session?: StudySession }) {
           <ChartNoAxesColumn />
           使用回顾
         </Link>
-        {session && (
-          <button aria-expanded={open} onClick={() => setOpen(!open)}>
-            <HeartHandshake />
-            压力有点大
-          </button>
-        )}
+        <button aria-expanded={open} onClick={() => setOpen(!open)}>
+          <HeartHandshake />
+          压力有点大
+        </button>
         <Link to="/study/stretch">
           <PersonStanding />
           肩颈放松
         </Link>
       </div>
-      {session && open && <Pressure session={session} />}
-      {state.stress.length > 0 && (
-        <details className={styles.private}>
-          <summary>
-            <LockKeyhole size={15} /> 我的压力记录 · {state.stress.length} 条
-          </summary>
-          <p>原因只保存在本机。勾选后，首页仅在记录当天显示概括状态。</p>
-          {state.stress.map((row) => (
-            <article key={row.id}>
-              <small>
-                {dayKey(row.createdAt)} {timeOf(row.createdAt)}
-              </small>
-              <strong>{row.reason}</strong>
-              <label className={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={row.shared}
-                  onChange={(e) =>
-                    send({ type: 'shareStress', id: row.id, shared: e.target.checked })
-                  }
-                />
-                首页展示状态
-              </label>
-              <ConfirmButton
-                label="删除压力记录"
-                message="只删除这次压力记录，学习进度与放松记录会保留。"
-                confirm={() => send({ type: 'deleteStress', id: row.id })}
-              />
-            </article>
-          ))}
-        </details>
-      )}
+      {open && <Pressure session={session} />}
+      <StressHistory />
     </section>
+  )
+}
+export function StressHistory() {
+  const { state, send } = useApp()
+  if (!state.stress.length) return null
+  return (
+    <details className={styles.private}>
+      <summary>
+        <LockKeyhole size={15} /> 我的压力记录 · {state.stress.length} 条
+      </summary>
+      <p>原因只保存在本机。勾选后，首页仅在记录当天显示概括状态。</p>
+      {state.stress.map((row) => (
+        <article key={row.id}>
+          <small>
+            {dayKey(row.createdAt)} {timeOf(row.createdAt)}
+          </small>
+          <strong>{row.reason}</strong>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={row.shared}
+              onChange={(e) => send({ type: 'shareStress', id: row.id, shared: e.target.checked })}
+            />
+            首页展示状态
+          </label>
+          <ConfirmButton
+            label="删除压力记录"
+            message="只删除这次压力记录，学习进度与放松记录会保留。"
+            confirm={() => send({ type: 'deleteStress', id: row.id })}
+          />
+        </article>
+      ))}
+    </details>
   )
 }

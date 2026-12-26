@@ -3,7 +3,8 @@ import { ArrowLeft, BookOpen, HeartPulse, ScanFace, RotateCw, X } from 'lucide-r
 import { useApp } from '../../app/state'
 import type { StudySession } from '../../domain/model'
 import { studySeconds } from '../../domain/selectors'
-import { timerText, timeOf } from '../../domain/time'
+import { WindowScene, studyLight } from './WindowScene'
+import { timerText } from '../../domain/time'
 import { AvatarSlot } from '../../ui/common'
 import { Fullscreen } from '../../ui/Fullscreen'
 import { Fatigue } from './Fatigue'
@@ -68,8 +69,6 @@ export function Focus({
   backfill,
 }: Props) {
   const { state } = useApp()
-  const hour = Number(timeOf(now).slice(0, 2))
-  const light = hour < 6 || hour >= 19 ? 'night' : hour >= 17 ? 'dusk' : 'day'
   const [tired, setTired] = useState(false)
   const [saved, setSaved] = useState(false)
   const [dismissed, setDismissed] = useState<string>()
@@ -85,14 +84,10 @@ export function Focus({
     <section
       className={css.room}
       aria-label="学习专注页"
-      data-light={light}
+      data-light={studyLight(now)}
       data-mood={!running ? 'pause' : tired || saved ? 'care' : due ? 'stretch' : 'read'}
     >
-      <div className={css.view} aria-hidden="true">
-        <div className={css.garden} />
-        <div className={css.frame} />
-      </div>
-      <div className={css.table} aria-hidden="true" />
+      <WindowScene />
       <div className={css.top}>
         <button onClick={exit} title="返回学习工具，计时不变">
           <ArrowLeft size={19} />
