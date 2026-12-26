@@ -1,3 +1,4 @@
+import { isAndroid, ReminderSwitch } from '../../app/AndroidReminders'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './Today.module.css'
@@ -297,9 +298,22 @@ export function SettingsPage() {
           在学习、运动、休息页显示杉团
         </label>
       </section>
+      {isAndroid && (
+        <section className="panel">
+          <h2>安卓系统提醒</h2>
+          <ReminderSwitch type="study" />
+          <ReminderSwitch type="nap" />
+          <small>
+            系统勿扰、通道静音或强行停止应用会影响到点提醒。重启手机后请重新打开应用核对计时。
+          </small>
+        </section>
+      )}
       <section className="panel">
         <h2>本机数据</h2>
-        <p>学习、运动与作息仅保存在当前浏览器。请在同一个标签页中使用。</p>
+        <p>
+          学习、运动与作息仅保存在
+          {isAndroid ? '本机应用内。' : '当前浏览器。请在同一个标签页中使用。'}
+        </p>
         <Archive />
         <ConfirmButton
           label="清空本机记录"

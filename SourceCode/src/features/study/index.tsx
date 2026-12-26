@@ -1,3 +1,4 @@
+import { ReminderSwitch } from '../../app/AndroidReminders'
 import { Focus, StudySheet } from './Focus'
 import focus from './Focus.module.css'
 import { studyLight, WindowScene } from './WindowScene'
@@ -355,6 +356,7 @@ function StudyStart({
             </div>
           </div>
         </div>
+        <ReminderSwitch type="study" />
         <button disabled={!valid} className={library.start}>
           <Play size={18} fill="currentColor" />
           开始学习

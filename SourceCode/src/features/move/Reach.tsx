@@ -71,8 +71,9 @@ export default function Reach() {
   const [review, setReview] = useState(
     () => !!activity?.challenge && count >= activity.challenge.target,
   )
-  const [lesson, setLesson] = useState(false)
   const [params] = useSearchParams()
+  const [lesson, setLesson] = useState(() => !activity && params.get('mode') === 'lesson')
+  const guide = useRef<HTMLDivElement>(null)
   const [setup, setSetup] = useState<ChallengePlan>({ target: 6, pauseSec: 1 })
   const plan = activity
     ? activity.challenge
@@ -114,7 +115,8 @@ export default function Reach() {
     }
   }, [send, stop])
   useEffect(() => {
-    window.scrollTo(0, 0)
+    if (guide.current) guide.current.scrollIntoView({ block: 'start' })
+    else window.scrollTo(0, 0)
     function hide() {
       if (!session.current && !motionSession.current && !running.current) return
       pause()
@@ -382,7 +384,9 @@ export default function Reach() {
             <>
               {message && <p role="status">{message}</p>}
               {lesson && !activity && !plan && (
-                <ReachGuide key={side} side={side} reduced={state.preferences.reducedMotion} />
+                <div ref={guide}>
+                  <ReachGuide key={side} side={side} reduced={state.preferences.reducedMotion} />
+                </div>
               )}
               {!camera && !active && (
                 <>

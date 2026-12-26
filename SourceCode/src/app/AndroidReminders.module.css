@@ -1,0 +1,31 @@
+.row {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  grid-column: 1/-1;
+  padding: 8px 12px;
+  background: #eff6ef;
+  border-radius: 14px;
+  color: #174c3e;
+}
+.row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.row input {
+  margin: 0;
+  flex: none;
+}
+.row small {
+  color: #3e6358;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.row button {
+  margin-top: 5px;
+}

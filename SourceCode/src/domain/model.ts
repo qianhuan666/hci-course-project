@@ -206,6 +206,8 @@ export const snapshotSchema = z
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),
       showHomeAdvice: z.boolean().default(false),
+      studyNotifications: z.boolean().optional(),
+      napAlarm: z.boolean().optional(),
     }),
     runtime: z.object({
       activeRef: z.object({ kind: z.enum(['study', 'activity']), id }).optional(),

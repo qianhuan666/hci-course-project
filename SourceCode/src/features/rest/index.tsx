@@ -1,3 +1,4 @@
+import { isAndroid, ReminderSwitch } from '../../app/AndroidReminders'
 import { Breathing } from './Breathing'
 import home from './Home.module.css'
 import { startOfWeek } from '../../domain/selectors/progress'
@@ -48,6 +49,7 @@ function when(now: number, at: number) {
 
 function NapSetup({ now }: { now: number }) {
   const launch = useLaunch()
+  const { state } = useApp()
   const [before, setBefore] = useState<string>()
   const [minutes, setMinutes] = useState('20')
   const [custom, setCustom] = useState(false)
@@ -145,15 +147,16 @@ function NapSetup({ now }: { now: number }) {
             </button>
           </div>
 
-          <RestSound />
+          {(!isAndroid || !state.preferences.napAlarm) && <RestSound />}
           <BeforeFeeling value={before} onChange={setBefore} />
         </details>
       </div>
+      <ReminderSwitch type="nap" />
       <button className={styles.primary} disabled={!valid}>
         <Play size={17} fill="currentColor" />
         开始午休
       </button>
-      <small className={home.warning}>仅在页面前台提示，锁屏请另设系统闹钟。</small>
+      {!isAndroid && <small className={home.warning}>仅在页面前台提示，锁屏请另设系统闹钟。</small>}
     </form>
   )
 }

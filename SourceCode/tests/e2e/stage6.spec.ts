@@ -48,13 +48,15 @@ test('A2 趋势补记按选中日期填写，另一晚的草稿保留到单独�
   await expect(page.getByRole('region', { name: '当日来源' })).toContainText('睡眠 · 08:00:00')
   await page.reload()
   await page.getByRole('navigation').getByText('休息').click()
-  await page.getByText('继续填写睡眠草稿').click()
+  await page.getByRole('link', { name: /记录睡眠.*继续填写睡眠草稿/ }).click()
   await expect(start).toHaveValue('2026-12-16T23:00')
   await expect(end).toHaveValue('')
   await page.getByText('今天醒来').click()
   await page.getByText('保存作息').click()
   await page.getByRole('navigation').getByText('休息').click()
-  await expect(page.getByText('核对入睡和醒来时间')).toBeVisible()
+  await expect(
+    page.getByRole('group', { name: '休息方式' }).getByRole('link', { name: /记录睡眠.*核对作息/ }),
+  ).toBeVisible()
 })
 
 test('A3 新增及编辑阻止未来醒来，保留已填入睡时间且可以暂存', async ({ page }) => {
@@ -67,7 +69,7 @@ test('A3 新增及编辑阻止未来醒来，保留已填入睡时间且可以�
   await expect(save).toBeDisabled()
   await expect(page.getByText('只暂存醒来时间')).toBeDisabled()
   await page.getByText('只暂存入睡时间').click()
-  await page.getByText('继续填写睡眠草稿').click()
+  await page.getByRole('link', { name: /记录睡眠.*继续填写睡眠草稿/ }).click()
   await expect(start).toHaveValue('2026-12-16T23:00')
   await end.fill('2026-12-17T07:10')
   await save.click()

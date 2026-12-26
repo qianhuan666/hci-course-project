@@ -46,8 +46,8 @@ test('快捷运动选择器打开对应识别模式，并从活动页开启自�
   await page.getByRole('button', { name: /深蹲.*视频计数/ }).click()
   const modes = page.getByRole('group', { name: '运动方式' })
   await expect(modes.getByRole('button', { name: '深蹲' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('link', { name: '抬手触达' })).toHaveCount(0)
-  await expect(page.getByRole('link', { name: '体感挑战' })).toHaveCount(0)
+  await expect(modes.getByRole('button')).toHaveCount(4)
+  await expect(modes.getByRole('link')).toHaveCount(0)
   await page.getByRole('button', { name: '开始运动' }).click()
   await expect(page).toHaveURL(/#\/move\/a-/)
   await expect(page.getByRole('region', { name: '自动动作识别' })).toContainText('视频识别 · 深蹲')
@@ -156,4 +156,21 @@ test('补记步行，防止重复保存，窄屏不溢出', async ({ page }) => 
   await expect(page.getByText('保存步行')).toBeDisabled()
   await page.getByLabel('结束时间').fill('2026-12-17T15:40')
   await expect(page.getByRole('alert')).toContainText('晚于开始时间')
+})
+
+test('运动首页可独立进入示范、抬手计数和水杉林挑战，进入时不申请摄像头', async ({ page }) => {
+  await fakeCamera(page)
+  await page.reload()
+  const practice = page.getByRole('region', { name: '趣味体感' })
+  for (const [title, screen] of [
+    ['动作示范', page.getByRole('region', { name: '动作示范' })],
+    ['抬手触达', page.getByRole('button', { name: '开启体感', exact: true })],
+    ['水杉林挑战', page.getByRole('group', { name: '水杉叶进度' })],
+  ] as const) {
+    await practice.getByRole('link', { name: new RegExp(title) }).click()
+    await expect(screen).toBeVisible()
+    await expect(page.locator('html')).not.toHaveAttribute('data-calls')
+    await page.getByRole('link', { name: '返回运动' }).click()
+    await expect(practice).toBeVisible()
+  }
 })

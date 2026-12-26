@@ -30,7 +30,7 @@ export function useLaunch() {
       return
     const chime =
       (kind === 'break' || kind === 'nap') &&
-      !!state.preferences.restSound &&
+      (!!state.preferences.restSound || (kind === 'nap' && !!state.preferences.napAlarm)) &&
       !prefersQuiet(state, place, now) &&
       (state.windDowns[0]?.quietUntil ?? 0) <= now
     if (chime) enableChime()

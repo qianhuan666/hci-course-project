@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
+  Hand,
+  PlayCircle,
+  Trees,
   MapPinned,
   Check,
   ChevronRight,
@@ -433,6 +436,35 @@ function TodayMoves({ now }: { now: number }) {
   )
 }
 
+function MotionPractice() {
+  return (
+    <section className={prep.practice} aria-label="趣味体感">
+      <div>
+        <h2>趣味体感</h2>
+        <small>看示范无需开启摄像头</small>
+      </div>
+      <Link to="/move/reach?mode=lesson">
+        <PlayCircle />{' '}
+        <span>
+          动作示范<small>分步跟练</small>
+        </span>
+      </Link>
+      <Link to="/move/reach">
+        <Hand />{' '}
+        <span>
+          抬手触达<small>单手计数</small>
+        </span>
+      </Link>
+      <Link to="/move/reach?mode=challenge">
+        <Trees />{' '}
+        <span>
+          水杉林挑战<small>左右交替</small>
+        </span>
+      </Link>
+    </section>
+  )
+}
+
 export function Move() {
   const { state, place } = useApp()
   const now = useNow()
@@ -460,6 +492,7 @@ export function Move() {
           ) : (
             <Setup quiet={quiet} onWalk={() => setLog(true)} />
           )}
+          {!log && <MotionPractice />}
           <Ongoing />
           {!log && (
             <div className={prep.history}>
