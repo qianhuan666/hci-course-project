@@ -1,3 +1,15 @@
+import { Breathing } from './Breathing'
+import home from './Home.module.css'
+import { startOfWeek } from '../../domain/selectors/progress'
+import {
+  ChevronDown,
+  BedDouble,
+  Wind,
+  NotebookPen,
+  CircleCheck,
+  ChartNoAxesColumn,
+  History,
+} from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -28,8 +40,6 @@ import { SoundEntry } from './SoundPlayer'
 import { MorningCard } from '../../ui/Morning'
 import { RestScene } from '../../ui/RestScene'
 import styles from '../../ui/RestScene.module.css'
-import lamp from './lamp.svg'
-import sun from './sun.svg'
 
 const day = 86400000
 function when(now: number, at: number) {
@@ -49,7 +59,7 @@ function NapSetup({ now }: { now: number }) {
     : Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 180
   return (
     <form
-      className={styles.card}
+      className={styles.card + ' ' + home.nap}
       onSubmit={(e) => {
         e.preventDefault()
         if (valid)
@@ -61,14 +71,6 @@ function NapSetup({ now }: { now: number }) {
           )
       }}
     >
-      <div className={styles.switches}>
-        <button type="button" aria-pressed={!fixed} onClick={() => setFixed(false)}>
-          按时长
-        </button>
-        <button type="button" aria-pressed={fixed} onClick={() => setFixed(true)}>
-          按起身时间
-        </button>
-      </div>
       {fixed ? (
         <>
           <label>
@@ -86,7 +88,7 @@ function NapSetup({ now }: { now: number }) {
           <div className={styles.line}>
             <label htmlFor="minutes">
               <AlarmClock size={19} />
-              午休时长（分钟）
+              午休时长
             </label>
             <small>
               {valid
@@ -105,13 +107,14 @@ function NapSetup({ now }: { now: number }) {
                   setCustom(false)
                 }}
               >
-                {n}
+                {n} 分钟
               </button>
             ))}
             <input
               type="number"
               name="minutes"
               id="minutes"
+              aria-label="午休时长（分钟）"
               min="1"
               max="180"
               inputMode="numeric"
@@ -126,15 +129,31 @@ function NapSetup({ now }: { now: number }) {
           </div>
         </>
       )}
-      <RestSound />
-      <BeforeFeeling value={before} onChange={setBefore} />
-      <div className={styles.bottom}>
-        <p>仅在页面前台提示，锁屏请另设系统闹钟。</p>
-        <button className={styles.primary} disabled={!valid}>
-          <Play size={17} fill="currentColor" />
-          开始午休
-        </button>
+
+      <div className={home.extras}>
+        <SoundEntry compact />
+        <details className={home.more}>
+          <summary>
+            更多设置 <ChevronDown size={16} />
+          </summary>
+          <div className={styles.switches}>
+            <button type="button" aria-pressed={!fixed} onClick={() => setFixed(false)}>
+              按时长
+            </button>
+            <button type="button" aria-pressed={fixed} onClick={() => setFixed(true)}>
+              按起身时间
+            </button>
+          </div>
+
+          <RestSound />
+          <BeforeFeeling value={before} onChange={setBefore} />
+        </details>
       </div>
+      <button className={styles.primary} disabled={!valid}>
+        <Play size={17} fill="currentColor" />
+        开始午休
+      </button>
+      <small className={home.warning}>仅在页面前台提示，锁屏请另设系统闹钟。</small>
     </form>
   )
 }
@@ -160,7 +179,7 @@ function SleepWeek({ now }: { now: number }) {
   const end = now - offset * 7 * day
   const dates = Array.from({ length: 7 }, (_, i) => dayKey(end - (6 - i) * day))
   return (
-    <section className={styles.card} aria-label="睡眠周视图">
+    <section id="sleep-week" className={styles.card} aria-label="睡眠周视图">
       <div className={styles.line}>
         <h2>睡眠周视图</h2>
         <Link className={styles.back} to={'/rest/rhythm?end=' + dayKey(end)}>
@@ -175,7 +194,11 @@ function SleepWeek({ now }: { now: number }) {
           const rows = state.sleep.filter((r) => dayKey(r.awakeAt) === date)
           const minutes = rows.reduce((sum, r) => sum + (r.awakeAt - r.asleepAt) / 60000, 0)
           return (
-            <div key={date}>
+            <Link
+              key={date}
+              to={'/rest/rhythm?end=' + dayKey(end) + '&day=' + date}
+              aria-label={'查看或补记 ' + date}
+            >
               <b>
                 {rows.length
                   ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0')
@@ -185,7 +208,7 @@ function SleepWeek({ now }: { now: number }) {
                 <span style={{ height: Math.min(100, (minutes / 720) * 100) + '%' }} />
               </div>
               <small>{date.slice(5).replace('-', '/')}</small>
-            </div>
+            </Link>
           )
         })}
       </div>
@@ -268,7 +291,22 @@ function RelaxHistory() {
     </details>
   )
 }
+function duration(seconds: number | undefined) {
+  if (seconds === undefined) return '待记录'
+  if (seconds > 0 && seconds < 60) return '不足1分'
+  const m = Math.floor(seconds / 60)
+  return m < 60 ? m + '分钟' : Math.floor(m / 60) + '小时' + (m % 60 ? (m % 60) + '分' : '')
+}
+const choices = [
+  ['nap', '午休小憩', '定时休息', BedDouble],
+  ['breath', '呼吸放松', '呼吸引导', Wind],
+  ['close', '睡前收尾', '留便签，暂停提醒', MoonStar],
+  ['sleep', '记录睡眠', '核对作息', NotebookPen],
+] as const
+
 export function Rest() {
+  const [params] = useSearchParams()
+  const panel = choices.find(([id]) => params.get('panel') === id)?.[0] ?? 'nap'
   const { state } = useApp()
   const now = useNow()
   const activity = currentActivity(state)
@@ -279,64 +317,109 @@ export function Rest() {
   const hour = Number(timeOf(now).slice(0, 2))
   const title = quiet ? '好好休息吧' : hour >= 20 || hour < 6 ? '准备睡了吗？' : '歇一会儿吧'
   if (activity?.kind === 'nap') return <Navigate replace to={'/nap/' + activity.id} />
+
+  const weekStart = startOfWeek(now)
+  const nights = state.sleep.filter((r) => r.awakeAt >= weekStart && r.awakeAt <= now)
+  const days = new Set(nights.map((r) => dayKey(r.awakeAt))).size
+  const avg = days
+    ? nights.reduce((sum, r) => sum + (r.awakeAt - r.asleepAt) / 1000, 0) / days
+    : undefined
+  const stats = (
+    <div className={home.stats} role="group" aria-label="休息概览">
+      <div>
+        昨夜睡眠<strong>{duration(summary.sleep.length ? summary.sleepSec : undefined)}</strong>
+      </div>
+      <div>
+        今日午休
+        <strong>
+          {duration(
+            naps.some((n) => n.actualSec !== null)
+              ? naps.reduce((n, a) => n + (a.actualSec ?? 0), 0)
+              : undefined,
+          )}
+        </strong>
+      </div>
+      <div>
+        本周平均<strong>{duration(avg)}</strong>
+      </div>
+    </div>
+  )
   return (
-    <RestScene now={now} title="休息" heading={title}>
+    <RestScene now={now} title="休息" heading={title} summary={stats}>
       <QuietStatus now={now} />
       <Ongoing />
-      {!activity && <NapSetup now={now} />}
-      <div className={styles.links}>
-        <Link to="/wind-down">
-          <img alt="" src={lamp} />
-          <span>
-            <b>睡前收尾</b>
-            <small>留便签，暂停提醒</small>
-          </span>
-          <ChevronRight size={18} />
-        </Link>
-        <Link to="/sleep">
-          <img alt="" src={sun} />
-          <span>
-            <b>记录睡眠</b>
-            <small>{state.sleepDraft ? '继续填写睡眠草稿' : '核对入睡和醒来时间'}</small>
-          </span>
-          <ChevronRight size={18} />
-        </Link>
-      </div>
-      {!activity && (
-        <Link className={styles.breathe} to="/rest/breathe">
-          <span>呼吸引导</span>
-          <small>{currentStudy(state) ? '练完可确认间歇' : '先试一个周期'}</small>
-          <ChevronRight size={18} />
-        </Link>
-      )}
-      <SoundEntry />
-      <CloseSchedule />
-      <MorningCard date={dayKey(now)} />
-      <RelaxHistory />
-      <SleepWeek now={now} />
-      {(naps.length > 0 || state.sleep.length > 0) && (
-        <section className={styles.card}>
-          <h2>休息记录</h2>
-          {naps.map((a) => (
-            <Link key={a.id} className={styles.entry} to={'/records/' + a.id}>
-              <span>今天 · 午休</span>
-              <b>{timerText(a.actualSec ?? 0)}</b>
-              <ChevronRight size={17} />
+      <div className={home.setup}>
+        <div className={home.modes} role="group" aria-label="休息方式">
+          {choices.map(([id, label, tip, Icon]) => (
+            <Link
+              key={id}
+              to={id === 'nap' ? '/rest' : '/rest?panel=' + id}
+              replace
+              aria-current={panel === id ? 'page' : undefined}
+            >
+              <Icon />
+              <span>
+                <b>{label}</b>
+                <small>{id === 'sleep' && state.sleepDraft ? '继续填写睡眠草稿' : tip}</small>
+              </span>
+              {panel === id && <CircleCheck size={18} />}
             </Link>
           ))}
-          {state.sleep
-            .slice()
-            .sort((a, b) => b.awakeAt - a.awakeAt)
-            .slice(0, 5)
-            .map((s) => (
-              <Link className={styles.entry} key={s.id} to={'/sleep?id=' + s.id}>
-                <span>{dayKey(s.awakeAt).slice(5)} · 夜间睡眠</span>
-                <b>{timerText((s.awakeAt - s.asleepAt) / 1000)}</b>
+        </div>
+        {panel === 'nap' &&
+          (!activity ? <NapSetup now={now} /> : <p>请先结束正在计时的活动，再开始午休。</p>)}
+        {panel === 'breath' && <Breathing inline />}
+        {panel === 'close' && <WindDown inline />}
+        {panel === 'sleep' && <SleepForm inline />}
+        <div className={home.shortcuts}>
+          <Link to="/rest/rhythm">
+            <ChartNoAxesColumn size={17} />
+            睡眠周报
+          </Link>
+          <button
+            onClick={() =>
+              document.getElementById('rest-history')?.scrollIntoView({ block: 'start' })
+            }
+          >
+            <History size={17} />
+            休息记录
+          </button>
+        </div>
+      </div>
+      <div id="rest-history" className={home.history}>
+        <SleepWeek now={now} />
+        {!naps.length && !state.sleep.length ? (
+          <section className={styles.card}>
+            <h2>最近记录</h2>
+            <p>保存午休或睡眠后，可以在这里回看。</p>
+          </section>
+        ) : (
+          <section className={styles.card}>
+            <h2>最近记录</h2>
+            {naps.map((a) => (
+              <Link key={a.id} className={styles.entry} to={'/records/' + a.id}>
+                <span>今天 · 午休</span>
+                <b>{timerText(a.actualSec ?? 0)}</b>
                 <ChevronRight size={17} />
               </Link>
             ))}
-        </section>
-      )}
+            {state.sleep
+              .slice()
+              .sort((a, b) => b.awakeAt - a.awakeAt)
+              .slice(0, 5)
+              .map((s) => (
+                <Link className={styles.entry} key={s.id} to={'/sleep?id=' + s.id}>
+                  <span>{dayKey(s.awakeAt).slice(5)} · 夜间睡眠</span>
+                  <b>{timerText((s.awakeAt - s.asleepAt) / 1000)}</b>
+                  <ChevronRight size={17} />
+                </Link>
+              ))}
+          </section>
+        )}
+      </div>
+      <CloseSchedule />
+      <MorningCard date={dayKey(now)} />
+      <RelaxHistory />
     </RestScene>
   )
 }
@@ -355,9 +438,10 @@ function nextTime(now: number, time: string) {
   return at <= now ? at + day : at
 }
 
-export function WindDown() {
+export function WindDown({ inline = false }: { inline?: boolean } = {}) {
   const origin = useLocation().state
-  const { state, send, services } = useApp()
+  const { state, saveRest, services } = useApp()
+  const [failed, setFailed] = useState(false)
   const now = useNow()
   const navigate = useNavigate()
   const study = currentStudy(state)
@@ -366,12 +450,17 @@ export function WindDown() {
   const [time, setTime] = useState('07:00')
   const until = nextTime(now, time)
   return (
-    <RestScene title="睡前收尾" heading={quiet ? '夜间静音中' : '给明天留句话'} now={now}>
-      <QuietStatus now={now} />
+    <RestScene
+      inline={inline}
+      title="睡前收尾"
+      heading={quiet ? '夜间静音中' : '给明天留句话'}
+      now={now}
+    >
+      {!inline && <QuietStatus now={now} />}
       {currentActivity(state) ? (
         <>
           <p>请先结束当前活动，再进行睡前收尾。</p>
-          <Ongoing />
+          {!inline && <Ongoing />}
         </>
       ) : quiet ? (
         <div className={styles.card}>
@@ -384,23 +473,28 @@ export function WindDown() {
         </div>
       ) : (
         <form
-          className={styles.card}
+          className={styles.card + ' ' + home.wind}
           onSubmit={(e) => {
             e.preventDefault()
             const data = new FormData(e.currentTarget)
-            send({
+            const id = saveRest({
               type: 'closeDay',
               suggestionId: origin?.suggestionId,
               note: String(data.get('note')),
               quietUntil: nextTime(services.clock.now(), time),
             })
-            navigate(
+            if (!id) {
+              setFailed(true)
+              return
+            }
+            const relax =
               (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'relax'
-                ? '/rest/relax'
-                : '/today',
-            )
+            navigate(relax ? '/rest/relax' : '/today', {
+              state: relax ? undefined : { restNotice: 'sleep' },
+            })
           }}
         >
+          {failed && <p role="alert">收尾尚未保存，请检查本机存储后重试。</p>}
           <div className={styles.fields}>
             <label>
               <span>
@@ -457,7 +551,7 @@ export function WindDown() {
           <ChevronRight size={18} />
         </Link>
       )}
-      <Back />
+      {!inline && <Back />}
     </RestScene>
   )
 }
@@ -472,8 +566,9 @@ export function Sleep() {
   return <SleepForm key={id ?? origin?.date ?? 'new'} record={record} />
 }
 
-function SleepForm({ record }: { record?: SleepRecord }) {
-  const { state, send } = useApp()
+function SleepForm({ record, inline = false }: { record?: SleepRecord; inline?: boolean }) {
+  const { state, saveRest } = useApp()
+  const [failed, setFailed] = useState(false)
   const now = useNow()
   const back = useRecordReturn()
   const navigate = useNavigate()
@@ -525,6 +620,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   return (
     <RestScene
       now={now}
+      inline={inline}
       title="记录睡眠"
       morning
       heading={
@@ -542,12 +638,16 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         onSubmit={(e) => {
           e.preventDefault()
           if (error) return
-          const id = send({
+          const id = saveRest({
             type: 'saveSleep',
             asleepAt: start,
             awakeAt: end,
             recordId: record?.id,
           })
+          if (!id) {
+            setFailed(true)
+            return
+          }
           back(record?.id ?? 'sleep-' + id, 'updated')
         }}
       >
@@ -578,7 +678,10 @@ function SleepForm({ record }: { record?: SleepRecord }) {
               type="button"
               className="secondary"
               onClick={() => {
-                send({ type: 'saveDraft' })
+                if (!saveRest({ type: 'saveDraft' })) {
+                  setFailed(true)
+                  return
+                }
                 setFrom(dayKey(now - day) + 'T23:00')
                 setTo(dayKey(now) + 'T07:00')
               }}
@@ -621,8 +724,11 @@ function SleepForm({ record }: { record?: SleepRecord }) {
               type="button"
               disabled={!validStart}
               onClick={() => {
-                send({ type: 'saveDraft', asleepAt: start })
-                navigate('/rest')
+                if (!saveRest({ type: 'saveDraft', asleepAt: start })) {
+                  setFailed(true)
+                  return
+                }
+                navigate('/rest', { replace: true })
               }}
             >
               只暂存入睡时间
@@ -631,7 +737,10 @@ function SleepForm({ record }: { record?: SleepRecord }) {
               type="button"
               disabled={!validEnd}
               onClick={() => {
-                send({ type: 'saveDraft', awakeAt: end })
+                if (!saveRest({ type: 'saveDraft', awakeAt: end })) {
+                  setFailed(true)
+                  return
+                }
                 navigate('/rest')
               }}
             >
@@ -639,6 +748,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
             </button>
           </div>
         )}
+        {failed && <p role="alert">作息尚未保存，输入已保留，请检查本机存储后重试。</p>}
         {error ? (
           <div role="alert">
             {error}
@@ -670,7 +780,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         </div>
       </form>
       {record && <DeleteRecord record={record} />}
-      {origin?.panel === 'rhythm' ? (
+      {inline ? null : origin?.panel === 'rhythm' ? (
         <Link to={'/rest/rhythm' + origin.search}>返回作息规律</Link>
       ) : origin?.panel === 'trends' ? (
         <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>

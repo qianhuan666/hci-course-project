@@ -15,10 +15,7 @@ test('午休显示结束时间，暂停、延长和刷新后仍能回到原任�
   await page.getByLabel('午休时长').fill('2')
   await expect(page.getByText('预计 今天 12:12 结束')).toBeVisible()
   await page.getByText('开始午休').click()
-  await expect(page.getByRole('navigation').getByText('休息')).toHaveAttribute(
-    'aria-current',
-    'page',
-  )
+  await expect(page.getByRole('navigation')).toHaveCount(0)
   await page.clock.fastForward(60000)
   await page.getByRole('button', { name: '暂停', exact: true }).click()
   const paused = await page.getByRole('timer').innerText()

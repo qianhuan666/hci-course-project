@@ -91,7 +91,7 @@ for (const [module, start, end, kind] of [
     await page.setViewportSize({ width: 320, height: 800 })
     const nav = page.getByRole('navigation')
     await nav.getByText(module, { exact: true }).click()
-    if (module === '运动') await page.getByText('更多设置').click()
+    await page.getByText('更多设置').click()
     await page.getByText('开始前的感受').click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.getByText('身体疲惫').click()
@@ -104,7 +104,9 @@ for (const [module, start, end, kind] of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await nav.getByText(module, { exact: true }).click()
     await page
-      .getByRole('link', { name: module === '运动' ? /\d{2}:\d{2} · 步行/ : new RegExp(kind) })
+      .getByRole('link', {
+        name: module === '运动' ? /\d{2}:\d{2} · 步行/ : new RegExp('今天 · ' + kind),
+      })
       .click()
     await expect(card).toContainText('身体疲惫')
     await card.getByLabel('修改结束后感受').click()

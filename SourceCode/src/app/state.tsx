@@ -31,10 +31,12 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
   return { current }
 }
 
-type MoveConfirmation = Extract<Command, { type: 'confirmActivity' }>
+type ActivityConfirmation = Extract<Command, { type: 'confirmActivity' }>
+type RestSave = Extract<Command, { type: 'closeDay' | 'saveSleep' | 'saveDraft' }>
 type Value = {
+  saveRest: (command: RestSave) => string | undefined
   lastSavedMove?: string
-  confirmMove: (command: MoveConfirmation) => boolean
+  confirmSession: (command: ActivityConfirmation, feeling?: string) => boolean
   moveDraft: { current: { id: string; count: number; source: 'sensor' | 'pose' } | null }
   reachDraft: { current: { id: string; count: number } | null }
   state: Snapshot
@@ -125,15 +127,7 @@ export function AppProvider({ services, children }: { services: Services; childr
     },
     [services],
   )
-  // Keep the editable workout open until the confirmed record is actually stored.
-  function confirmMove(command: MoveConfirmation) {
-    if (boot.blocked || currentActivity(state)?.id !== command.activityId) return false
-    const next = reducer(state, {
-      command,
-      stamp: { id: services.newId(), now: services.clock.now() },
-    })
-    if (!next.activities.some((a) => a.id === command.activityId && a.status === 'confirmed'))
-      return false
+  function commitSnapshot(next: Snapshot) {
     try {
       services.store.save(next)
     } catch {
@@ -142,7 +136,49 @@ export function AppProvider({ services, children }: { services: Services; childr
     persisted.current = next
     setFailed(false)
     dispatch(next)
-    setLastSavedMove(command.activityId)
+
+    return true
+  }
+  function saveRest(command: RestSave) {
+    if (boot.blocked) return
+    const stamp = { id: services.newId(), now: services.clock.now() }
+    const next = reducer(state, { command, stamp })
+    if (command.type === 'closeDay' && next.windDowns[0]?.id !== 'w-' + stamp.id) return
+    if (
+      command.type === 'saveSleep' &&
+      !next.sleep.some(
+        (r) =>
+          r.id === (command.recordId ?? 'sleep-' + stamp.id) &&
+          r.awakeAt === command.awakeAt &&
+          r.asleepAt === command.asleepAt,
+      )
+    )
+      return
+    if (!commitSnapshot(next)) return
+    if (command.type === 'closeDay') setChoice(undefined)
+    return stamp.id
+  }
+  // Keep the editable session open until the confirmed record is actually stored.
+  function confirmSession(command: ActivityConfirmation, feeling?: string) {
+    if (boot.blocked || currentActivity(state)?.id !== command.activityId) return false
+    let next = reducer(state, {
+      command,
+      stamp: { id: services.newId(), now: services.clock.now() },
+    })
+    if (!next.activities.some((a) => a.id === command.activityId && a.status === 'confirmed'))
+      return false
+    if (feeling)
+      next = reducer(next, {
+        command: {
+          type: 'checkIn',
+          phase: 'after',
+          activityId: command.activityId,
+          answer: feeling,
+        },
+        stamp: { id: services.newId(), now: services.clock.now() },
+      })
+    if (!commitSnapshot(next)) return false
+    if (currentActivity(state)?.kind !== 'nap') setLastSavedMove(command.activityId)
     moveDraft.current = null
     return true
   }
@@ -219,7 +255,8 @@ export function AppProvider({ services, children }: { services: Services; childr
       value={{
         reachDraft,
         lastSavedMove,
-        confirmMove,
+        confirmSession,
+        saveRest,
         moveDraft,
         state,
         send,

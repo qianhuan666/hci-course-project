@@ -1,0 +1,213 @@
+.view {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  --skyTop: #9eccf4;
+  --haze: #dbf1ff;
+  --glow: #fff5d4;
+  --ridge: #b7d9dc;
+  --far: #94c2c2;
+  --grove: #548e93;
+  --leaves: #3d727a;
+  --block: #f6e7ce;
+  --pane: #8aacc1;
+  --water: #afe1eb;
+  --deep: #78a6d1;
+}
+.view svg {
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.view[data-time='dawn'] {
+  --skyTop: #bedcf6;
+  --haze: #ffe1c8;
+  --glow: #ffffeb;
+  --ridge: #d1d3df;
+  --far: #aabdd0;
+  --water: #fce4cf;
+  --grove: #859fab;
+  --leaves: #608c92;
+}
+.view[data-time='dusk'] {
+  --skyTop: #adace5;
+  --haze: #ffcfce;
+  --glow: #ffedbb;
+  --ridge: #c4a8ca;
+  --far: #9c94bd;
+  --block: #a28cac;
+  --pane: #ffda95;
+  --grove: #696798;
+  --leaves: #534e80;
+  --water: #ffcec1;
+  --deep: #8578b3;
+}
+.view[data-time='night'] {
+  --skyTop: #1a2553;
+  --haze: #535891;
+  --glow: #ffe4b3;
+  --ridge: #696394;
+  --far: #4e5386;
+  --grove: #313d6d;
+  --leaves: #222e54;
+  --block: #444b76;
+  --pane: #e8b984;
+  --water: #8484b3;
+  --deep: #363c75;
+}
+.page {
+  --main: #53579c;
+  --strong: #363d80;
+  --ink: #29385d;
+  --muted: #566188;
+  --base: #f4f5fc;
+  --edge: #dfe2f0;
+  --soft: #ededfc;
+  gap: 16px;
+}
+.page > .view {
+  position: fixed;
+  z-index: -1;
+}
+.page > .view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(100deg, #f4f8ffbc, transparent 80%), linear-gradient(transparent 28%, #f2f3fc8c);
+}
+.page[data-lake='night'] > .view::after {
+  background:
+    linear-gradient(100deg, #191e4bc4, transparent 80%), linear-gradient(transparent 28%, #29316677);
+}
+.page[data-lake='night'] :is(header h1, header > div > span, .hero > span, .hero h2) {
+  color: #fff9e5;
+}
+.hero {
+  display: grid;
+  gap: 6px;
+  position: relative;
+}
+.hero > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.hero h2 {
+  font-size: clamp(30px, 3.1vw, 44px);
+  line-height: 1.38;
+  margin-bottom: 7px;
+  max-width: 73%;
+}
+.buddy {
+  width: min(15vw, 188px);
+  position: absolute;
+  right: 8%;
+  bottom: -4px;
+  pointer-events: none;
+}
+.hero[data-summary='false'] {
+  min-height: 114px;
+  align-content: center;
+}
+.hero[data-summary='false'] .buddy {
+  width: 116px;
+}
+@media (max-width: 720px) {
+  .page {
+    gap: 12px;
+  }
+  .hero > span {
+    font-size: 12px;
+  }
+  .hero {
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .hero h2 {
+    font-size: clamp(21px, 6.2vw, 31px);
+    margin-bottom: 13px;
+  }
+  .buddy {
+    width: clamp(82px, 24vw, 105px);
+    right: 2px;
+    bottom: 68px;
+  }
+  .hero[data-summary='false'] {
+    min-height: 80px;
+  }
+  .hero[data-summary='false'] .buddy {
+    width: 82px;
+    bottom: 0;
+  }
+}
+@media (max-height: 680px) and (max-width: 720px) {
+  .hero h2 {
+    margin-bottom: 4px;
+  }
+  .buddy {
+    width: 72px;
+    bottom: 58px;
+  }
+  .page {
+    gap: 7px;
+  }
+}
+@media (min-width: 560px) and (max-height: 520px) {
+  .page {
+    gap: 7px;
+  }
+  .hero[data-summary='true'] {
+    grid-template-columns: 1fr 58%;
+    align-items: center;
+    padding: 0;
+  }
+  .hero[data-summary='true'] h2 {
+    font-size: 20px;
+    max-width: none;
+    margin: 0;
+  }
+  .hero[data-summary='true'] > span,
+  .hero[data-summary='true'] .buddy {
+    display: none;
+  }
+}
+.page:has([data-focus]) {
+  display: block;
+}
+.page:has([data-focus]) > :not(:has([data-focus])) {
+  display: none;
+}
+
+@media (max-height: 610px) and (orientation: portrait) {
+  .hero > span {
+    display: none;
+  }
+  .hero h2 {
+    margin: 0;
+  }
+  .hero .buddy {
+    width: 53px;
+    bottom: 56px;
+    right: 8px;
+  }
+}
+@media (min-width: 560px) and (max-height: 360px) {
+  .page:has(form) .hero[data-summary='true'] {
+    grid-row: 3;
+  }
+}
+.page[data-lake='dawn'] .buddy :global(.bag) {
+  display: none;
+}
+.page[data-lake='dawn'] .buddy :global(.stretching),
+.page[data-lake='night'] .buddy :global(.nightcap) {
+  display: inline !important;
+}
+.page[data-lake='night'] .buddy :global(.zzz) {
+  display: none;
+}

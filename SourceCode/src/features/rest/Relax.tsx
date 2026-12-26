@@ -311,7 +311,7 @@ export default function Relax() {
   return (
     <section className={styles.stage} data-dark={dim} aria-label="睡前放松引导">
       <div className={styles.line}>
-        <span>紫霞湖畔 · {index + 1} / 3</span>
+        <span>月牙湖 · {index + 1} / 3</span>
         <button onClick={() => finish(false)}>
           <X size={17} />
           退出放松

@@ -1,76 +1,3 @@
-.lake {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: linear-gradient(135deg, #252e55, #445282);
-  color: #fff;
-  border-radius: 26px;
-  display: grid;
-  place-items: center;
-  min-height: clamp(295px, 42vh, 385px);
-  padding: 45px 12px;
-}
-.lake:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url('../../ui/moonlake.svg') bottom right/cover no-repeat;
-  opacity: 0.25;
-  z-index: -1;
-}
-.halo,
-.center {
-  grid-column: 1;
-  grid-row: 1;
-}
-.halo {
-  width: min(42vw, 165px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #44547d;
-  box-shadow:
-    inset 0 0 28px #d0e8ff4d,
-    0 0 0 12px #d1e4ff22,
-    0 0 0 24px #d1e4ff14;
-  border: 1px solid #d8e7ffab;
-  transition: transform ease-in-out;
-}
-.halo[data-visual='false'] {
-  visibility: hidden;
-}
-.halo[data-phase='in'] {
-  transform: scale(1.35);
-}
-.top,
-.bottom {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  color: #f0f3ff;
-}
-.top {
-  top: 18px;
-  left: 20px;
-}
-.bottom {
-  bottom: 18px;
-}
-.center {
-  display: grid;
-  place-items: center;
-  position: relative;
-  gap: 6px;
-  text-shadow: 0 1px 6px #263453;
-}
-.center strong {
-  font-size: clamp(20px, 5vw, 26px);
-}
-.center span {
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
 .controls {
   display: grid;
   gap: 13px;
@@ -104,4 +31,257 @@
 }
 .controls button:hover {
   box-shadow: inset 0 0 0 2px #8582b8;
+}
+
+.inline .controls {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.inline .controls p,
+.inline .controls small {
+  color: #535878;
+}
+.inline .controls :global(.row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.controls [aria-label^='自然环境音'] {
+  background: #edf1fc;
+  color: #3c4870;
+}
+.banner,
+.stage {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  overflow: hidden;
+  color: #fff;
+}
+.banner {
+  min-height: 140px;
+  border-radius: 22px;
+  font-size: 20px;
+  font-weight: bold;
+}
+.banner > :first-child,
+.stage > :first-child {
+  z-index: -2;
+}
+.stage {
+  height: 100dvh;
+  min-height: 310px;
+  flex-direction: column;
+  padding: max(2dvh, env(safe-area-inset-top))
+    max(4vw, env(safe-area-inset-left), env(safe-area-inset-right))
+    max(2dvh, env(safe-area-inset-bottom));
+  gap: 1dvh;
+  background: #182146;
+}
+.stage:before,
+.banner:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, #141c48c9, #282b5977);
+}
+.bar,
+.guide,
+.dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 10px;
+}
+.guide {
+  flex: 1;
+  min-height: 0;
+  justify-content: space-evenly;
+}
+.bar button,
+.bar a,
+.dock button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #ffffff24;
+  color: #fff;
+  border: 1px solid #fff3;
+  border-radius: 18px;
+  padding: 9px 14px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.words {
+  display: grid;
+  gap: 1.3dvh;
+  justify-items: center;
+  font-size: clamp(18px, 2vw, 26px);
+}
+.words strong {
+  font-size: min(8vw, 12dvh);
+  color: #fff5cf;
+  line-height: 1.3;
+}
+.orb {
+  width: min(30vw, 40dvh);
+  aspect-ratio: 1;
+  position: relative;
+  border: 2px solid #efeeffbc;
+  background: linear-gradient(#d5f4ff80, #b6a0ff70);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.8dvh #c6e7ff22,
+    0 0 0 3.6dvh #e1daff1a,
+    inset 0 0 5dvh #fff6;
+  display: grid;
+  place-items: center;
+}
+.orb > div {
+  width: 62%;
+}
+.orb:after {
+  content: '';
+  inset: 104% 2% auto;
+  position: absolute;
+  height: 8%;
+  border: 2px solid #d5e9ff80;
+  border-radius: 50%;
+}
+.orb[data-visual='true'] {
+  animation: exhale var(--out) ease-in-out both;
+}
+.orb[data-visual='true'][data-phase='吸气'] {
+  animation: inhale var(--in) ease-in-out both;
+}
+@keyframes inhale {
+  from {
+    transform: scale(0.8);
+  }
+  to {
+    transform: scale(1.14);
+  }
+}
+@keyframes exhale {
+  from {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(0.8);
+  }
+}
+.dock {
+  max-width: 680px;
+}
+.dock button {
+  flex: 1;
+  justify-content: center;
+  min-height: 52px;
+}
+.dock button:nth-child(2) {
+  background: #e5e7ff;
+  color: #363663;
+}
+.dock button span {
+  margin-left: 0;
+}
+.drawer summary {
+  font-size: 14px;
+  line-height: 44px;
+  text-align: center;
+  cursor: pointer;
+}
+.drawer .controls {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90%, 540px);
+  color: #373d65;
+  max-height: 70dvh;
+  overflow: auto;
+  box-shadow: 0 0 36px #19225388;
+}
+@media (orientation: portrait) {
+  .stage {
+    min-height: 510px;
+  }
+  .guide {
+    flex-direction: column-reverse;
+  }
+  .orb {
+    width: min(54vw, 28dvh);
+  }
+  .words {
+    font-size: 17px;
+    gap: 4px;
+  }
+  .words strong {
+    font-size: clamp(28px, 9vw, 52px);
+  }
+  .dock {
+    gap: 5px;
+  }
+  .dock button {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 2px;
+    font-size: 13px;
+  }
+  .dock button svg:last-child {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage {
+    gap: 0;
+    padding-block: 6px;
+  }
+  .orb {
+    width: 34dvh;
+  }
+  .words {
+    font-size: 15px;
+    gap: 2px;
+  }
+  .dock button {
+    min-height: 44px;
+    font-size: 13px;
+    padding: 6px 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orb {
+    animation: none !important;
+  }
+}
+
+.words small {
+  color: #f4eeff;
+  font-size: 16px;
+}
+.dock {
+  align-items: stretch;
+}
+.orb :global(.zzz) {
+  display: none;
+}
+@media (orientation: portrait) {
+  .dock button:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  .dock button span {
+    font-size: 12px;
+  }
+}
+
+.dock button:first-child:not(:has(span:only-of-type)) span:last-of-type {
+  display: none;
 }

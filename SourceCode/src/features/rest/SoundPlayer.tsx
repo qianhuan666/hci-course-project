@@ -139,8 +139,31 @@ function summary(plan: SoundPlan, status: Status, now: number) {
               : '播放中'
   return label + ' · ' + remaining
 }
-export function SoundEntry() {
-  const { open } = useSound()
+export function SoundEntry({ compact = false }: { compact?: boolean } = {}) {
+  const { open, plan, status } = useSound()
+  const now = useNow()
+  if (compact)
+    return (
+      <button
+        type="button"
+        className={styles.compact}
+        onClick={open}
+        aria-label={'自然环境音 · ' + (plan?.scene ?? '关闭')}
+      >
+        <AudioLines size={19} />
+        {plan ? (
+          <span>
+            {plan.scene} · {summary(plan, status, now)}
+          </span>
+        ) : (
+          <>
+            <span>环境音</span>
+            <span>关闭</span>
+          </>
+        )}
+        <ChevronRight size={16} />
+      </button>
+    )
   return (
     <button className={styles.entry} onClick={open}>
       <AudioLines size={21} />
@@ -192,7 +215,7 @@ function SoundPanel({ close }: { close: () => void }) {
   const {
     services: { clock },
   } = useApp()
-  const { plan, status, start, stop, tune } = useSound()
+  const { plan, status, start, stop, tune, pause } = useSound()
   const now = Math.max(useNow(), clock.now())
   const dialog = useRef<HTMLDialogElement>(null)
   const [scene, setScene] = useState<SoundPlan['scene']>(plan?.scene ?? '雨声')
@@ -231,7 +254,7 @@ function SoundPanel({ close }: { close: () => void }) {
       }}
     >
       <div className={styles.line}>
-        <h2>紫霞湖畔 · 音景</h2>
+        <h2>月牙湖 · 音景</h2>
         <button aria-label="收起播放器" onClick={close}>
           <X size={19} />
         </button>
@@ -360,6 +383,7 @@ function SoundPanel({ close }: { close: () => void }) {
             停止
           </button>
         )}
+        {playing && <button onClick={pause}>暂停播放</button>}
         <button onClick={close}>收起</button>
       </div>
     </dialog>

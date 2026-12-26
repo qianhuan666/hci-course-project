@@ -1,0 +1,496 @@
+.stats,
+.modes,
+.extras,
+.history,
+.setup,
+.shortcuts {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stats {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  background: #fffeffdc;
+  border-radius: 22px;
+  border: 1px solid #fff;
+  width: min(63%, 560px);
+  padding: 13px 0;
+}
+.stats div {
+  text-align: center;
+  font-size: 14px;
+  color: #545982;
+}
+.stats div + div {
+  border-left: 1px solid #d9dced;
+}
+.stats strong {
+  display: block;
+  color: #313963;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+.setup {
+  background: #fefefff5;
+  border-radius: 28px;
+  border: 1px solid #fff;
+  padding: clamp(16px, 2vw, 28px) clamp(16px, 2.5vw, 34px) 6px;
+  box-shadow: 0 12px 36px #26295512;
+  gap: 16px;
+}
+.modes {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.modes a {
+  background: #dfedff;
+  color: #26578b;
+  padding: 15px 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 92px;
+  border-radius: 19px;
+  position: relative;
+}
+.modes a:nth-child(2) {
+  background: #daf5ec;
+  color: #216456;
+}
+.modes a:nth-child(3) {
+  background: #ece5ff;
+  color: #584a93;
+}
+.modes a:nth-child(4) {
+  background: #ffebd7;
+  color: #93521f;
+}
+.modes a > svg:first-child {
+  width: 38px;
+  height: 38px;
+  stroke-width: 1.6;
+  fill: #ffffff8a;
+}
+.modes b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.45;
+}
+.modes small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.modes a[aria-current] {
+  box-shadow: inset 0 0 0 2.5px currentColor;
+}
+.modes a > svg:last-child {
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  background: white;
+  border-radius: 100%;
+}
+.modes a:hover {
+  filter: brightness(0.97);
+}
+.setup > form,
+.setup > .nap {
+  gap: 14px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.setup .nap > button {
+  background: #5357a4;
+  min-height: 51px;
+  border-radius: 16px;
+  box-shadow: 0 3px #3d407c;
+  font-size: 17px;
+}
+.nap > div:first-child {
+  align-items: center;
+}
+.nap label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nap label input[type='time'] {
+  flex: 1;
+}
+.nap .warning {
+  text-align: center;
+  font-size: 13px;
+  color: #5b6080;
+}
+.extras {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+.more {
+  background: #f3f4fa;
+  border-radius: 14px;
+  color: #4b517e;
+}
+.more summary {
+  list-style: none;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more[open] {
+  display: grid;
+  grid-column: 1/-1;
+  padding: 0 14px 12px;
+}
+.more[open] summary {
+  padding-inline: 0;
+}
+.more[open] summary svg {
+  transform: rotate(180deg);
+}
+.more[open] > * + * {
+  margin-top: 8px;
+}
+.extras:has([open]) > button {
+  grid-column: 1/-1;
+}
+.shortcuts,
+.history {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shortcuts {
+  border-top: 1px solid #e3e6ef;
+  padding-top: 4px;
+}
+.shortcuts > * {
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #494e86;
+  min-height: 44px;
+  padding: 3px;
+}
+.shortcuts > *:hover {
+  background: #eeeffb;
+  border-radius: 12px;
+}
+.history {
+  align-items: start;
+  scroll-margin-top: 16px;
+}
+.history a:hover {
+  background: #f3f1ff;
+  border-radius: 12px;
+}
+.history > section {
+  align-content: start;
+}
+@media (max-width: 1120px) {
+  .modes {
+    gap: 9px;
+  }
+  .modes a {
+    gap: 7px;
+  }
+  .modes b {
+    font-size: 16px;
+  }
+  .modes a > svg:first-child {
+    width: 30px;
+  }
+  .modes small {
+    font-size: 11px;
+  }
+  .history {
+    grid-template-columns: 100%;
+  }
+  .stats strong {
+    font-size: 19px;
+  }
+}
+@media (max-width: 720px) {
+  .stats {
+    width: 100%;
+    padding: 9px 0;
+    border-radius: 18px;
+  }
+  .stats div {
+    font-size: 12px;
+  }
+  .stats strong {
+    font-size: clamp(15px, 4.3vw, 18px);
+  }
+  .setup {
+    border-radius: 23px;
+    padding: 14px 14px 5px;
+    gap: 11px;
+  }
+  .modes {
+    grid-template-columns: 1fr 1fr;
+  }
+  .modes a {
+    padding: 10px 4px;
+    min-height: 73px;
+    border-radius: 15px;
+  }
+  .modes a > svg:last-child {
+    width: 15px;
+    height: 15px;
+    right: 5px;
+    top: 5px;
+  }
+  .setup .nap {
+    gap: 10px;
+  }
+  .nap > div:first-child {
+    gap: 2px;
+  }
+  .setup .nap label {
+    font-size: 14px;
+  }
+  .nap > div:first-child small {
+    font-size: 12px;
+  }
+  .setup .nap > div:nth-child(2):has(input[type='number']) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .setup .nap > div:nth-child(2) > :is(button, input) {
+    padding: 2px;
+    min-height: 44px;
+    height: 44px;
+    font-size: 14px;
+  }
+  .setup .nap .warning {
+    font-size: 12px;
+  }
+  .extras {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  }
+  .extras > button,
+  .more summary {
+    font-size: 13px;
+    padding: 6px 9px;
+    gap: 4px;
+  }
+  .extras > button span {
+    font-size: 12px;
+  }
+  .extras > button svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 369px), (max-height: 680px) {
+  .setup {
+    padding: 9px 9px 3px;
+    gap: 7px;
+  }
+  .setup .nap,
+  .modes {
+    gap: 6px;
+  }
+  .modes a {
+    min-height: 57px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .modes b {
+    font-size: 14px;
+  }
+  .modes a > svg:first-child {
+    width: 24px;
+    height: 26px;
+  }
+  .modes small {
+    font-size: 10px;
+    margin-top: 0;
+  }
+  .nap > div:first-child small {
+    font-size: 11px;
+  }
+  .setup .nap > button {
+    min-height: 44px;
+    font-size: 15px;
+    padding: 8px;
+  }
+  .stats {
+    padding: 5px 0;
+  }
+  .stats strong {
+    font-size: 14px;
+  }
+  .extras > button {
+    padding: 4px;
+  }
+}
+@media (min-width: 560px) and (max-height: 520px) {
+  .modes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stats {
+    width: 100%;
+  }
+  .stats div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+  }
+  .stats strong {
+    font-size: 13px;
+  }
+  .nap {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .nap > div:first-child,
+  .nap > div:nth-child(2) {
+    grid-column: 1;
+  }
+  .nap > .extras {
+    grid-area: 1/2/3/3;
+    align-self: center;
+  }
+  .nap:has([open]) {
+    grid-template-columns: 100%;
+  }
+  .nap:has([open]) > .extras {
+    grid-area: auto;
+  }
+  .nap > .warning {
+    align-self: center;
+  }
+}
+.setup:has([data-focus]) {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.setup:has([data-focus]) > .modes,
+.setup:has([data-focus]) > .shortcuts {
+  display: none;
+}
+@media (max-width: 760px) {
+  .setup .wind {
+    gap: 9px;
+  }
+  .setup .wind > div:first-of-type {
+    gap: 10px;
+  }
+  .setup .wind > div:first-of-type label:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .setup .wind input[type='time'] {
+    width: 46%;
+    min-width: 108px;
+  }
+  .setup .wind > p {
+    font-size: 14px;
+    padding: 9px 12px;
+  }
+  .setup .wind > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    padding-top: 6px;
+  }
+  .wind > div:last-child p {
+    grid-column: 1/-1;
+  }
+  .setup .wind button {
+    font-size: 14px;
+    padding: 6px 2px;
+  }
+}
+
+@media (max-height: 610px) and (orientation: portrait) {
+  .setup .nap > div:first-child label {
+    font-size: 0;
+    gap: 0;
+  }
+  .setup .nap > div:first-child {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .setup .nap > div:first-child small {
+    font-size: 13px;
+  }
+  .modes a {
+    min-height: 49px;
+  }
+  .modes small {
+    display: none;
+  }
+  .setup .nap > div:nth-child(2) > :is(button, input) {
+    height: 44px;
+  }
+  .setup .nap > button {
+    height: 44px;
+  }
+}
+@media (min-width: 560px) and (max-height: 520px) {
+  .setup .nap:not(:has([open], input[type='time'])) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .setup .nap:not(:has([open])) > div:first-child {
+    display: none;
+  }
+  .setup .nap:not(:has([open])) > .extras {
+    grid-row: 1;
+  }
+  .setup .nap > div:nth-child(2) > :is(button, input) {
+    height: 44px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .setup .nap > button {
+    height: 44px;
+  }
+  .nap:has(input[type='time']) {
+    grid-template-columns: 1fr;
+  }
+  .nap:has(input[type='time']) > .extras {
+    grid-area: auto;
+  }
+  .extras > button svg,
+  .more summary svg {
+    display: none;
+  }
+  .extras > button,
+  .more summary {
+    justify-content: center;
+    font-size: 13px;
+    padding: 4px;
+    gap: 2px;
+  }
+  .extras > button span {
+    margin-left: 0;
+  }
+  .extras {
+    gap: 5px;
+  }
+  .modes a {
+    min-height: 49px;
+  }
+  .nap .warning {
+    font-size: 12px;
+  }
+}

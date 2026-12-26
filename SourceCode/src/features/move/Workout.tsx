@@ -149,7 +149,7 @@ function Results({
   count?: number
   back: () => void
 }) {
-  const { send, state, confirmMove, moveDraft } = useApp()
+  const { send, state, confirmSession, moveDraft } = useApp()
   const navigate = useNavigate()
   const seconds = elapsed(activity.runningSpans, now)
   const [value, setValue] = useState(String(Math.min(seconds, 86400)))
@@ -180,7 +180,7 @@ function Results({
           if (!valid) return
           const data = new FormData(event.currentTarget)
           const manual = data.get('count')
-          const saved = confirmMove({
+          const saved = confirmSession({
             type: 'confirmActivity',
             activityId: activity.id,
             seconds: actual,

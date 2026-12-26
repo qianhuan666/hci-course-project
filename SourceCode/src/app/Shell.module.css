@@ -174,3 +174,7 @@
 .content:has([data-focus]) > :is(:global(.notice), section[aria-label='迷你播放器']) {
   display: none;
 }
+
+.content:has([data-lake='night']) .mobileSettings {
+  color: #fff9e5;
+}

@@ -13,6 +13,13 @@
 <path d="M35 143Q66 187 119 181Q170 176 184 145Q182 189 110 190Q40 189 35 143" fill="#f5e8c9" stroke="none"/>
 <path d="M72 63Q45 75 42 98" stroke="#fff" stroke-width="8" fill="none"/>
 
+<g class="nightcap" style="display:none">
+<path d="M47 68Q68 15 129 28Q188 26 204 90Q173 56 163 79Z" fill="#7775c7"/>
+<path d="M40 80Q90 47 170 75L176 62Q93 29 39 65Z" fill="#e2deff"/>
+<circle cx="201" cy="91" r="12" fill="#fff3c1"/>
+<path d="M128 30l4 7 8 1-6 6 1 7-7-3-7 3 1-7-6-6 8-1" fill="#ffe998" stroke="none"/>
+</g>
+<g class="stretching" style="display:none" fill="#fffdf2"><path d="M43 154Q1 140 9 107Q17 93 28 107L49 135M171 150Q211 133 210 105Q206 88 190 105L167 130"/></g>
 <g class="sport">
 <path d="M176 75q23-30 32-11l-28 21q32-7 29 10l-33-5" fill="#ff8147"/>
 <path d="M38 89Q99 74 181 89L173 73Q118 53 48 74Z" fill="#ff9256"/>

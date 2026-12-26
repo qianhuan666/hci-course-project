@@ -1,6 +1,7 @@
 import { useEffect, lazy, Suspense } from 'react'
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
 import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
+import { RestNotice, NapPage } from '../features/rest/Nap'
 import { SoundProvider, MiniPlayer } from '../features/rest/SoundPlayer'
 import { SessionNotice } from '../ui/Session'
 import { AppProvider, useApp } from './state'
@@ -166,7 +167,7 @@ export default function App({ services = defaults }) {
                 />
                 <Route path="/move/:id" element={<ActivityPage key="move" mode="move" />} />
                 <Route path="/break/:id" element={<ActivityPage key="break" mode="break" />} />
-                <Route path="/nap/:id" element={<ActivityPage key="nap" mode="nap" />} />
+                <Route path="/nap/:id" element={<NapPage />} />
                 <Route path="/rest" element={<Rest />} />
                 <Route
                   path="/rest/relax"
@@ -182,6 +183,7 @@ export default function App({ services = defaults }) {
               </Routes>
               <UndoNotice />
               <WorkoutSaved />
+              <RestNotice />
             </main>
           </div>
         </SoundProvider>

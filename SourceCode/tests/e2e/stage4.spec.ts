@@ -74,6 +74,7 @@ test('相交的手动步行先预览，取消后再确认只计一次', async ({
 })
 test('午休以最晚起身时间为准，超时刷新后先确认实际时长', async ({ page }) => {
   await page.goto('/#/rest')
+  await page.getByText('更多设置').click()
   await page.getByText('按起身时间').click()
   await page.getByLabel('最晚起身时间').fill('13:59')
   await expect(page.getByText('开始午休')).toBeDisabled()

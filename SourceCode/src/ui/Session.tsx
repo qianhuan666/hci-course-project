@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useApp, useNow } from '../app/state'
 import { currentActivity, windDownDue, prefersQuiet, activePath } from '../domain/selectors'
@@ -52,6 +52,35 @@ export function restRemaining(activity: Activity, now: number) {
   return activity.deadline
     ? Math.ceil((activity.deadline - now) / 1000)
     : (activity.plannedSec ?? 0) - elapsed(activity.runningSpans, now)
+}
+// Returning from another page or a suspended tab may require a duration check.
+export function useRestReturn(activity: Activity | undefined) {
+  const { restoredId, services } = useApp()
+  const origin = useLocation().state
+  const [returned, setReturned] = useState(
+    () =>
+      !!activity &&
+      (restoredId === activity.id || origin?.startedId !== activity.id) &&
+      (activity.kind === 'break' ||
+        (activity.kind === 'nap' && restRemaining(activity, services.clock.now()) <= 0)),
+  )
+  useEffect(() => {
+    if (!activity || (activity.kind !== 'break' && activity.kind !== 'nap')) return
+    const check = () => {
+      if (!document.hidden)
+        setReturned(activity.kind === 'break' || restRemaining(activity, services.clock.now()) <= 0)
+    }
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) check()
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('pageshow', restore)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [activity, services])
+  return [returned, setReturned] as const
 }
 export function SessionNotice() {
   const { state, place } = useApp()

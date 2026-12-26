@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { LakeView } from '../../ui/RestScene'
+import { Fullscreen } from '../../ui/Fullscreen'
+import { SoundEntry } from './SoundPlayer'
+import { AvatarSlot } from '../../ui/common'
 import { Wind, ArrowLeft, Volume2 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, prefersQuiet } from '../../domain/selectors'
@@ -19,7 +23,10 @@ const cues = ['图形', '文字', '声音'] as const
 type Cue = (typeof cues)[number]
 type Segment = { start: number; end: number }
 type Round = { start: number; trial: boolean; paused?: number; completed: Segment[] }
-export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => void } = {}) {
+export function Breathing({
+  onReturn,
+  inline = false,
+}: { inline?: boolean; onReturn?: (completed: boolean) => void } = {}) {
   const { state, services, place, send } = useApp()
   const now = useNow()
   const navigate = useNavigate()
@@ -91,9 +98,111 @@ export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => voi
       : paused
         ? '已暂停'
         : phase
+  const settings = (
+    <>
+      {' '}
+      <b>呼吸节奏</b>
+      <div className={styles.tabs} role="group" aria-label="呼吸节奏选择">
+        {rhythms.map((r, i) => (
+          <button
+            key={i}
+            aria-pressed={i === pace}
+            onClick={() => {
+              if (i !== pace) {
+                setRound(undefined)
+                setPace(i)
+              }
+            }}
+          >
+            吸 {r.inhale} 秒<br />呼 {r.exhale} 秒
+          </button>
+        ))}
+      </div>
+      <small>更换节奏会结束当前轮次，请先试一个新周期。</small>
+      <b>提示方式</b>
+      <div className={styles.tabs} role="group" aria-label="提示方式">
+        {cues.map((v) => (
+          <button
+            key={v}
+            disabled={v === '声音' && quiet}
+            aria-pressed={v === actualCue}
+            onClick={() => {
+              if (v === '声音') enableChime()
+              setCue(v)
+            }}
+          >
+            {v === '声音' && <Volume2 size={16} />}
+            {v}
+          </button>
+        ))}
+      </div>
+      <p>
+        {quiet
+          ? '当前为静音场景，仅提供图形和文字。'
+          : sound
+            ? '吸气高音，呼气低音。若浏览器未播放声音，请跟随文字。'
+            : actualCue === '图形'
+              ? '圆环扩大时吸气，缩小时呼气。'
+              : '按文字提示自然呼吸，不需要跟上每一秒。'}
+      </p>
+    </>
+  )
+  if (round && !done && !currentActivity(state))
+    return (
+      <section data-focus className={styles.stage} aria-label="呼吸节奏">
+        <LakeView period="night" />
+        <div className={styles.bar}>
+          {onReturn ? (
+            <button onClick={() => onReturn(false)}>退出引导</button>
+          ) : (
+            <Link to={back}>
+              <ArrowLeft size={16} />
+              退出引导
+            </Link>
+          )}
+          <Fullscreen />
+        </div>
+        <div className={styles.guide}>
+          <div className={styles.words}>
+            <span>跟着我呼吸</span>
+            <strong aria-live="polite">{label}</strong>
+            <span role="timer">{playing ? left + ' 秒' : '准备好再继续'}</span>
+            <small>
+              {round.trial
+                ? '试练 · 1 个周期'
+                : '本轮 ' + (cycles + 1) + ' / ' + target + ' 个周期'}
+            </small>
+          </div>
+          <div
+            className={styles.orb}
+            data-visual={actualCue === '图形' && !reduced && playing}
+            data-phase={phase}
+            key={round.start}
+            style={{ '--in': inhale + 's', '--out': exhale + 's' } as React.CSSProperties}
+          >
+            <div>
+              <AvatarSlot pose="sleepPrep" />
+            </div>
+          </div>
+        </div>
+        <div className={styles.dock}>
+          <SoundEntry compact />
+          {paused ? (
+            <button onClick={() => start(round.trial, completedSpans())}>从新周期继续</button>
+          ) : (
+            <button onClick={() => setRound({ ...round, paused: clock.now() })}>暂停练习</button>
+          )}
+          <button onClick={() => setRound(undefined)}>停止练习</button>
+        </div>
+        <details className={styles.drawer}>
+          <summary>调整呼吸节奏</summary>
+          <div className={styles.controls}>{settings}</div>
+        </details>
+      </section>
+    )
   return (
-    <div className={campus.page}>
-      <CampusHeader title="呼吸引导" now={now} />
+    <div className={inline ? styles.inline : campus.page}>
+      {!inline && <CampusHeader title="呼吸引导" now={now} />}
       {currentActivity(state) ? (
         <>
           <p>请先结束正在计时的活动。</p>
@@ -101,30 +210,14 @@ export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => voi
         </>
       ) : (
         <>
-          <section className={styles.lake} aria-label="呼吸节奏">
-            <div className={styles.top}>
-              <Wind size={18} />
-              南理工 · 紫霞湖畔
+          {!inline && (
+            <div className={styles.banner}>
+              <LakeView period="night" />
+              <Wind size={20} /> 月牙湖 · {label}
             </div>
-            <div
-              className={styles.halo}
-              data-visual={actualCue === '图形'}
-              data-phase={playing ? (incoming ? 'in' : 'out') : 'idle'}
-              style={{ transitionDuration: playing ? (incoming ? inhale : exhale) + 's' : '0s' }}
-            />
-            <div className={styles.center}>
-              <strong aria-live="polite">{label}</strong>
-              {playing && <span role="timer">{left} 秒</span>}
-            </div>
-            <div className={styles.bottom}>
-              {round
-                ? round.trial
-                  ? '试练 · 1 个周期'
-                  : '本轮 ' + Math.min(cycles + 1, target) + ' / ' + target + ' 个周期'
-                : '按自然节奏呼吸，随时可以停下'}
-            </div>
-          </section>
+          )}
           <section className={styles.controls}>
+            {inline && done && <strong role="status">{label}</strong>}
             {study && done && round?.trial && <BeforeFeeling value={before} onChange={setBefore} />}
             {study && done && !round?.trial && (
               <>
@@ -156,7 +249,7 @@ export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => voi
             <div className="row">
               {!round ? (
                 <button onClick={() => start(true)}>试一个周期</button>
-              ) : done ? (
+              ) : (
                 <button
                   className={study && !round.trial ? 'secondary' : undefined}
                   onClick={() => {
@@ -165,17 +258,6 @@ export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => voi
                   }}
                 >
                   {round.trial ? '继续练习 5 个周期' : '再练一轮'}
-                </button>
-              ) : paused ? (
-                <button onClick={() => start(round.trial, completedSpans())}>从新周期继续</button>
-              ) : (
-                <button onClick={() => setRound({ ...round, paused: clock.now() })}>
-                  暂停练习
-                </button>
-              )}
-              {round && !done && (
-                <button className="secondary" onClick={() => setRound(undefined)}>
-                  停止练习
                 </button>
               )}
               {onReturn ? (
@@ -200,54 +282,12 @@ export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => voi
               </Link>
             )}
             {done && round?.trial && <p>这个节奏舒服吗？可以继续，也可以换个节奏再试。</p>}
-            <b>呼吸节奏</b>
-            <div className={styles.tabs} role="group" aria-label="呼吸节奏选择">
-              {rhythms.map((r, i) => (
-                <button
-                  key={i}
-                  aria-pressed={i === pace}
-                  onClick={() => {
-                    if (i !== pace) {
-                      setRound(undefined)
-                      setPace(i)
-                    }
-                  }}
-                >
-                  吸 {r.inhale} 秒<br />呼 {r.exhale} 秒
-                </button>
-              ))}
-            </div>
-            <small>更换节奏会结束当前轮次，请先试一个新周期。</small>
-            <b>提示方式</b>
-            <div className={styles.tabs} role="group" aria-label="提示方式">
-              {cues.map((v) => (
-                <button
-                  key={v}
-                  disabled={v === '声音' && quiet}
-                  aria-pressed={v === actualCue}
-                  onClick={() => {
-                    if (v === '声音') enableChime()
-                    setCue(v)
-                  }}
-                >
-                  {v === '声音' && <Volume2 size={16} />}
-                  {v}
-                </button>
-              ))}
-            </div>
-            <p>
-              {quiet
-                ? '当前为静音场景，仅提供图形和文字。'
-                : sound
-                  ? '吸气高音，呼气低音。若浏览器未播放声音，请跟随文字。'
-                  : actualCue === '图形'
-                    ? '圆环扩大时吸气，缩小时呼气。'
-                    : '按文字提示自然呼吸，不需要跟上每一秒。'}
-            </p>
+            {settings}
+            <SoundEntry compact />{' '}
           </section>
         </>
       )}
-      {onReturn ? (
+      {inline ? null : onReturn ? (
         <button className="secondary" onClick={() => onReturn(done && !round?.trial)}>
           <ArrowLeft size={16} />
           返回放松流程

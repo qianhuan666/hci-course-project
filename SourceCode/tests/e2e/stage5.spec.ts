@@ -97,6 +97,7 @@ test('呼吸引导必须先试练，调速需重新预览，静态模式可暂�
   await page.clock.fastForward(10000)
   await page.getByText('从新周期继续').click()
   await expect(page.getByText('吸气', { exact: true })).toBeVisible()
+  await page.getByText('调整呼吸节奏').click()
   await page.getByRole('button', { name: /吸 2 秒/ }).click()
   await expect(page.getByText('继续练习 5 个周期')).toHaveCount(0)
   await page.getByText('试一个周期').click()
