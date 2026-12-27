@@ -118,7 +118,7 @@ test('视频计数打开聊天时释放相机，保留运动计时并等待手�
 
 test('关闭角色显示后无残留点击区，文字入口仍可用', async ({ page }) => {
   await page.goto('/#/settings')
-  await page.getByLabel('在学习、运动、休息页显示杉团').uncheck()
+  await page.getByLabel('在首页、学习、运动、休息页显示杉团').uncheck()
   await page.getByRole('navigation').getByText('学习').click()
   await expect(button(page, '和杉团聊天')).toHaveCount(0)
   await button(page, '请杉团帮我规划学习').click()
@@ -171,4 +171,82 @@ test('从坐姿提示进入聊天后，即使相机权限稍后获批也会释�
   await close(page)
   await expect(button(page, '恢复提示')).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-calls', '1')
+})
+
+test('首页悬浮杉团支持触摸与鼠标拖动，刷新保留位置，轻点进入聊天', async ({ page, isMobile }) => {
+  await page.goto('/#/today')
+  const buddy = button(page, '和杉团聊天（可拖动）')
+  const frame = buddy.locator('..')
+  await expect(buddy).toBeVisible()
+  const box = async () => (await frame.boundingBox())!
+  const before = await box()
+  const viewport = page.viewportSize()!
+  const bottom = isMobile ? (await page.getByRole('navigation').boundingBox())!.y : viewport.height
+  expect(viewport.width - before.x - before.width).toBeCloseTo(isMobile ? 12 : 20, 0)
+  expect(bottom - before.y - before.height).toBeGreaterThan(0)
+  expect(bottom - before.y - before.height).toBeLessThan(32)
+  const x = before.x + before.width / 2,
+    y = before.y + before.height / 2
+  const dy = -175,
+    dx = -118
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x + dx, y: y + dy }],
+    })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await cdp.detach()
+  } else {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x + dx, y + dy, { steps: 6 })
+    await page.mouse.up()
+  }
+  await expect.poll(async () => (await box()).x).toBeCloseTo(before.x + dx, 0)
+  expect((await box()).y).toBeCloseTo(before.y + dy, 0)
+  await expect(chat(page)).toHaveCount(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await page.reload()
+  await expect(buddy).toBeVisible()
+  expect((await box()).x).toBeCloseTo(before.x + dx, 0)
+  expect((await box()).y).toBeCloseTo(before.y + dy, 0)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  expect((await box()).y).toBeCloseTo(before.y + dy, 0)
+  if (isMobile) await buddy.tap()
+  else await buddy.click()
+  await expect(chat(page)).toContainText('今天过得怎么样')
+  await close(page)
+  await buddy.press('ArrowUp')
+  await expect.poll(async () => (await box()).y).toBeCloseTo(before.y + dy - 24, 0)
+  await page.getByRole('navigation').getByText('学习').click()
+  await expect(buddy).toHaveCount(0)
+})
+test('悬浮杉团拖到边缘或旋转屏幕后仍可操作，避开主导航', async ({ page }) => {
+  await page.goto('/#/today')
+  const buddy = button(page, '和杉团聊天（可拖动）')
+  await expect(buddy).toBeVisible()
+  const before = (await buddy.boundingBox())!
+  await page.mouse.move(before.x + 30, before.y + 30)
+  await page.mouse.down()
+  await page.mouse.move(1, 1, { steps: 4 })
+  await page.mouse.up()
+  await expect(chat(page)).toHaveCount(0)
+  for (const [width, height] of [
+    [390, 844],
+    [700, 360],
+    [1280, 788],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    const current = (await buddy.locator('..').boundingBox())!
+    const nav = (await page.getByRole('navigation').boundingBox())!
+    expect(current.x).toBeGreaterThan(width > 900 ? nav.x + nav.width : 0)
+    expect(current.x).toBeLessThan(width > 900 ? 260 : 30)
+    expect(current.y).toBeGreaterThan(0)
+    expect(current.y).toBeLessThan(30)
+    expect(current.y + current.height).toBeLessThan(width > 900 ? height : nav.y)
+  }
+  await buddy.click()
+  await expect(chat(page)).toBeVisible()
 })

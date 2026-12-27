@@ -109,7 +109,7 @@ test('首页跨日睡眠按小时和分钟显示，窄屏不溢出', async ({ pa
   expect(await sleep.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })
 
-test('首页不显示吉祥物，学习页仍可控制杉团显示和动态效果', async ({ page }) => {
+test('首页悬浮杉团与学习页共用显示和动态效果设置', async ({ page }) => {
   const hero = page.getByRole('region', { name: '当前状态' })
   await page.getByText('专注学习').click()
   await page.getByLabel('学习任务').fill('复习人机交互'.repeat(10))
@@ -128,10 +128,10 @@ test('首页不显示吉祥物，学习页仍可控制杉团显示和动态效�
   await expect(hero).toHaveAttribute('data-night', 'true')
   await page.getByRole('link', { name: '设置' }).click()
   await page.getByLabel('减少动态效果').check()
-  await page.getByLabel('在学习、运动、休息页显示杉团').uncheck()
+  await page.getByLabel('在首页、学习、运动、休息页显示杉团').uncheck()
   await page.getByText('返回今天').click()
   await page.reload()
-  await expect(hero.locator('svg[data-pose]')).toHaveCount(0)
+  await expect(page.locator('svg[data-pose]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: '显示杉团' })).toHaveCount(0)
   await expect(page.getByText('继续上次任务')).toBeVisible()
   await page.getByText('继续上次任务').click()

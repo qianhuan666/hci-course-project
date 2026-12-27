@@ -306,7 +306,7 @@ export function SettingsPage() {
             checked={prefs.showAvatar}
             onChange={(e) => send({ type: 'preferences', patch: { showAvatar: e.target.checked } })}
           />
-          在学习、运动、休息页显示杉团
+          在首页、学习、运动、休息页显示杉团
         </label>
       </section>
       {isAndroid && (

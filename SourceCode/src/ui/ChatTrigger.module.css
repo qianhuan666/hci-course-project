@@ -21,6 +21,15 @@ button.chat:focus-visible {
   outline: 3px solid #e59a32;
   outline-offset: 2px;
 }
+button.chat[data-floating] {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+button.chat[data-floating]:active {
+  cursor: grabbing;
+}
 button.chat[data-brand] {
   width: auto;
   flex: none;

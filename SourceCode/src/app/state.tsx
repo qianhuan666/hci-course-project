@@ -24,7 +24,12 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
   if ('schemaVersion' in action) return { current: action }
   const { command } = action
   const current = reducer(history.current, action)
-  if (command.type === 'visibility' || command.type === 'studyView' || command.type === 'setSound')
+  if (
+    command.type === 'visibility' ||
+    command.type === 'studyView' ||
+    command.type === 'setSound' ||
+    (command.type === 'preferences' && command.patch.homeAvatarPosition)
+  )
     return { current, undo: history.undo && reducer(history.undo, action) }
   if (command.type === 'deleteRecord' || (command.type === 'checkIn' && command.answer === null))
     return { current, undo: history.current }

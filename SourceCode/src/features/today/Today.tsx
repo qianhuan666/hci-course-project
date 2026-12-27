@@ -7,6 +7,7 @@ import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
 import { MorningCard } from '../../ui/Morning'
+import { FloatingShantuan } from './FloatingShantuan'
 import { Hero } from './Advice'
 import { UnverifiedBreaks } from './Overview'
 import { ConfirmButton, labels } from '../../ui/common'
@@ -318,6 +319,7 @@ export function Today() {
   return (
     <div className={`${campus.page} ${styles.today}`}>
       <CampusHeader now={now} title="今天" />
+      {state.preferences.showAvatar && <FloatingShantuan />}
       <Hero now={now} summary={summary} />
       <Ask label="问问杉团" mode="chat" />
       <FeedbackPrompt />

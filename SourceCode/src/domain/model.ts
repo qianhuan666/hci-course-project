@@ -215,6 +215,9 @@ export const snapshotSchema = z
       sleepTarget: z.object({ bed: clockTime, wake: clockTime }).optional(),
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),
+      homeAvatarPosition: z
+        .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+        .optional(),
       showHomeAdvice: z.boolean().default(false),
       studyNotifications: z.boolean().optional(),
       napAlarm: z.boolean().optional(),

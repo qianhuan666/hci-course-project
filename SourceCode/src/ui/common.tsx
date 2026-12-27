@@ -145,9 +145,21 @@ type AvatarProps = { decorative?: boolean; pose?: 'study' | 'move' | 'sleepPrep'
 export function AvatarSlot({ pose, decorative }: AvatarProps) {
   const { state } = useApp()
   const enabled = state.preferences.showAvatar
-  return enabled ? <ActiveAvatar pose={pose} decorative={decorative} /> : null
+  if (!enabled) return null
+  const art = <AvatarArt pose={pose} />
+  return (
+    <div>
+      {decorative ? (
+        art
+      ) : (
+        <ChatTrigger scene={pose === 'study' ? 'study' : pose === 'move' ? 'move' : 'rest'}>
+          {art}
+        </ChatTrigger>
+      )}
+    </div>
+  )
 }
-function ActiveAvatar({ pose, decorative }: AvatarProps) {
+export function AvatarArt({ pose }: Pick<AvatarProps, 'pose'>) {
   const { services, state } = useApp()
   const now = useNow()
   const target = useRef<HTMLSpanElement>(null)
@@ -170,16 +182,5 @@ function ActiveAvatar({ pose, decorative }: AvatarProps) {
     },
     [services],
   )
-  const art = <span ref={target} aria-hidden="true" />
-  return (
-    <div>
-      {decorative ? (
-        art
-      ) : (
-        <ChatTrigger scene={pose === 'study' ? 'study' : pose === 'move' ? 'move' : 'rest'}>
-          {art}
-        </ChatTrigger>
-      )}
-    </div>
-  )
+  return <span ref={target} aria-hidden="true" />
 }

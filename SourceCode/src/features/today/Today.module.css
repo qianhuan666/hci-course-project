@@ -787,3 +787,40 @@ button.tag:hover,
     display: none;
   }
 }
+
+/* Leave enough scroll room to bring the final links above the floating character. */
+.today:has(.floatArea) {
+  padding-bottom: 72px;
+}
+
+/* Only the character receives pointer events. Its travel area excludes navigation. */
+.floatArea {
+  --size: 104px;
+  --gap: 20px;
+  --bottom: 0px;
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--gap) + env(safe-area-inset-top));
+  left: calc(var(--rail) + var(--gap) + env(safe-area-inset-left));
+  right: calc(var(--size) + var(--gap) + env(safe-area-inset-right));
+  bottom: calc(var(--size) * 225 / 220 + var(--bottom) + var(--gap) + env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.floating {
+  position: absolute;
+  width: var(--size);
+  filter: drop-shadow(0 3px 5px #12372b30);
+}
+@media (max-width: 900px) {
+  .floatArea {
+    --size: clamp(68px, 20vw, 88px);
+    --gap: 12px;
+    --bottom: 72px;
+  }
+}
+@media (max-height: 480px) {
+  .floatArea {
+    --size: 64px;
+    --gap: 8px;
+  }
+}
