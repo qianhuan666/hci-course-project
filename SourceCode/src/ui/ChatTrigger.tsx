@@ -1,31 +1,18 @@
 import { useRef, type ReactNode, type PointerEvent } from 'react'
-import { useLocation } from 'react-router-dom'
 import { MessageCircleMore } from 'lucide-react'
 import { useAssistant, type ChatScene } from '../features/ai/Assistant'
-import { useApp } from '../app/state'
-import mark from './mark.svg'
 import css from './ChatTrigger.module.css'
-
-function pageScene(path: string): ChatScene {
-  const section = path.split('/')[1]
-  if (section === 'study' || section === 'move') return section
-  if (['rest', 'nap', 'sleep', 'wind-down', 'break'].includes(section ?? '')) return 'rest'
-  return 'today'
-}
 
 export function ChatTrigger({
   children,
   scene,
-  brand = false,
   onMove,
 }: {
   children: ReactNode
-  scene?: ChatScene
-  brand?: boolean
+  scene: ChatScene
   onMove?: (dx: number, dy: number, phase: 'drag' | 'drop' | 'cancel') => void
 }) {
   const { open } = useAssistant()
-  const { pathname } = useLocation()
   const start = useRef<{ id: number; x: number; y: number } | null>(null)
   const drag = useRef(false)
   function track(e: PointerEvent<HTMLButtonElement>, phase: 'drag' | 'drop' | 'cancel') {
@@ -45,7 +32,6 @@ export function ChatTrigger({
       title={onMove ? '点击聊天，拖动或按方向键移动' : '点击和我聊聊'}
       data-floating={onMove ? true : undefined}
       className={css.chat}
-      data-brand={brand || undefined}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return
         start.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
@@ -67,7 +53,7 @@ export function ChatTrigger({
       onClick={(e) => {
         if (e.detail && drag.current) return
         e.currentTarget.focus({ preventScroll: true })
-        open({ mode: 'chat', scene: scene ?? pageScene(pathname) })
+        open({ mode: 'chat', scene })
       }}
     >
       {children}
@@ -76,10 +62,4 @@ export function ChatTrigger({
       </span>
     </button>
   )
-}
-
-export function BrandMark() {
-  const { state } = useApp()
-  const image = <img src={mark} width="36" alt="" />
-  return state.preferences.showAvatar ? <ChatTrigger brand>{image}</ChatTrigger> : image
 }

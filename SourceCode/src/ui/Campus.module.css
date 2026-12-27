@@ -191,11 +191,6 @@
   width: min(24%, 234px);
   aspect-ratio: 220/225;
 }
-@media (max-width: 720px) {
-  .brand:has(button) {
-    gap: 9px;
-  }
-}
 
 @media (hover: hover) {
   .place:hover,

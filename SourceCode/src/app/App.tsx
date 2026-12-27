@@ -17,7 +17,7 @@ import { Breathing } from '../features/rest/Breathing'
 import { Rhythm } from '../features/rest/Rhythm'
 import { Trends } from '../features/today/Trends'
 import { Rest, WindDown, Sleep } from '../features/rest'
-import { BrandMark } from '../ui/ChatTrigger'
+import mark from '../ui/mark.svg'
 import styles from './Shell.module.css'
 import '../ui/base.css'
 
@@ -87,7 +87,7 @@ export default function App({ services = defaults }) {
               <div className={styles.shell}>
                 <aside className={styles.sidebar}>
                   <div className={styles.logo}>
-                    <BrandMark />
+                    <img src={mark} width="36" alt="" />
                     <Link to="/today">校园健康管家</Link>
                   </div>
                   <Navigation />

@@ -8,6 +8,19 @@ const close = async (p: Page) => {
   await expect(chat(p)).toHaveCount(0)
 }
 
+test('手机页头和电脑侧栏的品牌图标只作展示，点击不会打开聊天', async ({ page }) => {
+  await page.goto('/#/today')
+  const logo = page.locator('header h1 img:visible, aside img:visible')
+  await expect(logo).toHaveCount(1)
+  await expect(logo.locator('..').locator('button, svg')).toHaveCount(0)
+  expect(await logo.evaluate((img) => img.closest('button, a, [role="button"]') === null)).toBe(
+    true,
+  )
+  await logo.click()
+  await expect(chat(page)).toHaveCount(0)
+  await expect(button(page, '和杉团聊天（可拖动）')).toBeVisible()
+})
+
 test('角色和气泡打开同一会话，无重播按钮，快捷问题只填入不发送', async ({ page }) => {
   const requests: string[] = []
   await page.route('**/chat/completions', (route) => {
@@ -15,15 +28,15 @@ test('角色和气泡打开同一会话，无重播按钮，快捷问题只填�
     return route.abort()
   })
   await page.goto('/#/today')
-  const logo = button(page, '和杉团聊天')
-  await logo.focus()
+  const buddy = button(page, '和杉团聊天（可拖动）')
+  await buddy.focus()
   await page.keyboard.press('Enter')
   await expect(chat(page)).toContainText('今天过得怎么样')
   await expect(chat(page).locator('textarea')).not.toBeFocused()
   await button(page, '查今日记录').click()
   await expect(chat(page)).toContainText('本机查询')
   await page.keyboard.press('Escape')
-  await expect(logo).toBeFocused()
+  await expect(buddy).toBeFocused()
   await page.getByRole('navigation').getByText('学习').click()
   await page.getByLabel('学习任务', { exact: true }).fill('第七章')
   await expect(button(page, '重播杉团动作')).toHaveCount(0)

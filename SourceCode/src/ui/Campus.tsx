@@ -3,7 +3,7 @@ import { useApp } from '../app/state'
 import type { Place } from '../domain/model'
 import { dayTitle } from '../domain/time'
 import { AvatarSlot, placeNames } from './common'
-import { BrandMark } from './ChatTrigger'
+import mark from './mark.svg'
 import styles from './Campus.module.css'
 
 export function CampusHeader({ now, title }: { now: number; title: string }) {
@@ -12,7 +12,7 @@ export function CampusHeader({ now, title }: { now: number; title: string }) {
     <header className={styles.header}>
       <h1 aria-label={title}>
         <span className={styles.brand}>
-          <BrandMark />
+          <img src={mark} width="36" alt="" />
           {title === '今天' ? '校园健康管家' : title}
         </span>
         <span className={styles.title}>{title}</span>
