@@ -27,6 +27,9 @@
   color: var(--ink);
   padding-left: 6px;
 }
+.logo a {
+  color: inherit;
+}
 .sidebar nav {
   display: flex;
   flex: 1;

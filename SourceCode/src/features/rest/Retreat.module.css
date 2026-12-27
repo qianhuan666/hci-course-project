@@ -60,13 +60,13 @@
 }
 .bar > span,
 .bar a,
-.room button {
+.room button:where(:not([aria-haspopup='dialog'])) {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
 }
-.room button,
+.room button:where(:not([aria-haspopup='dialog'])),
 .bar a {
   color: #f8f7ff;
   background: #3b4875da;
@@ -76,7 +76,7 @@
   border-radius: 18px;
   padding: 9px 16px;
 }
-.room button:hover,
+.room button:where(:not([aria-haspopup='dialog'])):hover,
 .bar a:hover {
   background: #535e93;
 }
@@ -138,7 +138,8 @@
   align-self: center;
   transform-origin: center bottom;
 }
-.sleeper[data-done='false'] {
+.sleeper[data-done='false'] svg[data-pose] {
+  transform-origin: center bottom;
   animation: drift 5s ease-in-out alternate infinite;
 }
 @keyframes drift {

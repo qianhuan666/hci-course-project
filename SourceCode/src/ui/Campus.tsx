@@ -1,10 +1,9 @@
-import { useState } from 'react'
 import { ChevronDown, MapPin, Sprout } from 'lucide-react'
 import { useApp } from '../app/state'
 import type { Place } from '../domain/model'
 import { dayTitle } from '../domain/time'
 import { AvatarSlot, placeNames } from './common'
-import mark from './mark.svg'
+import { BrandMark } from './ChatTrigger'
 import styles from './Campus.module.css'
 
 export function CampusHeader({ now, title }: { now: number; title: string }) {
@@ -13,7 +12,7 @@ export function CampusHeader({ now, title }: { now: number; title: string }) {
     <header className={styles.header}>
       <h1 aria-label={title}>
         <span className={styles.brand}>
-          <img src={mark} alt="" />
+          <BrandMark />
           {title === '今天' ? '校园健康管家' : title}
         </span>
         <span className={styles.title}>{title}</span>
@@ -54,18 +53,10 @@ export function CampusHeader({ now, title }: { now: number; title: string }) {
 
 export function Companion({ pose }: { pose?: 'study' | 'move' | 'sleepPrep' | 'idle' }) {
   const { state } = useApp()
-  const [replay, setReplay] = useState(0)
   return (
     state.preferences.showAvatar && (
       <div className={styles.companion}>
-        <AvatarSlot key={replay} pose={pose} />
-        {!state.preferences.reducedMotion && (
-          <button
-            className={styles.replay}
-            aria-label="重播杉团动作"
-            onClick={() => setReplay((n) => n + 1)}
-          />
-        )}
+        <AvatarSlot pose={pose} />
       </div>
     )
   )

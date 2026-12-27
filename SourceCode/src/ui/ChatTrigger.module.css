@@ -1,0 +1,107 @@
+button.chat,
+button.chat:hover {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  line-height: 0;
+  pointer-events: auto;
+  touch-action: manipulation;
+  border-radius: 40%;
+  color: #165f4b;
+}
+.chat > span:first-child {
+  display: block;
+}
+button.chat:focus-visible {
+  outline: 3px solid #e59a32;
+  outline-offset: 2px;
+}
+button.chat[data-brand] {
+  width: auto;
+  flex: none;
+}
+.chat[data-brand]::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+}
+.chat .bubble {
+  position: absolute;
+  right: 2%;
+  top: 8%;
+  width: clamp(21px, 24%, 34px);
+  aspect-ratio: 1;
+  background: #fbfff9;
+  color: #146953;
+  box-shadow: 0 2px 6px #0e453527;
+  border: 1px solid #b6dfc8;
+  border-radius: 50% 50% 50% 15%;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+}
+.chat .bubble svg {
+  width: 70%;
+  height: 70%;
+  display: block;
+  stroke-width: 2;
+}
+.chat[data-brand] .bubble {
+  width: 17px;
+  right: -6px;
+  top: -6px;
+}
+.chat[data-brand] .bubble svg {
+  width: 13px;
+  height: 13px;
+}
+:is(
+    [data-night='true'],
+    [data-light='night'],
+    [data-lake='night'],
+    [data-library='night'],
+    [data-dark='true'],
+    [data-napping='true']
+  )
+  .bubble {
+  background: #e3e7fa;
+  color: #394878;
+  border-color: #b4bad5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced='false'] .chat {
+    transition: transform 0.16s ease;
+  }
+  [data-reduced='false'] .bubble {
+    animation: hello 0.52s ease-out;
+  }
+  @media (hover: hover) {
+    [data-reduced='false'] .chat:hover {
+      transform: translateY(-2px) scale(1.025);
+    }
+  }
+  [data-reduced='false'] .chat:active {
+    transform: scale(0.95);
+  }
+}
+@keyframes hello {
+  0% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  65% {
+    scale: 1.1;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}

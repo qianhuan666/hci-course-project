@@ -133,6 +133,14 @@
   width: min(30vw, 40dvh);
   aspect-ratio: 1;
   position: relative;
+  display: grid;
+  place-items: center;
+}
+.orb::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   border: 2px solid #efeeffbc;
   background: linear-gradient(#d5f4ff80, #b6a0ff70);
   border-radius: 50%;
@@ -140,8 +148,6 @@
     0 0 0 1.8dvh #c6e7ff22,
     0 0 0 3.6dvh #e1daff1a,
     inset 0 0 5dvh #fff6;
-  display: grid;
-  place-items: center;
 }
 .orb > div {
   width: 62%;
@@ -154,10 +160,10 @@
   border: 2px solid #d5e9ff80;
   border-radius: 50%;
 }
-.orb[data-visual='true'] {
+.orb[data-visual='true']::before {
   animation: exhale var(--out) ease-in-out both;
 }
-.orb[data-visual='true'][data-phase='吸气'] {
+.orb[data-visual='true'][data-phase='吸气']::before {
   animation: inhale var(--in) ease-in-out both;
 }
 @keyframes inhale {
@@ -257,7 +263,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orb {
+  .orb::before {
     animation: none !important;
   }
 }

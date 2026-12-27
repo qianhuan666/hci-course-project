@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronRight, Plus, Sprout, CalendarDays } from 'lucide-react'
@@ -318,6 +319,7 @@ export function Today() {
     <div className={`${campus.page} ${styles.today}`}>
       <CampusHeader now={now} title="今天" />
       <Hero now={now} summary={summary} />
+      <Ask label="问问杉团" mode="chat" />
       <FeedbackPrompt />
       <StudySummary />
       {state.stress.some((row) => row.shared && dayKey(row.createdAt) === dayKey(now)) && (

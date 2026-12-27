@@ -1,3 +1,4 @@
+import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Camera, CameraOff, Leaf, ShieldCheck } from 'lucide-react'
@@ -114,6 +115,12 @@ export default function Reach() {
       running.current = null
     }
   }, [send, stop])
+  usePauseCameraForChat(() => {
+    if (!session.current) return false
+    pause()
+    setMessage('识别已暂停，请手动重新开启摄像头。')
+    return true
+  })
   useEffect(() => {
     if (guide.current) guide.current.scrollIntoView({ block: 'start' })
     else window.scrollTo(0, 0)

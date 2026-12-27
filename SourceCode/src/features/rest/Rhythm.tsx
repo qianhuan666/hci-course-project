@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
@@ -237,6 +238,12 @@ export function Rhythm() {
           午休不计入完整晚数。
         </p>
       </section>
+      <Ask
+        mode="week"
+        label="杉团解读睡眠"
+        period={{ end, length: 7, metrics: ['sleep'] }}
+        caption="睡眠周报"
+      />
       <section ref={details} className={rest.card} aria-label="所选日期作息" aria-live="polite">
         <div className={rest.line}>
           <h2>{active.date}</h2>

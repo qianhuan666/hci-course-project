@@ -484,7 +484,7 @@ export function WorkoutSaved() {
   if (!visible || !lastSavedMove || location.state?.feedbackId !== lastSavedMove) return null
   return (
     <div className={css.success} role="status">
-      <AvatarSlot pose="move" />
+      <AvatarSlot decorative pose="move" />
       <b>完成运动啦！</b>记录已保存
       <i />
       <i />

@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { ReminderSwitch } from '../../app/AndroidReminders'
 import { Focus, StudySheet } from './Focus'
 import focus from './Focus.module.css'
@@ -362,6 +363,7 @@ function StudyStart({
           开始学习
         </button>
       </form>
+      <Ask label="请杉团帮我规划学习" mode="plan" />
       {state.stress.length > 0 && (
         <div className={styles.surface}>
           <StressHistory />

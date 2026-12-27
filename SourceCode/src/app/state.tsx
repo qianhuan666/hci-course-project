@@ -52,6 +52,7 @@ type Value = {
   undoDelete?: () => void
   dismissUndo: () => void
   clear: () => void
+  updateReviews: (rows: NonNullable<Snapshot['aiReviews']>) => boolean
 }
 const AppContext = createContext<Value | null>(null)
 export function useApp() {
@@ -271,6 +272,9 @@ export function AppProvider({ services, children }: { services: Services; childr
         undoDelete: undo ? () => dispatch('undo') : undefined,
         dismissUndo: () => dispatch('dismiss'),
         clear,
+        updateReviews: (rows) =>
+          !boot.blocked &&
+          commitSnapshot({ ...state, aiReviews: rows, savedAt: services.clock.now() }),
       }}
     >
       <div data-reduced={state.preferences.reducedMotion}>

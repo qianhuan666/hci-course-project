@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { isAndroid, ReminderSwitch } from '../../app/AndroidReminders'
 import { Breathing } from './Breathing'
 import home from './Home.module.css'
@@ -460,6 +461,7 @@ export function WindDown({ inline = false }: { inline?: boolean } = {}) {
       now={now}
     >
       {!inline && <QuietStatus now={now} />}
+      {!currentActivity(state) && <Ask mode="day" label="生成今日复盘" />}
       {currentActivity(state) ? (
         <>
           <p>请先结束当前活动，再进行睡前收尾。</p>

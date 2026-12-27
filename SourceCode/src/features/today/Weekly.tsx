@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarDays, Leaf } from 'lucide-react'
@@ -125,6 +126,15 @@ export default function Weekly() {
     <div className={campus.page}>
       <CampusHeader title="每周健康回顾" now={now} />
       <Link to="/today">返回今天</Link>
+      <Ask
+        mode="week"
+        label="杉团解读周报"
+        period={{ end: end - 1, length: 7, scene, metric }}
+        caption={
+          '每周健康回顾 · ' +
+          (scene === 'all' ? '全部场景' : scene === 'unknown' ? '未选场景' : placeNames[scene])
+        }
+      />
       <div className={css.layout}>
         <div className={css.stack}>
           <section className={css.hero}>
