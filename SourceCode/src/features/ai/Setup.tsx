@@ -48,6 +48,7 @@ export default function Setup({
   const [show, reveal] = useState(false)
   const [grants, allow] = useState(session.grants)
   const [tested, accept] = useState(!!config)
+  const [failed, fail] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const call = useRef<AbortController | null>(null)
@@ -55,6 +56,7 @@ export default function Setup({
   const host = endpoint(url)?.host
   const details: Config = { url: url.trim(), model: model.trim(), key: key.trim() }
   function invalidate() {
+    fail(false)
     accept(false)
     setMessage('')
   }
@@ -81,6 +83,7 @@ export default function Setup({
       accept(true)
       setMessage('连接成功。确认配置后即可对话。')
     } catch (e) {
+      fail(true)
       setMessage((e as Error).message)
     } finally {
       call.current = null
@@ -115,6 +118,7 @@ export default function Setup({
       {enabled && (
         <>
           <fieldset className={css.form} disabled={busy}>
+            <h3>1 · 选择服务商</h3>
             <label>
               模型服务商
               <select
@@ -130,32 +134,37 @@ export default function Setup({
                 <option value="custom">自定义 · 兼容 Chat Completions</option>
               </select>
             </label>
-            <label>
-              API 地址
-              <input
-                type="url"
-                readOnly={!custom}
-                value={url}
-                placeholder="https://example.com/v1/chat/completions"
-                onChange={(e) => changeAddress(e.target.value)}
-              />
-            </label>
-            {custom && (
-              <small>
-                请输入可信的完整 HTTPS 接口地址，密钥将交给该服务商。更换地址会清除现有密钥和对话。
-              </small>
-            )}
-            <label>
-              模型名称
-              <input
-                value={model}
-                maxLength={100}
-                onChange={(e) => {
-                  setModel(e.target.value)
-                  invalidate()
-                }}
-              />
-            </label>
+            <details className={css.advanced} open={custom} key={String(custom)}>
+              <summary>{custom ? '自定义接口' : '高级设置 · ' + model}</summary>
+              <label>
+                API 地址
+                <input
+                  type="url"
+                  readOnly={!custom}
+                  value={url}
+                  placeholder="https://example.com/v1/chat/completions"
+                  onChange={(e) => changeAddress(e.target.value)}
+                />
+              </label>
+              {custom && (
+                <small>
+                  请输入可信的完整 HTTPS
+                  接口地址，密钥将交给该服务商。更换地址会清除现有密钥和对话。
+                </small>
+              )}
+              <label>
+                模型名称
+                <input
+                  value={model}
+                  maxLength={100}
+                  onChange={(e) => {
+                    setModel(e.target.value)
+                    invalidate()
+                  }}
+                />
+              </label>
+            </details>
+            <h3>2 · 验证连接</h3>
             <div>
               <label htmlFor="aiKey">API Key</label>
               <div className={css.inline}>
@@ -206,35 +215,49 @@ export default function Setup({
                 清除密钥
               </button>
             </div>
-            {message && <small role="status">{message}</small>}
-            <h3>数据授权</h3>
-            <p>
-              默认不附带记录。勾选后，每次发送前仍可调整。修改授权或配置会清空之前的对话，已发送的内容无法撤回。
-            </p>
-            <Choices selected={grants} change={allow} />
-            <button
-              type="button"
-              disabled={!tested}
-              onClick={() =>
-                apply(
-                  {
-                    config: details,
-                    grants,
-                    turns:
-                      config === undefined ||
-                      config.url !== url ||
-                      config.model !== model ||
-                      config.key !== key ||
-                      grants !== session.grants
-                        ? []
-                        : session.turns,
-                  },
-                  true,
-                )
-              }
-            >
-              确认配置
-            </button>
+            {message && (
+              <small role="status">
+                {failed ? '连接异常 · ' : ''}
+                {message}
+              </small>
+            )}
+            {failed && (
+              <button type="button" className={css.link} onClick={() => apply(session, true)}>
+                返回对话，查本机记录
+              </button>
+            )}
+            {tested && (
+              <>
+                <h3>3 · 数据授权（可选）</h3>
+                <p>
+                  默认不附带记录。勾选后，每次发送前仍可调整。修改授权或配置会清空之前的对话，已发送的内容无法撤回。
+                </p>
+                <Choices selected={grants} change={allow} />
+                <button
+                  type="button"
+                  disabled={!tested}
+                  onClick={() =>
+                    apply(
+                      {
+                        config: details,
+                        grants,
+                        turns:
+                          config === undefined ||
+                          config.url !== url ||
+                          config.model !== model ||
+                          config.key !== key ||
+                          grants !== session.grants
+                            ? []
+                            : session.turns,
+                      },
+                      true,
+                    )
+                  }
+                >
+                  确认配置
+                </button>
+              </>
+            )}
           </fieldset>
         </>
       )}

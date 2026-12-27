@@ -7,9 +7,11 @@ export function ChatTrigger({
   children,
   scene,
   onMove,
+  onFold,
 }: {
   children: ReactNode
   scene: ChatScene
+  onFold?: () => void
   onMove?: (dx: number, dy: number, phase: 'drag' | 'drop' | 'cancel') => void
 }) {
   const { open } = useAssistant()
@@ -53,7 +55,7 @@ export function ChatTrigger({
       onClick={(e) => {
         if (e.detail && drag.current) return
         e.currentTarget.focus({ preventScroll: true })
-        open({ mode: 'chat', scene })
+        open({ mode: 'chat', scene, onFold })
       }}
     >
       {children}

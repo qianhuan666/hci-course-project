@@ -310,16 +310,30 @@ const choices = [
 
 export function Rest() {
   const [params] = useSearchParams()
-  const panel = choices.find(([id]) => params.get('panel') === id)?.[0] ?? 'nap'
   const { state } = useApp()
   const now = useNow()
   const activity = currentActivity(state)
   const last = state.windDowns[0]
   const quiet = last && last.quietUntil > now
   const summary = dailySummary(state, now)
+  const [initialPanel] = useState(() => {
+    const clock = timeOf(now)
+    if (clock < '06:00' || clock >= '20:30') return 'close'
+    if (clock < '10:00') return 'sleep'
+    if (clock < '14:30') return 'nap'
+    return 'breath'
+  })
+  const panel = choices.find(([id]) => params.get('panel') === id)?.[0] ?? initialPanel
   const naps = summary.activities.filter((a) => a.kind === 'nap')
-  const hour = Number(timeOf(now).slice(0, 2))
-  const title = quiet ? '好好休息吧' : hour >= 20 || hour < 6 ? '准备睡了吗？' : '歇一会儿吧'
+  const title = quiet
+    ? '好好休息吧'
+    : panel === 'close'
+      ? '准备睡了吗？'
+      : panel === 'sleep'
+        ? '昨晚睡得好吗？'
+        : panel === 'breath'
+          ? '慢慢呼吸，放松一下'
+          : '歇一会儿吧'
   if (activity?.kind === 'nap') return <Navigate replace to={'/nap/' + activity.id} />
 
   const weekStart = startOfWeek(now)
@@ -352,74 +366,76 @@ export function Rest() {
     <RestScene now={now} title="休息" heading={title} summary={stats}>
       <QuietStatus now={now} />
       <Ongoing />
-      <div className={home.setup}>
-        <div className={home.modes} role="group" aria-label="休息方式">
-          {choices.map(([id, label, tip, Icon]) => (
-            <Link
-              key={id}
-              to={id === 'nap' ? '/rest' : '/rest?panel=' + id}
-              replace
-              aria-current={panel === id ? 'page' : undefined}
-            >
-              <Icon />
-              <span>
-                <b>{label}</b>
-                <small>{id === 'sleep' && state.sleepDraft ? '继续填写睡眠草稿' : tip}</small>
-              </span>
-              {panel === id && <CircleCheck size={18} />}
-            </Link>
-          ))}
-        </div>
-        {panel === 'nap' &&
-          (!activity ? <NapSetup now={now} /> : <p>请先结束正在计时的活动，再开始午休。</p>)}
-        {panel === 'breath' && <Breathing inline />}
-        {panel === 'close' && <WindDown inline />}
-        {panel === 'sleep' && <SleepForm inline />}
-        <div className={home.shortcuts}>
-          <Link to="/rest/rhythm">
-            <ChartNoAxesColumn size={17} />
-            睡眠周报
-          </Link>
-          <button
-            onClick={() =>
-              document.getElementById('rest-history')?.scrollIntoView({ block: 'start' })
-            }
-          >
-            <History size={17} />
-            休息记录
-          </button>
-        </div>
-      </div>
-      <div id="rest-history" className={home.history}>
-        <SleepWeek now={now} />
-        {!naps.length && !state.sleep.length ? (
-          <section className={styles.card}>
-            <h2>最近记录</h2>
-            <p>保存午休或睡眠后，可以在这里回看。</p>
-          </section>
-        ) : (
-          <section className={styles.card}>
-            <h2>最近记录</h2>
-            {naps.map((a) => (
-              <Link key={a.id} className={styles.entry} to={'/records/' + a.id}>
-                <span>今天 · 午休</span>
-                <b>{timerText(a.actualSec ?? 0)}</b>
-                <ChevronRight size={17} />
+      <div className={home.columns}>
+        <div className={home.setup}>
+          <div className={home.modes} role="group" aria-label="休息方式">
+            {choices.map(([id, label, tip, Icon]) => (
+              <Link
+                key={id}
+                to={'/rest?panel=' + id}
+                replace
+                aria-current={panel === id ? 'page' : undefined}
+              >
+                <Icon />
+                <span>
+                  <b>{label}</b>
+                  <small>{id === 'sleep' && state.sleepDraft ? '继续填写睡眠草稿' : tip}</small>
+                </span>
+                {panel === id && <CircleCheck size={18} />}
               </Link>
             ))}
-            {state.sleep
-              .slice()
-              .sort((a, b) => b.awakeAt - a.awakeAt)
-              .slice(0, 5)
-              .map((s) => (
-                <Link className={styles.entry} key={s.id} to={'/sleep?id=' + s.id}>
-                  <span>{dayKey(s.awakeAt).slice(5)} · 夜间睡眠</span>
-                  <b>{timerText((s.awakeAt - s.asleepAt) / 1000)}</b>
+          </div>
+          {panel === 'nap' &&
+            (!activity ? <NapSetup now={now} /> : <p>请先结束正在计时的活动，再开始午休。</p>)}
+          {panel === 'breath' && <Breathing inline />}
+          {panel === 'close' && <WindDown inline />}
+          {panel === 'sleep' && <SleepForm inline />}
+          <div className={home.shortcuts}>
+            <Link to="/rest/rhythm">
+              <ChartNoAxesColumn size={17} />
+              睡眠周报
+            </Link>
+            <button
+              onClick={() =>
+                document.getElementById('rest-history')?.scrollIntoView({ block: 'start' })
+              }
+            >
+              <History size={17} />
+              休息记录
+            </button>
+          </div>
+        </div>
+        <div id="rest-history" className={home.history}>
+          <SleepWeek now={now} />
+          {!naps.length && !state.sleep.length ? (
+            <section className={styles.card}>
+              <h2>最近记录</h2>
+              <p>保存午休或睡眠后，可以在这里回看。</p>
+            </section>
+          ) : (
+            <section className={styles.card}>
+              <h2>最近记录</h2>
+              {naps.map((a) => (
+                <Link key={a.id} className={styles.entry} to={'/records/' + a.id}>
+                  <span>今天 · 午休</span>
+                  <b>{timerText(a.actualSec ?? 0)}</b>
                   <ChevronRight size={17} />
                 </Link>
               ))}
-          </section>
-        )}
+              {state.sleep
+                .slice()
+                .sort((a, b) => b.awakeAt - a.awakeAt)
+                .slice(0, 5)
+                .map((s) => (
+                  <Link className={styles.entry} key={s.id} to={'/sleep?id=' + s.id}>
+                    <span>{dayKey(s.awakeAt).slice(5)} · 夜间睡眠</span>
+                    <b>{timerText((s.awakeAt - s.asleepAt) / 1000)}</b>
+                    <ChevronRight size={17} />
+                  </Link>
+                ))}
+            </section>
+          )}
+        </div>
       </div>
       <CloseSchedule />
       <MorningCard date={dayKey(now)} />

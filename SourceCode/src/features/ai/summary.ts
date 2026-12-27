@@ -26,7 +26,17 @@ export function periodName(p: Period) {
   const end = dayKey(p.end)
   return p.length === 1 ? end : dayKey(p.end - (p.length - 1) * dayMs) + ' 至 ' + end
 }
-export function localSummary(s: Snapshot, p: Period, now: number) {
+type Row = { label: string; value: string | null; days?: string }
+export type LocalCard = { label: string; rows: Row[]; details: string[] }
+export function localCards(s: Snapshot, p: Period, now: number): LocalCard[] {
+  return (p.length === 1 ? [p.end] : [p.end, p.end - p.length * dayMs]).map((end) => {
+    const range = { ...p, end }
+    const card: LocalCard = { label: periodName(range), rows: [], details: [] }
+    localSummary(s, range, now, card)
+    return card
+  })
+}
+export function localSummary(s: Snapshot, p: Period, now: number, card?: LocalCard) {
   const fields: Partial<Record<Scope, string>> = {}
   if (p.goal) {
     const goals = goalsAt(s, now)
@@ -61,19 +71,24 @@ export function localSummary(s: Snapshot, p: Period, now: number) {
   const included = (t: number) => t >= start && t < start + p.length * dayMs && t <= now
   function aggregate(label: string, values: (number | null)[], isTime = true, average = false) {
     const valid = values.filter((v) => v !== null)
-    if (!valid.length) return label + '未记录'
+
     const total = valid.reduce((a, b) => a + b, 0)
-    return (
-      label +
-      (isTime ? timerText(average ? total / valid.length : total) : total + ' 次') +
-      (p.length === 1 ? '' : '（有记录 ' + valid.length + '/' + p.length + ' 天）')
-    )
+    const value = valid.length
+      ? isTime
+        ? timerText(average ? total / valid.length : total)
+        : total + ' 次'
+      : null
+    const days = value && p.length > 1 ? valid.length + '/' + p.length + ' 天' : undefined
+    card?.rows.push({ label: label.trim(), value, days })
+    return label + (value ?? '未记录') + (days ? '（有记录 ' + days + '）' : '')
   }
   const tasks = s.studies.filter((t) =>
     t.runningSpans.some((r) => r.start < end && (r.end ?? now) > start),
   )
   if (!p.metrics || p.metrics.includes('breaks')) {
     const pending = days.reduce((n, d) => n + d.summary.unverified.length, 0)
+    if (card && tasks.length) card.details.push('学习计时 ' + tasks.length + ' 次')
+    if (card && pending) card.details.push('待核实 ' + pending + ' 段')
     const study = p.metrics
       ? ''
       : aggregate(
@@ -100,6 +115,8 @@ export function localSummary(s: Snapshot, p: Period, now: number) {
   if (!p.metrics || p.metrics.includes('move')) {
     const rows = days.flatMap((d) => d.summary.movement)
     const pending = rows.filter((a) => a.actualSec === null).length
+    if (card && rows.length) card.details.push('运动 ' + rows.length + ' 次')
+    if (card && pending) card.details.push('待补时长 ' + pending + ' 次')
     fields.move =
       aggregate(
         '运动 ',
@@ -115,7 +132,7 @@ export function localSummary(s: Snapshot, p: Period, now: number) {
       true,
       true,
     )
-  if (!p.metrics) {
+  if (!p.metrics && !card) {
     fields.feelings =
       s.checkIns
         .filter((c) => included(c.recordedAt))

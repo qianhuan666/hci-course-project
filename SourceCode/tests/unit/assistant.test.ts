@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { readStream, endpoint } from '../../src/features/ai/client'
-import { localSummary, summarize } from '../../src/features/ai/summary'
+import { localCards, localSummary, summarize } from '../../src/features/ai/summary'
 import { at, scenario, start, libraryReturn } from '../fixtures/scenario'
 import { campusTime } from '../../src/domain/time'
 import { snapshotSchema } from '../../src/domain/model'
@@ -62,6 +62,8 @@ describe('杉团本地摘要', () => {
     ctx.send({ type: 'endStudy', studyId: ctx.state.studies[0]!.id })
     const now = ctx.clock.now()
     const fields = localSummary(ctx.state, { end: now, length: 1 }, now)
+    const rows = localCards(ctx.state, { end: now, length: 1 }, now)[0]!.rows
+    expect(rows.map((row) => row.value)).toEqual(['00:20:00', '0 次', null, null])
     expect(fields.study).toContain('00:20:00')
     expect(fields.study).toContain('确认间歇 0 次')
     expect(fields.move).toContain('未记录')
@@ -75,6 +77,11 @@ describe('杉团本地摘要', () => {
     ctx.send({ type: 'saveSleep', asleepAt: campusTime('2026-12-16T23:00'), awakeAt: at('07:00') })
     const p = { end: ctx.clock.now(), length: 7, metrics: ['sleep'] as const }
     const text = summarize(ctx.state, p, p.end, ['sleep', 'study', 'notes'])
+    const cards = localCards(ctx.state, p, p.end)
+    expect(cards.map((c) => c.rows.map((r) => [r.value, r.days]))).toEqual([
+      [['08:00:00', '1/7 天']],
+      [[null, undefined]],
+    ])
     expect(text).toContain('日均睡眠 08:00:00（有记录 1/7 天）')
     expect(text).toContain('2026-12-04 至 2026-12-10')
     expect(text).not.toMatch(/学习|任务/)

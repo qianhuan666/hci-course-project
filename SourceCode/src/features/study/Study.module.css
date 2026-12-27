@@ -117,12 +117,12 @@
 }
 .card button:not(:global(.secondary), .text, .presets button, [data-feelings] button),
 .folded button {
-  background: var(--main);
+  background: var(--action, var(--main));
   color: var(--paper);
 }
 .card button:not(:global(.secondary), .text, .presets button, [data-feelings] button):hover,
 .folded button:hover {
-  background: var(--strong);
+  background: var(--action, var(--strong));
 }
 .card .presets button {
   background: var(--base);

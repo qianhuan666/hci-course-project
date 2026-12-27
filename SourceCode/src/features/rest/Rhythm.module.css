@@ -66,7 +66,7 @@
   min-width: 0;
 }
 .goal form button:first-of-type {
-  background: var(--violet);
+  background: var(--action, var(--violet));
   color: white;
 }
 .legend {

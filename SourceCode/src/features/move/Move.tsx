@@ -29,7 +29,7 @@ import {
 import { timeConflict } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
-import { ConfirmButton, labels, Ongoing } from '../../ui/common'
+import { AvatarSlot, ConfirmButton, labels, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { WeeklyGoal } from './WeeklyGoal'
 import { Lake } from './Lake'
@@ -440,8 +440,13 @@ function MotionPractice() {
   return (
     <section className={prep.practice} aria-label="趣味体感">
       <div>
-        <h2>趣味体感</h2>
-        <small>看示范无需开启摄像头</small>
+        <div className={prep.practiceTitle}>
+          <span>
+            <h2>趣味体感</h2>
+            <small>看示范无需开启摄像头</small>
+          </span>
+          <AvatarSlot decorative pose="move" />
+        </div>
       </div>
       <Link to="/move/reach?mode=lesson">
         <PlayCircle />{' '}
@@ -469,6 +474,7 @@ export function Move() {
   const { state, place } = useApp()
   const now = useNow()
   const origin = useLocation().state
+  const [editing, setEditing] = useState(false)
   const [log, setLog] = useState(origin?.panel === 'trends')
   const active = currentActivity(state)
   if (active?.kind === 'reach') return <Navigate replace to="/move/reach" />
@@ -482,21 +488,27 @@ export function Move() {
         ? '安静地动一动'
         : '今天也要动一动！'
   return (
-    <Lake now={now} heading={heading} summary={!log && !active}>
+    <Lake now={now} heading={heading} summary={!log && !active} editGoal={() => setEditing(true)}>
       {active ? (
         <Ongoing />
       ) : (
         <>
-          {log ? (
-            <WalkForm now={now} back={() => setLog(false)} />
-          ) : (
-            <Setup quiet={quiet} onWalk={() => setLog(true)} />
-          )}
-          {!log && <MotionPractice />}
+          <div className={prep.columns}>
+            {log ? (
+              <WalkForm now={now} back={() => setLog(false)} />
+            ) : (
+              <Setup quiet={quiet} onWalk={() => setLog(true)} />
+            )}
+            {!log && (
+              <aside className={prep.side}>
+                <WeeklyGoal now={now} edit={editing} setEdit={setEditing} />
+                <MotionPractice />
+              </aside>
+            )}
+          </div>
           <Ongoing />
           {!log && (
             <div className={prep.history}>
-              <WeeklyGoal now={now} />
               <TodayMoves now={now} />
             </div>
           )}

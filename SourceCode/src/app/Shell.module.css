@@ -143,20 +143,24 @@
 
 /* Keep navigation dim during a nap or a dark relaxation session. */
 .shell:has([data-napping='true'], [data-dark='true']) {
+  background: var(--night-bg);
+}
+:is([data-theme='night'] .shell, .shell:has([data-napping='true'], [data-dark='true'])) {
   --night-bg: #222944;
   --night-ink: #eeeefe;
   --night-nav: #2e3759;
   --night-active: #474f79;
-  background: var(--night-bg);
+  color: var(--night-ink);
 }
-.shell:has([data-napping='true'], [data-dark='true']) .sidebar {
+:is([data-theme='night'] .shell, .shell:has([data-napping='true'], [data-dark='true'])) .sidebar {
   background: var(--night-nav);
   border-color: var(--night-active);
 }
-.shell:has([data-napping='true'], [data-dark='true']) :is(.sidebar a, .local, .mobileSettings) {
+:is([data-theme='night'] .shell, .shell:has([data-napping='true'], [data-dark='true']))
+  :is(.sidebar a, .local, .mobileSettings) {
   color: var(--night-ink);
 }
-.shell:has([data-napping='true'], [data-dark='true'])
+:is([data-theme='night'] .shell, .shell:has([data-napping='true'], [data-dark='true']))
   .sidebar
   nav
   a:is(:hover, [aria-current='page']) {

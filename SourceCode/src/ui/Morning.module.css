@@ -121,3 +121,15 @@
   font-size: 12px;
   font-weight: 500;
 }
+
+[data-theme='night'] .fold summary {
+  color: var(--accent);
+}
+[data-theme='night'] .card {
+  background: var(--surface);
+}
+[data-theme='night'] .groups .group {
+  --ink2: var(--ink);
+  --tint: var(--raised);
+  --fill: var(--primary);
+}

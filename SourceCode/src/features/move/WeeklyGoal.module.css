@@ -40,13 +40,6 @@
 .progress:hover {
   background: #ffe9d0;
 }
-.progress b {
-  font-size: 18px;
-}
-.progress progress {
-  width: 100%;
-  accent-color: #bc5926;
-}
 .switches,
 .stepper {
   display: grid;
@@ -76,4 +69,14 @@
 .list a {
   border-bottom: 1px solid var(--edge);
   padding: 8px 0;
+}
+
+[data-theme='night'] .goal {
+  background: var(--surface);
+}
+[data-theme='night']
+  .goal
+  :is(.progress, .switches button[aria-pressed='false'], .stepper button, select) {
+  background: var(--raised);
+  color: var(--ink);
 }

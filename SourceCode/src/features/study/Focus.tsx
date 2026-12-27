@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, BookOpen, HeartPulse, ScanFace, RotateCw, X } from 'lucide-react'
+import { Eye, EyeOff, ArrowLeft, BookOpen, HeartPulse, ScanFace, RotateCw, X } from 'lucide-react'
 import { useApp } from '../../app/state'
 import type { StudySession } from '../../domain/model'
 import { studySeconds } from '../../domain/selectors'
@@ -48,6 +48,7 @@ type Props = {
   exit: () => void
   posture: boolean
   togglePosture: () => void
+  progress?: number
   due: boolean
   status: ReactNode
   seat: ReactNode
@@ -63,12 +64,26 @@ export function Focus({
   posture,
   togglePosture,
   due,
+  progress,
   status,
   seat,
   actions,
   backfill,
 }: Props) {
   const { state } = useApp()
+  const [auto, setAuto] = useState(false)
+  const [idle, setIdle] = useState(false)
+  const [interaction, touch] = useState(0)
+  const hiding = auto && running && !due && !posture
+  function reveal() {
+    setIdle(false)
+    touch((n) => n + 1)
+  }
+  useEffect(() => {
+    if (!hiding) return
+    const timer = setTimeout(() => setIdle(true), 6000)
+    return () => clearTimeout(timer)
+  }, [hiding, interaction])
   const [tired, setTired] = useState(false)
   const [saved, setSaved] = useState(false)
   const [dismissed, setDismissed] = useState<string>()
@@ -84,6 +99,9 @@ export function Focus({
     <section
       className={css.room}
       aria-label="学习专注页"
+      onPointerDownCapture={reveal}
+      onFocusCapture={reveal}
+      data-idle={hiding && idle}
       data-light={studyLight(now)}
       data-mood={!running ? 'pause' : tired || saved ? 'care' : due ? 'stretch' : 'read'}
     >
@@ -97,18 +115,38 @@ export function Focus({
           <RotateCw size={15} />
           横放手机体验更佳
         </span>
+        <button
+          type="button"
+          aria-label="自动隐藏控制栏"
+          title="6 秒后隐藏控制栏，轻点空白处恢复"
+          aria-pressed={auto}
+          onClick={() => {
+            setAuto(!auto)
+            reveal()
+          }}
+        >
+          {auto ? <EyeOff /> : <Eye />}
+        </button>
         <Fullscreen />
       </div>
       <div className={css.copy}>
         <span className={css.chip}>
           <BookOpen size={18} />
-          本次学习
+          {running ? '本次学习' : '已暂停'}
         </span>
         <strong role="timer" className={css.time} data-long={elapsed.length > 8}>
           {elapsed}
         </strong>
         <h1 title={study.title}>{study.title}</h1>
         <div className={css.reminder}>{status}</div>
+        {progress !== undefined && !due && (
+          <progress
+            className={css.progress}
+            aria-label="距离下次提醒的进度"
+            value={progress}
+            max={1}
+          />
+        )}
       </div>
       <div className={css.buddy}>
         <AvatarSlot pose="study" />

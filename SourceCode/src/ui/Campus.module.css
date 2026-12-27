@@ -545,3 +545,26 @@
     font-size: 21px;
   }
 }
+
+[data-theme='night'] .page {
+  --ink: #fff8ed;
+  --muted: #c5cce2;
+  --main: #c1deff;
+  --strong: #e2dcff;
+  --soft: var(--raised);
+  --base: var(--field);
+  --paper: var(--surface);
+  --edge: var(--line);
+  --surface-low: var(--field);
+  --edge-hover: #979ecd;
+  --study: #554139;
+  --study-ink: #ffdda8;
+  --move: #4d3544;
+  --move-ink: #ffbfa9;
+  --rest: #423e72;
+  --rest-ink: #e8e2ff;
+}
+[data-theme='night'] .page :is(.place, .date) {
+  background: var(--surface);
+  color: var(--ink);
+}

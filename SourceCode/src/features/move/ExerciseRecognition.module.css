@@ -992,3 +992,30 @@
     min-height: 46px;
   }
 }
+
+[data-theme='night'] :is(.room, .result) {
+  background: linear-gradient(120deg, #1d2948, #413451);
+}
+[data-theme='night']
+  :is(
+    .bar button,
+    .bar a,
+    .ring > div,
+    .hint,
+    .route,
+    .dock,
+    .result form,
+    .resultHeading,
+    .data > div:last-child
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme='night']
+  :is(.bar > span, .title, .hint[data-error='true'], .count, .links > button:last-of-type) {
+  color: #ffce9a;
+}
+[data-theme='night'] :is(.metrics, .dock .end:hover) {
+  background: var(--raised);
+  color: var(--ink);
+}

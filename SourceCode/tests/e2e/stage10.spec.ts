@@ -34,7 +34,7 @@ test('R07 实际 Web Audio 切换、跨页和静音只保留一个声源，重�
       Reflect.apply(disconnect, this, [])
     }
   })
-  await page.goto('/#/rest')
+  await page.goto('/#/rest?panel=nap')
   await page.getByRole('button', { name: /自然环境音/ }).click()
   const panel = page.getByRole('dialog', { name: '音景设置' })
   for (const name of ['雨声', '风声', '白噪音']) {
@@ -78,7 +78,7 @@ test('R07 实际 Web Audio 切换、跨页和静音只保留一个声源，重�
   expect((await data(page)).sound).toBeUndefined()
 })
 test('R07 试听收起即停止，过期快照重开不出声，播放受阻可以手动重试', async ({ page }) => {
-  await page.goto('/#/rest')
+  await page.goto('/#/rest?panel=nap')
   await page.evaluate(() => {
     const resume = AudioContext.prototype.resume
     AudioContext.prototype.resume = function () {

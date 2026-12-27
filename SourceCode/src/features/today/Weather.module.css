@@ -73,7 +73,7 @@
 .details > small {
   color: inherit;
   opacity: 0.82;
-  font-size: clamp(12px, 3.2cqi, 14px);
+  font-size: clamp(13px, 3.2cqi, 14px);
   line-height: 1.4;
 }
 
@@ -90,7 +90,7 @@
 }
 
 .clothing strong {
-  font-size: clamp(12px, 3.4cqi, 14px);
+  font-size: clamp(13px, 3.4cqi, 14px);
 }
 
 .controls {
@@ -132,5 +132,15 @@
   }
   .temperature {
     font-size: clamp(23px, 17cqi, 32px);
+  }
+}
+
+.meta time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:155px) {
+  .meta .stampLabel {
+    display: none;
   }
 }

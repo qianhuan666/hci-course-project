@@ -1,5 +1,5 @@
 button.chat,
-button.chat:hover {
+button.chat:hover > span:first-child {
   position: relative;
   display: block;
   width: 100%;
@@ -65,18 +65,18 @@ button.chat[data-floating]:active {
   border-color: #b4bad5;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-reduced='false'] .chat {
+  [data-reduced='false'] .chat > span:first-child {
     transition: transform 0.16s ease;
   }
   [data-reduced='false'] .bubble {
-    animation: hello 0.52s ease-out;
+    animation: hello 0.22s ease-out;
   }
   @media (hover: hover) {
     [data-reduced='false'] .chat:hover {
       transform: translateY(-2px) scale(1.025);
     }
   }
-  [data-reduced='false'] .chat:active {
+  [data-reduced='false'] .chat:active > span:first-child {
     transform: scale(0.95);
   }
 }
@@ -92,4 +92,8 @@ button.chat[data-floating]:active {
     opacity: 1;
     scale: 1;
   }
+}
+
+[data-theme='night'] .bubble {
+  animation: none;
 }

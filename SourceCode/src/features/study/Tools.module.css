@@ -73,7 +73,7 @@
 }
 .choices button[aria-pressed='true'],
 .metrics button[aria-pressed='true'] {
-  background: var(--main);
+  background: var(--action, var(--main));
   color: white;
 }
 .private summary {

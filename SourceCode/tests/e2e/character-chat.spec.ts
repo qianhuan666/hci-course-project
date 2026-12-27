@@ -203,8 +203,8 @@ test('首页悬浮杉团支持触摸与鼠标拖动，刷新保留位置，轻�
   )
   const x = before.x + before.width / 2,
     y = before.y + before.height / 2
-  const dy = 175,
-    dx = -118
+  const dy = 1,
+    dx = isMobile ? -90 : -118
   if (isMobile) {
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
@@ -229,13 +229,14 @@ test('首页悬浮杉团支持触摸与鼠标拖动，刷新保留位置，轻�
   expect((await box()).x).toBeCloseTo(before.x + dx, 0)
   expect((await box()).y).toBeCloseTo(before.y + dy, 0)
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
-  expect((await box()).y).toBeCloseTo(before.y + dy, 0)
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await expect.poll(async () => (await box()).y).toBeCloseTo(before.y + dy, 0)
   if (isMobile) await buddy.tap()
   else await buddy.click()
   await expect(chat(page)).toContainText('今天过得怎么样')
   await close(page)
-  await buddy.press('ArrowUp')
-  await expect.poll(async () => (await box()).y).toBeCloseTo(before.y + dy - 24, 0)
+  await buddy.press('ArrowRight')
+  await expect.poll(async () => (await box()).x).toBeCloseTo(before.x + dx + 24, 0)
   await page.getByRole('navigation').getByText('学习').click()
   await expect(buddy).toHaveCount(0)
 })

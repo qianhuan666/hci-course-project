@@ -95,10 +95,17 @@ function GoalEditor({ goal, close }: { goal?: Goal; close: () => void }) {
   )
 }
 
-export function WeeklyGoal({ now }: { now: number }) {
+export function WeeklyGoal({
+  now,
+  edit,
+  setEdit,
+}: {
+  now: number
+  edit: boolean
+  setEdit: (value: boolean) => void
+}) {
   const { state, send } = useApp()
   const fromGoal = useLocation().state?.panel === 'goal'
-  const [edit, setEdit] = useState(false)
   const [open, setOpen] = useState(!!fromGoal)
   const card = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -108,7 +115,6 @@ export function WeeklyGoal({ now }: { now: number }) {
   const goal = goals?.current
   const { start, rows, count, seconds } = weeklyMovement(state, now)
   const progress = goal?.unit === 'minutes' ? seconds / 60 : count
-  const display = goal?.unit === 'minutes' ? Math.floor(progress) : count
   const done = goal && progress >= goal.target
   const paused = goals?.paused
   return (
@@ -131,19 +137,11 @@ export function WeeklyGoal({ now }: { now: number }) {
           <>
             <button className={styles.progress} aria-expanded={open} onClick={() => setOpen(!open)}>
               <span className={styles.bar}>
-                <b>
-                  {display} / {goal.target} {goal.unit === 'minutes' ? '分钟' : '次'}
-                </b>
                 <span>
                   {paused ? '目标已暂停' : done ? '已达成 · 回顾本周' : '查看明细'}{' '}
                   <ChevronDown size={16} />
                 </span>
               </span>
-              <progress
-                aria-label="目标进度"
-                max={goal.target}
-                value={Math.min(progress, goal.target)}
-              />
             </button>
             {open && (
               <div className={styles.list}>

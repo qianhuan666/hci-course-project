@@ -19,22 +19,29 @@ const Panel = lazy(() => import('./Panel'))
 export type ChatScene = 'today' | 'study' | 'move' | 'rest'
 export type Launch = {
   scene?: ChatScene
+  onFold?: () => void
   pausedCamera?: boolean
   mode?: 'chat' | 'settings' | 'day' | 'week' | 'plan'
   period?: Period
   caption?: string
+  task?: string
 }
 export type Turn = {
   question: string
   answer: string
-  local?: boolean
+  local?: import('./summary').LocalCard[]
   review?: 'day' | 'week'
   period?: Period
   caption?: string
   shared?: Scope[]
   at: number
 }
-export type Session = { config?: Config; grants: Scope[]; turns: Turn[] }
+export type Session = {
+  connectionFailed?: boolean
+  config?: Config
+  grants: Scope[]
+  turns: Turn[]
+}
 const empty: Session = { grants: [], turns: [] }
 const Assistant = createContext<{
   open: (launch: Launch) => void
@@ -74,7 +81,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           setSession(empty)
           open(undefined)
         },
-        connected: !!session.config,
+        connected: !!session.config && !session.connectionFailed,
       }}
     >
       {children}

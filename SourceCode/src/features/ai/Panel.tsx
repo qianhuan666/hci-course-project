@@ -1,5 +1,6 @@
+import { AvatarArt } from '../../ui/common'
 import Personalize from './Personalize'
-import { useMemo, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useMemo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
   ArrowLeft,
   ArrowUp,
@@ -31,7 +32,8 @@ import {
   formatReport,
   reportData,
   periodName,
-  summarize,
+  localCards,
+  type LocalCard,
   type Period,
   type Scope,
 } from './summary'
@@ -119,11 +121,56 @@ type Props = {
   update: (session: Session) => void
   close: () => void
 }
+function RecordCards({ cards, at }: { cards: LocalCard[]; at: number }) {
+  return (
+    <div className={css.records}>
+      {cards.map((card, i) => (
+        <section key={card.label}>
+          <strong>{cards.length > 1 ? (i ? '上个周期' : '所选周期') : '健康足迹'}</strong>
+          <small>{card.label}</small>
+          {card.rows.some((r) => r.value !== null) || card.details.length ? (
+            <>
+              <dl>
+                {card.rows.map((r) => (
+                  <div key={r.label}>
+                    <dt>{r.label}</dt>
+                    <dd>
+                      {r.value ?? '未记录'}
+                      {r.days && <small>有记录 {r.days}</small>}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {!!card.details.length && <small>{card.details.join(' · ')}</small>}
+            </>
+          ) : (
+            <p>
+              {card.label === dayKey(at) ? '今天还没有活动记录' : '这段时间还没有记录'}
+              。完成一次学习或运动后，我就能帮你整理啦。
+            </p>
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}
+function watchNetwork(refresh: () => void) {
+  window.addEventListener('online', refresh)
+  window.addEventListener('offline', refresh)
+  return () => {
+    window.removeEventListener('online', refresh)
+    window.removeEventListener('offline', refresh)
+  }
+}
 export default function Panel({ launch, session, update, close }: Props) {
   const { state, services, updateReviews } = useApp()
   const navigate = useNavigate()
   const { config, grants, turns } = session
-  const { welcome, chips } = scenes[launch.scene ?? 'today']
+  const online = useSyncExternalStore(watchNetwork, () => navigator.onLine)
+  const scene = launch.scene ?? (launch.mode === 'plan' ? 'study' : 'today')
+  const { welcome, chips } = scenes[scene]
+  const hour = Number(timeOf(services.clock.now()).slice(0, 2))
+  const greeting = hour < 6 || hour >= 18 ? '晚上好' : hour < 12 ? '上午好' : '下午好'
   const initial = launch.mode === 'settings' ? 'chat' : (launch.mode ?? 'chat')
   const [view, setView] = useState<View>(launch.mode === 'settings' ? 'settings' : 'chat')
   const [mode, setMode] = useState<Mode>(initial)
@@ -178,7 +225,13 @@ export default function Panel({ launch, session, update, close }: Props) {
       area.scrollTop = 0
       return
     }
-    if (!busy && !notice && mode === 'chat' && latest.current && !launch.scene) {
+    if (
+      !busy &&
+      !notice &&
+      mode === 'chat' &&
+      latest.current &&
+      (!launch.scene || previous?.local)
+    ) {
       const y = latest.current.getBoundingClientRect().top - area.getBoundingClientRect().top
       area.scrollTop += y - 12
     } else area.scrollTop = area.scrollHeight
@@ -214,14 +267,18 @@ export default function Panel({ launch, session, update, close }: Props) {
     )
   }
   function add(turn: Turn) {
-    update({ ...session, turns: [...turns.slice(-19), turn] })
+    update({
+      ...session,
+      connectionFailed: turn.local ? session.connectionFailed : false,
+      turns: [...turns.slice(-19), turn],
+    })
     change('chat')
   }
   function lookup(q: string, p: Period, now: number) {
     add({
       question: q,
-      answer: summarize(state, p, now, keys.slice(0, 3)),
-      local: true,
+      answer: '',
+      local: localCards(state, p, now),
       period: p,
       at: now,
     })
@@ -240,6 +297,7 @@ export default function Panel({ launch, session, update, close }: Props) {
       return
     }
     if (!navigator.onLine) {
+      update({ ...session, connectionFailed: true })
       notify('当前离线，仍可查询本机记录。')
       return
     }
@@ -276,7 +334,14 @@ export default function Panel({ launch, session, update, close }: Props) {
           shared,
         })
     } catch (e) {
-      if (dialog.current) notify((e as Error).message)
+      if (dialog.current) {
+        if (
+          controller.signal.reason !== 'stop' &&
+          (!controller.signal.aborted || controller.signal.reason === 'timeout')
+        )
+          update({ ...session, connectionFailed: true })
+        notify((e as Error).message)
+      }
     } finally {
       pending.current = null
       setBusy(false)
@@ -317,6 +382,19 @@ export default function Panel({ launch, session, update, close }: Props) {
         </strong>
         {view === 'chat' && (
           <>
+            {launch.onFold && (
+              <button
+                className={css.fold}
+                aria-label="收起悬浮杉团"
+                disabled={busy}
+                onClick={() => {
+                  launch.onFold?.()
+                  close()
+                }}
+              >
+                收起
+              </button>
+            )}
             <button
               className={css.icon}
               disabled={busy}
@@ -384,8 +462,17 @@ export default function Panel({ launch, session, update, close }: Props) {
           <div className={css.scroll} ref={log}>
             {!turns.length && mode === 'chat' && (
               <div className={css.welcome}>
-                <img src={mark} width="56" alt="" />
-                <h2>你好，我是杉团</h2>
+                {state.preferences.showAvatar && (
+                  <div
+                    className={css.portrait}
+                    data-cap={scene === 'rest' && (hour >= 20 || hour < 6)}
+                  >
+                    <AvatarArt
+                      pose={scene === 'today' ? 'idle' : scene === 'rest' ? 'sleepPrep' : scene}
+                    />
+                  </div>
+                )}
+                <h2>{greeting}，我是杉团</h2>
                 <p>{welcome}</p>
               </div>
             )}
@@ -400,7 +487,11 @@ export default function Panel({ launch, session, update, close }: Props) {
                   {t.local ? '本机查询 · 未联网' : '杉团 · AI 生成'}
                   {t.review && t.period ? ' · ' + periodName(t.period) : ''}
                 </small>
-                <p className={css.text}>{t.answer}</p>
+                {t.local ? (
+                  <RecordCards cards={t.local} at={t.at} />
+                ) : (
+                  <p className={css.text}>{t.answer}</p>
+                )}
                 {t.local && (
                   <button
                     className={css.link}
@@ -414,7 +505,7 @@ export default function Panel({ launch, session, update, close }: Props) {
                       )
                     }}
                   >
-                    查看记录
+                    查看详细记录
                   </button>
                 )}
                 {t.review && (
@@ -505,7 +596,12 @@ export default function Panel({ launch, session, update, close }: Props) {
                   mode === 'relax' ||
                   mode === 'exercise' ||
                   mode === 'pause') && (
-                  <Personalize key={mode} plan={mode === 'plan'} write={write} />
+                  <Personalize
+                    taskDraft={launch.task}
+                    key={mode}
+                    plan={mode === 'plan'}
+                    write={write}
+                  />
                 )}
                 {showReport && (
                   <section className={css.report}>
@@ -533,7 +629,7 @@ export default function Panel({ launch, session, update, close }: Props) {
           <div className={css.bottom}>
             {!config ? (
               <button className={css.connect} onClick={() => setView('settings')}>
-                查记录无需联网 · 配置模型后可对话 <ArrowUp size={15} />
+                本机查询模式 · 配置模型后可对话 <ArrowUp size={15} />
               </button>
             ) : (
               <details
@@ -542,7 +638,12 @@ export default function Panel({ launch, session, update, close }: Props) {
                 className={css.preview}
               >
                 <summary>
-                  {new URL(config.url).host} ·{' '}
+                  {!online
+                    ? '连接异常 · 离线'
+                    : session.connectionFailed
+                      ? '连接异常'
+                      : 'AI 已连接'}{' '}
+                  · {new URL(config.url).host} ·{' '}
                   {localQuery
                     ? '仅本机查询'
                     : summary

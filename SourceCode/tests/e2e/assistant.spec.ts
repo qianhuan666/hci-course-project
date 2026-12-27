@@ -27,6 +27,9 @@ async function setup(page: Page, grant = false) {
 }
 const open = async (page: Page) => {
   await page.goto('/#/today')
+  await page.getByRole('button', { name: '和杉团聊天（可拖动）' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await button(page, '收起悬浮杉团').click()
   await page.getByRole('button', { name: /问问杉团/ }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
 }
@@ -151,7 +154,7 @@ test('学习规划可编辑，天气需主动添加，撤回授权后上下文�
   await expect(page.getByRole('button', { name: '开始学习' })).toBeVisible()
 })
 test('周报沿用已选日期和场景，断网时仍可查记录', async ({ page, context }) => {
-  await mock(page)
+  const requests = await mock(page)
   await page.goto('/#/today/weekly?week=2026-01-09&scene=library&metric=completed')
   await page.getByRole('button', { name: '杉团解读周报' }).click()
   const panel = page.getByRole('dialog')
@@ -159,9 +162,14 @@ test('周报沿用已选日期和场景，断网时仍可查记录', async ({ pa
   await expect(panel).toContainText('2026-01-05 至 2026-01-11')
   await expect(panel).toContainText('实际完成')
   await setup(page)
+  await expect(panel).toContainText('AI 已连接')
   await context.setOffline(true)
+  await expect(panel).toContainText('连接异常 · 离线')
   await button(page, '发送').click()
   await expect(panel).toContainText('当前离线')
   await button(page, '查今日记录').click()
   await expect(panel).toContainText('本机查询 · 未联网')
+  await context.setOffline(false)
+  await expect(panel).not.toContainText('连接异常 · 离线')
+  expect(requests).toHaveLength(1)
 })

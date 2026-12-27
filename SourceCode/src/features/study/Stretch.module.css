@@ -16,7 +16,7 @@
   background: var(--soft);
 }
 .tabs button[aria-pressed='true'] {
-  background: var(--main);
+  background: var(--action, var(--main));
   color: white;
 }
 .stage {

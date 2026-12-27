@@ -64,14 +64,14 @@
   min-height: 48px;
 }
 .card button {
-  background: var(--main);
+  background: var(--action, var(--main));
   padding: 10px 15px;
   transition:
     background 0.18s,
     transform 0.18s;
 }
 .card button:hover {
-  background: var(--strong);
+  background: var(--action, var(--strong));
 }
 .card input {
   background: var(--base);

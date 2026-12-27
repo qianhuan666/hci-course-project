@@ -314,15 +314,27 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
 
 export function Today() {
   const header = useRef<HTMLElement>(null)
+  const [folded, fold] = useState(false)
   const { state } = useApp()
   const now = useNow()
   const summary = dailySummary(state, now)
   return (
     <div className={`${campus.page} ${styles.today}`}>
       <CampusHeader ref={header} now={now} title="今天" />
-      {state.preferences.showAvatar && <FloatingShantuan header={header} />}
+      {state.preferences.showAvatar && !folded && (
+        <FloatingShantuan header={header} fold={() => fold(true)} />
+      )}
       <Hero now={now} summary={summary} />
-      <Ask label="问问杉团" mode="chat" />
+      {(!state.preferences.showAvatar || folded) && (
+        <div className={styles.askFallback}>
+          <Ask label="问问杉团" mode="chat" />
+          {folded && state.preferences.showAvatar && (
+            <button className="secondary" onClick={() => fold(false)}>
+              恢复悬浮杉团
+            </button>
+          )}
+        </div>
+      )}
       <FeedbackPrompt />
       <StudySummary />
       {state.stress.some((row) => row.shared && dayKey(row.createdAt) === dayKey(now)) && (

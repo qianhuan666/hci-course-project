@@ -1,4 +1,4 @@
-import { Ask } from '../ai/Assistant'
+import { useAssistant } from '../ai/Assistant'
 import { ReminderSwitch } from '../../app/AndroidReminders'
 import { Focus, StudySheet } from './Focus'
 import focus from './Focus.module.css'
@@ -13,6 +13,7 @@ import { FatigueHistory } from '../../ui/Feedback'
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
+  Sparkles,
   Armchair,
   ScanFace,
   Bell,
@@ -233,6 +234,13 @@ function StudyStart({
 }) {
   const { state, send } = useApp()
   const navigate = useNavigate()
+  const { open } = useAssistant()
+  const [task, setTask] = useState('')
+  const recent = [
+    ...new Set(
+      state.studies.filter((s) => s.endedAt && s.title && s.title !== '自习').map((s) => s.title),
+    ),
+  ].slice(0, 3)
   const [minutes, setMinutes] = useState(String(state.preferences.intervalSec / 60))
   const [custom, setCustom] = useState(![25, 45, 50].includes(Number(minutes)))
   const interval = Number(minutes)
@@ -241,129 +249,155 @@ function StudyStart({
   const quietUntil = state.windDowns[0]?.quietUntil ?? 0
   return (
     <>
-      <form
-        className={library.setup}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!valid) return
-          const data = new FormData(event.currentTarget)
-          const id = send({
-            type: 'startStudy',
-            title: String(data.get('title')),
-            intervalSec: interval * 60,
-            seated: data.has('seated'),
-          })
-          navigate('/study/s-' + id)
-        }}
-      >
-        <div className={library.tiles} role="group" aria-label="学习与放松">
-          <label>
-            <input name="seated" type="checkbox" aria-label="我正坐着" />
-            <Armchair />
-            <span>
-              <b>我正坐着</b>
-              <small>记录久坐时间</small>
-            </span>
-          </label>
-          <button
-            type="button"
-            onClick={togglePosture}
-            aria-expanded={posture}
-            aria-label="坐姿提示"
-          >
-            <ScanFace />
-            <span>
-              <b>坐姿提示</b>
-              <small>{posture ? '收起并关闭' : '相机可选'}</small>
-            </span>
+      <div className={library.preparation}>
+        <form
+          className={library.setup}
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!valid) return
+            const data = new FormData(event.currentTarget)
+            const id = send({
+              type: 'startStudy',
+              title: String(data.get('title')),
+              intervalSec: interval * 60,
+              seated: data.has('seated'),
+            })
+            navigate('/study/s-' + id)
+          }}
+        >
+          <div className={library.fields}>
+            <div className={library.task}>
+              <div className={library.taskHeader}>
+                <label htmlFor="study-task">
+                  <span>
+                    <PencilLine size={18} />
+                    学习任务 <small>选填</small>
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  aria-label="请杉团帮我规划学习"
+                  onClick={() => open({ mode: 'plan', scene: 'study', task })}
+                >
+                  <Sparkles size={15} />
+                  智能规划
+                </button>
+              </div>
+              <input
+                aria-label="学习任务"
+                name="title"
+                id="study-task"
+                value={task}
+                onChange={(e) => setTask(e.target.value)}
+                maxLength={80}
+                placeholder="例如，复习数据结构的图论部分"
+              />
+            </div>
+            <div className={library.interval}>
+              <div className={library.line}>
+                <label htmlFor="interval">
+                  <Bell size={18} />
+                  休息提醒间隔<small>（分钟）</small>
+                </label>
+                <small id="next-reminder">
+                  {!valid
+                    ? '请输入 1–180 分钟'
+                    : quietUntil > due
+                      ? '夜间静音中'
+                      : '预计 ' +
+                        (dayKey(now) === dayKey(due) ? '' : '明天 ') +
+                        timeOf(due) +
+                        ' 提醒'}
+                </small>
+              </div>
+              <div className={library.presets}>
+                {[25, 45, 50].map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    aria-pressed={!custom && interval === n}
+                    onClick={() => {
+                      setCustom(false)
+                      setMinutes(String(n))
+                    }}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <input
+                  id="interval"
+                  aria-describedby="next-reminder"
+                  name="interval"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="180"
+                  placeholder="自定义"
+                  required={custom}
+                  value={custom ? minutes : ''}
+                  onChange={(e) => {
+                    setCustom(true)
+                    setMinutes(e.target.value)
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+          <div className={library.switches} role="group" aria-label="学习与放松">
+            <label>
+              <Armchair size={19} />
+              <span>
+                我正坐着<small>久坐计时</small>
+              </span>
+              <input name="seated" type="checkbox" aria-label="我正坐着" />
+            </label>
+            <button
+              type="button"
+              onClick={togglePosture}
+              aria-expanded={posture}
+              aria-label="坐姿提示"
+            >
+              <ScanFace size={19} />
+              <span>
+                坐姿提示<small>{posture ? '收起并关闭' : '相机可选'}</small>
+              </span>
+              <i aria-hidden="true" />
+            </button>
+          </div>
+          <ReminderSwitch type="study" />
+          <button disabled={!valid} className={library.start}>
+            <Play size={18} fill="currentColor" />
+            开始学习
           </button>
+        </form>
+        <section className={library.tools} aria-label="学习辅助工具">
+          <h2>学习工具</h2>
           <Link to="/study/stretch" aria-label="肩颈放松">
             <PersonStanding />
             <span>
-              <b>肩颈放松</b>
-              <small>跟练舒展</small>
+              肩颈放松<small>跟练舒展</small>
             </span>
-            <ArrowUpRight />
+            <ArrowUpRight size={16} />
           </Link>
           <Link to="/study/usage" aria-label="使用回顾">
             <ChartNoAxesColumn />
             <span>
-              <b>使用回顾</b>
-              <small>计时与阅读</small>
+              使用回顾<small>计时与阅读</small>
             </span>
-            <ArrowUpRight />
+            <ArrowUpRight size={16} />
           </Link>
-        </div>
-        <div className={library.fields}>
-          <label className={library.task}>
-            <span>
-              <PencilLine size={18} />
-              学习任务 <small>选填</small>
-            </span>
-            <input
-              aria-label="学习任务"
-              name="title"
-              maxLength={80}
-              placeholder="例如，复习数据结构的图论部分"
-            />
-          </label>
-          <div className={library.interval}>
-            <div className={library.line}>
-              <label htmlFor="interval">
-                <Bell size={18} />
-                休息提醒间隔<small>（分钟）</small>
-              </label>
-              <small id="next-reminder">
-                {!valid
-                  ? '请输入 1–180 分钟'
-                  : quietUntil > due
-                    ? '夜间静音中'
-                    : '预计 ' +
-                      (dayKey(now) === dayKey(due) ? '' : '明天 ') +
-                      timeOf(due) +
-                      ' 提醒'}
-              </small>
-            </div>
-            <div className={library.presets}>
-              {[25, 45, 50].map((n) => (
-                <button
-                  type="button"
-                  key={n}
-                  aria-pressed={!custom && interval === n}
-                  onClick={() => {
-                    setCustom(false)
-                    setMinutes(String(n))
-                  }}
-                >
-                  {n}
+          {!!recent.length && (
+            <div className={library.recent}>
+              <strong>最近任务</strong>
+              {recent.map((t) => (
+                <button key={t} type="button" title={t} onClick={() => setTask(t.slice(0, 80))}>
+                  {t}
                 </button>
               ))}
-              <input
-                id="interval"
-                aria-describedby="next-reminder"
-                name="interval"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                max="180"
-                placeholder="自定义"
-                required={custom}
-                value={custom ? minutes : ''}
-                onChange={(e) => {
-                  setCustom(true)
-                  setMinutes(e.target.value)
-                }}
-              />
             </div>
-          </div>
-        </div>
-        <ReminderSwitch type="study" />
-        <button disabled={!valid} className={library.start}>
-          <Play size={18} fill="currentColor" />
-          开始学习
-        </button>
-      </form>
-      <Ask label="请杉团帮我规划学习" mode="plan" />
+          )}
+        </section>
+      </div>
       {state.stress.length > 0 && (
         <div className={styles.surface}>
           <StressHistory />
@@ -787,6 +821,14 @@ function StudySession({
         togglePosture={() => togglePosture(!posture)}
         status={due ? notice : status}
         due={due}
+        progress={
+          reminder && running && !view.muted
+            ? Math.max(
+                0,
+                Math.min(1, 1 - (reminder.dueAt - now) / (state.preferences.intervalSec * 1000)),
+              )
+            : undefined
+        }
         seat={seat}
         actions={actions}
         backfill={backfill}

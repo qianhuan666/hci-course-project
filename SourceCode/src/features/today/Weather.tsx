@@ -63,12 +63,15 @@ export function WeatherSummary() {
               <strong className={styles.condition}>{weatherDescription(weather.code)}</strong>
             </span>
             <strong className={styles.temperature}>
-              {Math.round(weather.temperature)}°
-              <span className={styles.unit}>C</span>
+              {Math.round(weather.temperature)}°<span className={styles.unit}>C</span>
             </strong>
           </span>
           <span className={styles.meta}>
-            体感 {Math.round(weather.apparentTemperature)}° · 更新于 {weatherTime(weather.time)}
+            体感 {Math.round(weather.apparentTemperature)}° ·{' '}
+            <time title="更新时间">
+              <span className={styles.stampLabel}>更新 </span>
+              {weatherTime(weather.time)}
+            </time>
           </span>
           <span className={styles.clothing}>
             <strong>穿衣建议</strong>
@@ -81,9 +84,7 @@ export function WeatherSummary() {
           <strong className={styles.condition}>
             {loading ? '正在获取南京当前天气…' : '天气暂不可用'}
           </strong>
-          {!loading && failed && (
-            <span className={styles.meta}>请稍后刷新天气。</span>
-          )}
+          {!loading && failed && <span className={styles.meta}>请稍后刷新天气。</span>}
         </span>
       )}
       <div className={styles.controls}>

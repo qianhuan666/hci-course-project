@@ -205,3 +205,21 @@
     transform: translateY(4px);
   }
 }
+
+[data-theme='night'] :is(.card, .change, .history, .before) {
+  --accent: var(--ink);
+  --wash: var(--raised);
+  color: var(--ink);
+}
+[data-theme='night'] :is(.card, .change, .history) {
+  background: var(--surface);
+}
+[data-theme='night'] :is(.history summary, .change p) {
+  color: var(--ink);
+}
+[data-theme='night']
+  :is(.before, .card)
+  :is(.options button[aria-pressed='true'], .swap:hover, .toggle:hover, .fatigueStart) {
+  background: var(--primary);
+  color: white;
+}

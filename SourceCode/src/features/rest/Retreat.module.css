@@ -566,3 +566,12 @@
     font-size: 12px;
   }
 }
+
+[data-theme='night'] .result form {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme='night'] .result :is(.wake, .options button[aria-pressed='false']) {
+  background: var(--raised);
+  color: var(--ink);
+}

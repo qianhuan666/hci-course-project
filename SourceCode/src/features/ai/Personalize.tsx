@@ -6,13 +6,15 @@ import css from './Assistant.module.css'
 
 export default function Personalize({
   plan,
+  taskDraft,
   write,
 }: {
   plan: boolean
+  taskDraft?: string
   write: Dispatch<SetStateAction<string>>
 }) {
   const { place, minutes, services } = useApp()
-  const [task, setTask] = useState('')
+  const [task, setTask] = useState(taskDraft ?? '')
   const [time, setTime] = useState('')
   const [loading, wait] = useState(false)
   const [failed, fail] = useState(false)

@@ -291,3 +291,16 @@
 .dock button:first-child:not(:has(span:only-of-type)) span:last-of-type {
   display: none;
 }
+
+[data-theme='night'] .controls {
+  background: var(--surface);
+}
+[data-theme='night'] .controls :is(p, small, a) {
+  color: var(--muted);
+}
+[data-theme='night']
+  .controls
+  :is([aria-pressed='false'], button:global(.secondary), [aria-label^='自然环境音']) {
+  background: var(--raised);
+  color: var(--ink);
+}

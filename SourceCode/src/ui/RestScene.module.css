@@ -465,3 +465,16 @@
 .rest[data-napping='true'] :focus-visible {
   outline-color: var(--gold);
 }
+
+[data-theme='night'] .rest {
+  --violet: #c9c6ff;
+  --lilac: var(--raised);
+  --peach: #594137;
+}
+[data-theme='night']
+  .rest
+  :is(.primary, .presets button[aria-pressed='true'], .switches button[aria-pressed='true']) {
+  background: var(--primary);
+  color: white;
+  box-shadow: none;
+}

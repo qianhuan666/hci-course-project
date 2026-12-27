@@ -6,7 +6,9 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/#/move')
 })
 test('运动按场景推荐、保留时长，刷新后暂停、继续和保存', async ({ page }) => {
-  await expect(page.locator('svg[data-pose=moving]')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: '紫霞湖与三迎桥' }).locator('svg[data-pose=moving]'),
+  ).toBeVisible()
   await page.getByLabel('选择场景').selectOption('library')
   await page.getByRole('link', { name: '设置' }).click()
   await page.getByLabel('图书馆优先安静活动').check()

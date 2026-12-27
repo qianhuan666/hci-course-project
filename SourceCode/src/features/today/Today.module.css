@@ -791,6 +791,7 @@ button.tag:hover,
 
 /* Leave enough scroll room to bring the final links above the floating character. */
 .today:has(.floatArea) {
+  position: relative;
   padding-bottom: 72px;
 }
 
@@ -842,4 +843,55 @@ button.tag:hover,
   .floatArea {
     --gap: 8px;
   }
+}
+
+.askFallback {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.askFallback > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.askFallback > button:last-child:not(:only-child) {
+  font-size: 13px;
+  padding: 10px;
+}
+.askFallback:has(button + button) button span {
+  display: none;
+}
+.floating[data-docked] {
+  width: min(var(--size), 52px);
+  filter: drop-shadow(0 2px 3px #12372b33);
+}
+.floating[data-docked] button > span:last-child {
+  width: 16px;
+}
+.today .metrics small {
+  font-size: 13px;
+}
+
+[data-theme='night'] .today:has(.intro[data-night='true']) {
+  --scene-ink: var(--ink);
+  --scene-card: var(--surface);
+}
+[data-theme='night'] .today .cta {
+  background: var(--primary);
+  color: white;
+  box-shadow: none;
+}
+[data-theme='night'] .today .box {
+  background: var(--surface);
+}
+[data-theme='night'] .today .archive a {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.edgeEntry {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  left: 0;
 }
