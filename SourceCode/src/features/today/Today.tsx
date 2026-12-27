@@ -313,13 +313,14 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
 }
 
 export function Today() {
+  const header = useRef<HTMLElement>(null)
   const { state } = useApp()
   const now = useNow()
   const summary = dailySummary(state, now)
   return (
     <div className={`${campus.page} ${styles.today}`}>
-      <CampusHeader now={now} title="今天" />
-      {state.preferences.showAvatar && <FloatingShantuan />}
+      <CampusHeader ref={header} now={now} title="今天" />
+      {state.preferences.showAvatar && <FloatingShantuan header={header} />}
       <Hero now={now} summary={summary} />
       <Ask label="问问杉团" mode="chat" />
       <FeedbackPrompt />

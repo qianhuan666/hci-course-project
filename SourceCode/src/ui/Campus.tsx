@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import { ChevronDown, MapPin, Sprout } from 'lucide-react'
 import { useApp } from '../app/state'
 import type { Place } from '../domain/model'
@@ -6,10 +7,18 @@ import { AvatarSlot, placeNames } from './common'
 import mark from './mark.svg'
 import styles from './Campus.module.css'
 
-export function CampusHeader({ now, title }: { now: number; title: string }) {
+export function CampusHeader({
+  now,
+  title,
+  ref,
+}: {
+  now: number
+  title: string
+  ref?: Ref<HTMLElement>
+}) {
   const { place, choosePlace, state, send } = useApp()
   return (
-    <header className={styles.header}>
+    <header ref={ref} className={styles.header}>
       <h1 aria-label={title}>
         <span className={styles.brand}>
           <img src={mark} width="36" alt="" />

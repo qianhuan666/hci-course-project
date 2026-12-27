@@ -193,14 +193,17 @@ test('首页悬浮杉团支持触摸与鼠标拖动，刷新保留位置，轻�
   await expect(buddy).toBeVisible()
   const box = async () => (await frame.boundingBox())!
   const before = await box()
-  const viewport = page.viewportSize()!
-  const bottom = isMobile ? (await page.getByRole('navigation').boundingBox())!.y : viewport.height
-  expect(viewport.width - before.x - before.width).toBeCloseTo(isMobile ? 12 : 20, 0)
-  expect(bottom - before.y - before.height).toBeGreaterThan(0)
-  expect(bottom - before.y - before.height).toBeLessThan(32)
+  const header = (await page.locator('main header').first().boundingBox())!
+  const inset = header.x + header.width - before.x - before.width
+  expect(inset).toBeCloseTo(isMobile ? 0 : 68, 0)
+  expect(before.y - header.y - header.height).toBeCloseTo(4, 0)
+  expect(before.width).toBeCloseTo(
+    isMobile ? Math.min(88, Math.max(68, page.viewportSize()!.width * 0.2)) : 104,
+    0,
+  )
   const x = before.x + before.width / 2,
     y = before.y + before.height / 2
-  const dy = -175,
+  const dy = 175,
     dx = -118
   if (isMobile) {
     const cdp = await page.context().newCDPSession(page)
