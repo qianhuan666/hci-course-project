@@ -161,3 +161,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+[data-theme='night'] :is(.hero, .layout select, .days button, .metrics button) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme='night'] :is(.days .lit, .metrics button[aria-pressed='true']) {
+  background: var(--primary);
+  color: white;
+}

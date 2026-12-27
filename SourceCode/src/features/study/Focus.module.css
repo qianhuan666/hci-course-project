@@ -777,3 +777,64 @@
       );
   }
 }
+
+.room .progress {
+  display: block;
+  width: min(100%, 255px);
+  height: 4px;
+  accent-color: #2b8564;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.progress::-webkit-progress-bar {
+  background: #71978142;
+}
+.progress::-webkit-progress-value {
+  background: #28876c;
+}
+.room[data-idle='true'] .dock:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.top button[aria-pressed='true'] {
+  background: #16644f;
+  color: white;
+}
+.room[data-mood='pause'] .time {
+  opacity: 0.72;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced='false'] .dock {
+    transition: opacity 0.2s ease;
+  }
+  [data-reduced='false'] .room[data-mood='care'] .buddy :global(.sprout) {
+    animation: tilt 0.8s ease-out;
+  }
+}
+@keyframes tilt {
+  50% {
+    transform: rotate(-16deg);
+  }
+}
+
+[data-theme='night'] .room {
+  --bar: #26304df2;
+}
+[data-theme='night'] .room :is(.top button, .chip, .actions > button:nth-child(2)) {
+  background: var(--raised);
+  color: var(--ink);
+}
+[data-theme='night']
+  .room
+  :is(.saved, .top button[aria-pressed='true'], .actions > button:first-child) {
+  background: var(--primary);
+  color: white;
+}
+[data-theme='night'] .room .progress::-webkit-progress-value {
+  background: #bdb9ff;
+}
+[data-theme='night'] .room .progress::-webkit-progress-bar {
+  background: #7982a3;
+}

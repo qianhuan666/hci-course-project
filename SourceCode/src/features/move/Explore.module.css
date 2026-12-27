@@ -52,7 +52,7 @@
 .filters button[aria-pressed='true'],
 .calendar button[aria-pressed='true'] {
   color: white;
-  background: var(--main);
+  background: var(--action, var(--main));
 }
 .filters button {
   flex: 1;

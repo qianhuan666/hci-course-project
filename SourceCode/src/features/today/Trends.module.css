@@ -174,3 +174,24 @@
 .row {
   border-top: 1px solid var(--edge);
 }
+
+[data-theme='night'] :is(.card, .axis) {
+  background: var(--surface);
+}
+[data-theme='night'] .card [data-metric='breaks'] {
+  --tone: #89e3c5;
+}
+[data-theme='night'] .card [data-metric='move'] {
+  --tone: #ffb798;
+}
+[data-theme='night'] .card [data-metric='sleep'] {
+  --tone: var(--accent);
+}
+[data-theme='night'] .card :is(.plot, .list) button:is(:hover, [aria-pressed='true']) {
+  background: var(--raised);
+  border-color: var(--accent);
+}
+[data-theme='night'] .card .intervals button[aria-pressed='false'] {
+  background: var(--raised);
+  color: var(--ink);
+}

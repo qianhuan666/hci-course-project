@@ -111,6 +111,7 @@
   z-index: 2;
 }
 .stage {
+  position: relative;
   width: 100%;
   max-width: 1600px;
   min-height: 0;
@@ -599,8 +600,12 @@
   .timer {
     font-size: 6.3dvh;
   }
-  .cheer {
-    display: none;
+  .stage .cheer {
+    position: absolute;
+    right: 10px;
+    top: 8px;
+    z-index: 1;
+    width: clamp(46px, 12vw, 62px);
   }
   .room[data-route='true'] .ring {
     width: 24dvh;
@@ -724,8 +729,12 @@
   .invite span {
     font-size: 12px;
   }
-  .cheer {
-    display: none;
+  .stage .cheer {
+    position: absolute;
+    right: 10px;
+    top: 8px;
+    z-index: 1;
+    width: clamp(46px, 12vw, 62px);
   }
   .hint {
     font-size: 13px;
@@ -982,4 +991,31 @@
   .result .save {
     min-height: 46px;
   }
+}
+
+[data-theme='night'] :is(.room, .result) {
+  background: linear-gradient(120deg, #1d2948, #413451);
+}
+[data-theme='night']
+  :is(
+    .bar button,
+    .bar a,
+    .ring > div,
+    .hint,
+    .route,
+    .dock,
+    .result form,
+    .resultHeading,
+    .data > div:last-child
+  ) {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme='night']
+  :is(.bar > span, .title, .hint[data-error='true'], .count, .links > button:last-of-type) {
+  color: #ffce9a;
+}
+[data-theme='night'] :is(.metrics, .dock .end:hover) {
+  background: var(--raised);
+  color: var(--ink);
 }

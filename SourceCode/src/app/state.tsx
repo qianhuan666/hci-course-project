@@ -12,7 +12,7 @@ import { initialState, type Snapshot, type Place } from '../domain/model'
 import { reducer } from '../domain/reducer'
 import type { Action, Command } from '../domain/commands'
 import type { Services, ContextHint } from '../ports'
-import { closeSpan } from '../domain/time'
+import { closeSpan, timeOf } from '../domain/time'
 import { resolveHint, currentActivity } from '../domain/selectors'
 
 type AdviceChoice = { key: string; offset: number; until?: number; inconvenient?: boolean }
@@ -24,7 +24,12 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
   if ('schemaVersion' in action) return { current: action }
   const { command } = action
   const current = reducer(history.current, action)
-  if (command.type === 'visibility' || command.type === 'studyView' || command.type === 'setSound')
+  if (
+    command.type === 'visibility' ||
+    command.type === 'studyView' ||
+    command.type === 'setSound' ||
+    (command.type === 'preferences' && command.patch.homeAvatarPosition)
+  )
     return { current, undo: history.undo && reducer(history.undo, action) }
   if (command.type === 'deleteRecord' || (command.type === 'checkIn' && command.answer === null))
     return { current, undo: history.current }
@@ -52,6 +57,7 @@ type Value = {
   undoDelete?: () => void
   dismissUndo: () => void
   clear: () => void
+  updateReviews: (rows: NonNullable<Snapshot['aiReviews']>) => boolean
 }
 const AppContext = createContext<Value | null>(null)
 export function useApp() {
@@ -271,9 +277,12 @@ export function AppProvider({ services, children }: { services: Services; childr
         undoDelete: undo ? () => dispatch('undo') : undefined,
         dismissUndo: () => dispatch('dismiss'),
         clear,
+        updateReviews: (rows) =>
+          !boot.blocked &&
+          commitSnapshot({ ...state, aiReviews: rows, savedAt: services.clock.now() }),
       }}
     >
-      <div data-reduced={state.preferences.reducedMotion}>
+      <Appearance>
         {boot.blocked && (
           <div role="alert">
             原记录无法读取，已暂停自动保存以保护原数据。{' '}
@@ -286,7 +295,20 @@ export function AppProvider({ services, children }: { services: Services; childr
           </div>
         )}
         {children}
-      </div>
+      </Appearance>
     </AppContext.Provider>
+  )
+}
+
+function Appearance({ children }: { children: ReactNode }) {
+  const { state } = useApp()
+  const hour = Number(timeOf(useNow()).slice(0, 2))
+  return (
+    <div
+      data-reduced={state.preferences.reducedMotion}
+      data-theme={hour >= 20 || hour < 6 ? 'night' : 'day'}
+    >
+      {children}
+    </div>
   )
 }

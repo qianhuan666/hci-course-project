@@ -1,3 +1,4 @@
+import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../../app/state'
 import type { Activity } from '../../domain/model'
@@ -100,6 +101,12 @@ export function useRecognition(activity: Activity, active: boolean) {
     }
   }, [])
 
+  usePauseCameraForChat(() => {
+    if (!pose.current) return false
+    stop()
+    setMessage('识别已暂停，点击开启视频计数可继续。')
+    return true
+  })
   useEffect(() => {
     if (!active) stop()
     const hide = () => {
@@ -192,7 +199,9 @@ export function useRecognition(activity: Activity, active: boolean) {
     void counter
       .start(
         controller.signal,
-        (next) => onCount(offset + next),
+        (next) => {
+          if (!controller.signal.aborted) onCount(offset + next)
+        },
         updateStatus,
         (points, pose) => {
           if (!controller.signal.aborted)

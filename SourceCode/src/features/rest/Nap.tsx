@@ -302,7 +302,7 @@ export function RestNotice() {
       {sleep ? (
         <>
           <LakeView period="night" />
-          <AvatarSlot pose="sleepPrep" />
+          <AvatarSlot decorative pose="sleepPrep" />
           <b>晚安，明天见</b>
         </>
       ) : (

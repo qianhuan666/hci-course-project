@@ -1,3 +1,4 @@
+import { ChatTrigger } from './ChatTrigger'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { ChevronRight, type LucideIcon } from 'lucide-react'
@@ -140,16 +141,28 @@ export function ConfirmButton({
     </>
   )
 }
-type AvatarProps = { pose?: 'study' | 'move' | 'sleepPrep' | 'idle' }
-export function AvatarSlot({ pose }: AvatarProps) {
+type AvatarProps = { decorative?: boolean; pose?: 'study' | 'move' | 'sleepPrep' | 'idle' }
+export function AvatarSlot({ pose, decorative }: AvatarProps) {
   const { state } = useApp()
   const enabled = state.preferences.showAvatar
-  return enabled ? <ActiveAvatar pose={pose} /> : null
+  if (!enabled) return null
+  const art = <AvatarArt pose={pose} />
+  return (
+    <div>
+      {decorative ? (
+        art
+      ) : (
+        <ChatTrigger scene={pose === 'study' ? 'study' : pose === 'move' ? 'move' : 'rest'}>
+          {art}
+        </ChatTrigger>
+      )}
+    </div>
+  )
 }
-function ActiveAvatar({ pose }: AvatarProps) {
+export function AvatarArt({ pose }: Pick<AvatarProps, 'pose'>) {
   const { services, state } = useApp()
   const now = useNow()
-  const target = useRef<HTMLDivElement>(null)
+  const target = useRef<HTMLSpanElement>(null)
   const instance = useRef<ReturnType<AvatarPort['mount']> | null>(null)
   const view = selectAvatarView(state, now)
   const { muted, reducedMotion } = view
@@ -169,5 +182,5 @@ function ActiveAvatar({ pose }: AvatarProps) {
     },
     [services],
   )
-  return <div ref={target} aria-hidden="true" />
+  return <span ref={target} aria-hidden="true" />
 }

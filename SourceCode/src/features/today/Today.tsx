@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronRight, Plus, Sprout, CalendarDays } from 'lucide-react'
@@ -6,6 +7,7 @@ import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
 import { MorningCard } from '../../ui/Morning'
+import { FloatingShantuan } from './FloatingShantuan'
 import { Hero } from './Advice'
 import { UnverifiedBreaks } from './Overview'
 import { ConfirmButton, labels } from '../../ui/common'
@@ -311,13 +313,28 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
 }
 
 export function Today() {
+  const header = useRef<HTMLElement>(null)
+  const [folded, fold] = useState(false)
   const { state } = useApp()
   const now = useNow()
   const summary = dailySummary(state, now)
   return (
     <div className={`${campus.page} ${styles.today}`}>
-      <CampusHeader now={now} title="今天" />
+      <CampusHeader ref={header} now={now} title="今天" />
+      {state.preferences.showAvatar && !folded && (
+        <FloatingShantuan header={header} fold={() => fold(true)} />
+      )}
       <Hero now={now} summary={summary} />
+      {(!state.preferences.showAvatar || folded) && (
+        <div className={styles.askFallback}>
+          <Ask label="问问杉团" mode="chat" />
+          {folded && state.preferences.showAvatar && (
+            <button className="secondary" onClick={() => fold(false)}>
+              恢复悬浮杉团
+            </button>
+          )}
+        </div>
+      )}
       <FeedbackPrompt />
       <StudySummary />
       {state.stress.some((row) => row.shared && dayKey(row.createdAt) === dayKey(now)) && (

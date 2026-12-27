@@ -1,3 +1,4 @@
+import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Camera, Check, Pause, Play, SkipForward, Square } from 'lucide-react'
@@ -180,6 +181,14 @@ export function Stretch() {
       setMessage('')
     }
   }, [])
+  usePauseCameraForChat(() => {
+    if (!recognition.current) return false
+    const at = clock.now()
+    setRound((r) => r && pause(r, at))
+    stopRecognition()
+    setMessage('识别已暂停，请手动恢复。')
+    return true
+  })
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])

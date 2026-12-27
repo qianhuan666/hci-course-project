@@ -162,3 +162,15 @@
     font-size: 24px;
   }
 }
+
+[data-theme='night'] .card {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-theme='night'] .card :is(:where(h2), .preview span) {
+  color: var(--ink);
+}
+[data-theme='night'] .card :is(.preview, button[aria-pressed='false']) {
+  background: var(--raised);
+  color: var(--ink);
+}

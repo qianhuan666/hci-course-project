@@ -29,13 +29,18 @@ export function Lake({
   children,
   heading,
   summary,
+  editGoal,
 }: {
   now: number
   children: ReactNode
   heading: string
   summary: boolean
+  editGoal?: () => void
 }) {
   const { state } = useApp()
+  const goal = goalsAt(state, now)
+  const { count, seconds } = weeklyMovement(state, now)
+  const progress = goal?.current.unit === 'minutes' ? seconds / 60 : count
   const { movement, moveSec } = dailySummary(state, now)
   const unknown = movement.length && !movement.some((a) => a.actualSec !== null)
   return (
@@ -69,14 +74,33 @@ export function Lake({
             </div>
             <button
               type="button"
-              onClick={() =>
+              className={prep.goal}
+              aria-label={goal ? undefined : '设置本周目标'}
+              onClick={() => {
+                if (!goal) editGoal?.()
                 document.getElementById('weekly-goal')?.scrollIntoView({ block: 'center' })
-              }
+              }}
             >
-              本周目标
-              <strong>
-                <WeekValue now={now} />
-              </strong>
+              {goal && !goal.paused && progress >= goal.current.target ? '本周已达成' : '本周目标'}
+              {!goal ? (
+                <strong>设置目标 ›</strong>
+              ) : (
+                <>
+                  <b>
+                    {goal.paused
+                      ? '已暂停'
+                      : Math.floor(progress) +
+                        ' / ' +
+                        goal.current.target +
+                        (goal.current.unit === 'minutes' ? ' 分钟' : ' 次')}
+                  </b>
+                  <progress
+                    aria-label="本周完成比例"
+                    max={goal.current.target}
+                    value={Math.min(goal.current.target, progress)}
+                  />
+                </>
+              )}
             </button>
           </div>
         )}

@@ -45,10 +45,10 @@ test('睡前收尾支持跨夜静音和主动恢复，不自动生成睡眠', as
   await page.clock.fastForward(12 * 3600000)
   await page.getByRole('navigation').getByText('休息').click()
   await expect(page.getByText('已静音至今天 07:30')).toBeVisible()
-  await page.getByText('恢复提醒').click()
+  await page.getByRole('button', { name: '恢复提醒', exact: true }).click()
   await page.reload()
-  await expect(page.getByText('开始午休')).toBeVisible()
-  await expect(page.getByText('恢复提醒')).toHaveCount(0)
+  await expect(page.getByText('准备睡了吗？')).toBeVisible()
+  await expect(page.getByRole('button', { name: '恢复提醒', exact: true })).toHaveCount(0)
   await expect(page.getByText('夜间睡眠', { exact: false })).toHaveCount(0)
 })
 

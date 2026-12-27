@@ -1,3 +1,4 @@
+import { Ask } from '../ai/Assistant'
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ChartNoAxesColumn, List, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -304,6 +305,12 @@ export function Trends() {
           点日期查看来源。各行独立缩放，横线表示缺少记录。睡眠按醒来日统计，图中变化仅供对照。
         </p>
       </section>
+      <Ask
+        label="杉团解读趋势"
+        mode="week"
+        period={{ end, length, metrics: shown }}
+        caption="健康趋势 · 已选指标"
+      />
       <FeedbackPrompt />
       <Sources day={chosen} visible={shown} search={'?' + returnParams.toString()} />
     </div>

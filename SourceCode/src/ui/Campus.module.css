@@ -191,28 +191,12 @@
   width: min(24%, 234px);
   aspect-ratio: 220/225;
 }
-.replay,
-.replay:hover {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: none;
-  padding: 0;
-}
 
-.companion {
-  transition: transform 0.18s ease;
-}
 @media (hover: hover) {
   .place:hover,
   .show:hover {
     border-color: var(--edge-hover);
     background: var(--surface-low);
-  }
-  .companion:has(.replay:hover) {
-    transform: rotate(-2deg) translateY(-3px);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -392,12 +376,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .replay {
-    display: none;
-  }
-}
-
 @media (max-width: 370px) {
   .chip {
     gap: 4px;
@@ -566,4 +544,27 @@
   .hero[data-scene='moonlake'] .copy :where(h2) {
     font-size: 21px;
   }
+}
+
+[data-theme='night'] .page {
+  --ink: #fff8ed;
+  --muted: #c5cce2;
+  --main: #c1deff;
+  --strong: #e2dcff;
+  --soft: var(--raised);
+  --base: var(--field);
+  --paper: var(--surface);
+  --edge: var(--line);
+  --surface-low: var(--field);
+  --edge-hover: #979ecd;
+  --study: #554139;
+  --study-ink: #ffdda8;
+  --move: #4d3544;
+  --move-ink: #ffbfa9;
+  --rest: #423e72;
+  --rest-ink: #e8e2ff;
+}
+[data-theme='night'] .page :is(.place, .date) {
+  background: var(--surface);
+  color: var(--ink);
 }

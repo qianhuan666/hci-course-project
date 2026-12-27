@@ -1,3 +1,4 @@
+import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Camera,
@@ -88,6 +89,11 @@ export default function Posture({ close }: { close: () => void }) {
     },
     [release],
   )
+  usePauseCameraForChat(() => {
+    if (!session.current) return false
+    pause('paused')
+    return true
+  })
   useEffect(() => {
     const hide = () => {
       if (session.current) pause('hidden')

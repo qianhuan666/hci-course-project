@@ -168,6 +168,16 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const snapshotSchema = z
   .object({
     schemaVersion: z.literal(1),
+    aiReviews: z
+      .array(
+        z.object({
+          at: instant,
+          text: z.string().min(1).max(12000),
+          period: z.string().max(40).optional(),
+        }),
+      )
+      .max(30)
+      .optional(),
     savedAt: instant,
     studies: z.array(study),
     reminders: z.array(reminder),
@@ -205,6 +215,9 @@ export const snapshotSchema = z
       sleepTarget: z.object({ bed: clockTime, wake: clockTime }).optional(),
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),
+      homeAvatarPosition: z
+        .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+        .optional(),
       showHomeAdvice: z.boolean().default(false),
       studyNotifications: z.boolean().optional(),
       napAlarm: z.boolean().optional(),

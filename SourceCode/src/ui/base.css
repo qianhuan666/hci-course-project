@@ -4,7 +4,7 @@
   --muted: #627771;
   --primary: #147b62;
   --line: #e0e9e4;
-  --radius: 18px;
+  --radius: 22px;
   color: var(--ink);
   background: #f6f9f7;
   font-size: 16px;
@@ -265,4 +265,70 @@ input[type='checkbox'] {
   .timer .row {
     gap: 8px;
   }
+}
+
+:root {
+  --action-height: 50px;
+  --card-shadow: 0 5px 18px #172e420a;
+}
+:where(button, .button, a) {
+  transition:
+    color 0.18s,
+    background-color 0.18s,
+    box-shadow 0.18s;
+}
+html:has([data-theme='night']) {
+  background: #1c243e;
+  color-scheme: dark;
+}
+[data-theme='night'] {
+  --ink: #fff8ed;
+  --muted: #c5cce2;
+  --primary: #625cb0;
+  --action: var(--primary);
+  --line: #465272;
+  --surface: #293453;
+  --raised: #354263;
+  --field: #202a45;
+  --accent: #c9c4ff;
+  --selected: #504f88;
+  color: var(--ink);
+}
+[data-theme='night'] :is(.panel, dialog, .timer, .jump) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+[data-theme='night'] :where(label, a) {
+  color: var(--ink);
+}
+[data-theme='night'] :where(input, textarea, select) {
+  background: var(--field);
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme='night'] ::placeholder {
+  color: #b6bed3;
+}
+[data-theme='night'] :is(.secondary, .notice) {
+  background: var(--raised);
+  color: var(--ink);
+}
+[data-theme='night'] :is([role='alert'], .peach) {
+  background: #574132;
+  color: #ffe1a8;
+}
+[data-theme='night'] :is(.mint, .lavender) {
+  background: var(--selected);
+  color: var(--ink);
+}
+[data-theme='night'] :focus-visible {
+  outline-color: #ffda8f;
+}
+[data-theme='night'] dialog::backdrop {
+  background: #0d1227a8;
+}
+
+[data-theme='night'] svg[data-pose] * {
+  animation-iteration-count: 1 !important;
 }

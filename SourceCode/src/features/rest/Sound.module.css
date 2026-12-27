@@ -249,3 +249,20 @@
 .compact span:first-of-type {
   margin-left: 0;
 }
+
+[data-theme='night'] :is(.compact, .entry, .status) {
+  background: var(--raised);
+  color: var(--ink);
+}
+[data-theme='night'] .panel :is(p, small, label),
+[data-theme='night'] .entry small {
+  color: var(--muted);
+}
+[data-theme='night'] .panel :is(input[type='time'], select, button) {
+  background: var(--raised);
+  color: var(--ink);
+}
+[data-theme='night'] .panel :is(button[aria-pressed='true'], .buttons button:first-child) {
+  background: var(--primary);
+  color: white;
+}

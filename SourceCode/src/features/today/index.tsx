@@ -1,3 +1,4 @@
+import { Ask, useAssistant } from '../ai/Assistant'
 import { isAndroid, ReminderSwitch } from '../../app/AndroidReminders'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -229,11 +230,21 @@ function Archive() {
 }
 
 export function SettingsPage() {
+  const ai = useAssistant()
   const { state, send, clear } = useApp()
   const navigate = useNavigate()
   const prefs = state.preferences
   return (
     <Page title="设置">
+      <section className="panel">
+        <h2>AI 杉团</h2>
+        <div>
+          {ai.connected
+            ? '本次会话已启用，刷新后需重新输入密钥。'
+            : '默认关闭。查记录无需联网，使用模型需自备密钥。'}
+        </div>
+        <Ask mode="settings" label="模型配置与数据授权" />
+      </section>
       <section className="panel">
         <h2>提醒与显示</h2>
         {[undefined, ...places].map((place) => (
@@ -295,7 +306,7 @@ export function SettingsPage() {
             checked={prefs.showAvatar}
             onChange={(e) => send({ type: 'preferences', patch: { showAvatar: e.target.checked } })}
           />
-          在学习、运动、休息页显示杉团
+          在首页、学习、运动、休息页显示杉团
         </label>
       </section>
       {isAndroid && (
@@ -311,7 +322,7 @@ export function SettingsPage() {
       <section className="panel">
         <h2>本机数据</h2>
         <p>
-          学习、运动与作息仅保存在
+          使用 AI 时，问题和选定的摘要会发送给模型服务商。原始记录保存在
           {isAndroid ? '本机应用内。' : '当前浏览器。请在同一个标签页中使用。'}
         </p>
         <Archive />
@@ -319,6 +330,7 @@ export function SettingsPage() {
           label="清空本机记录"
           message="将清空本应用的全部记录和偏好，操作无法撤销。"
           confirm={() => {
+            ai.reset()
             clear()
             navigate('/today')
           }}
