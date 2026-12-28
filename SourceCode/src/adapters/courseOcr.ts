@@ -28,6 +28,8 @@ export async function readSchedule(file: File, signal: AbortSignal, progress: (p
   const ready = createWorker('chi_sim', OEM.LSTM_ONLY, {
     workerPath,
     langPath: new URL('.', new URL(chinese, document.baseURI)).href,
+    // Android's asset packager unpacks .gz files and removes the suffix in the APK.
+    gzip: import.meta.env.MODE !== 'android',
     errorHandler: fail,
     corePath: corePath + '#js',
     cacheMethod: 'none',

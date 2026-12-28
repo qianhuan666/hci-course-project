@@ -8,6 +8,11 @@ test('P1 默认预览加载首页和按需加载的页面，刷新仍可用', as
       failed.push(res.url())
   })
   await page.goto('./')
+  await expect(page.getByRole('group', { name: '快速开始' })).toBeVisible()
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: /^健康(中心)?$/ })
+    .click()
   await expect(page.getByText('每周健康回顾', { exact: true })).toBeVisible()
   for (const [path, title] of [
     ['today/weekly', '每周健康回顾'],
