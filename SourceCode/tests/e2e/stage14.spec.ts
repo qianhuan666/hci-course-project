@@ -122,7 +122,8 @@ test('M05 减速、暂停、切普通计时和提前结束共用一条活动', a
   await expect(p.getByLabel('动作次数')).toHaveValue('1')
   await click(p, '增加一次')
   await click(p, '保存记录')
-  await expect(p.getByText('培养一个习惯', { exact: true })).toBeVisible()
+  await expect(p).toHaveURL(/#\/today$/)
+  await expect(p.getByRole('group', { name: '快速开始' })).toBeVisible()
   const snapshot = await state(p)
   expect(snapshot.activities).toHaveLength(1)
   expect(snapshot.activities[0]).toMatchObject({

@@ -117,6 +117,8 @@ test('H06 采纳、换一项与主动运动分开，反馈通过活动关联', a
     { choice: 'accept', kind: 'walk', place: 'outdoor', activityId: data.activities[0].id },
   ])
   expect(data.checkIns[0].activityId).toBe(data.activities[0].id)
+  await expect(page.getByText('换一个', { exact: true })).toHaveCount(0)
+  await page.clock.fastForward(600000)
   await page.getByText('换一个', { exact: true }).click()
   await page.getByRole('navigation').getByText('运动', { exact: true }).click()
   await page.getByText('开始运动').click()

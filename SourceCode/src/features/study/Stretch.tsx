@@ -52,16 +52,16 @@ function Pose({ index, seated }: { index: number; seated: boolean }) {
     >
       <defs>
         <marker id="guide-tip" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto">
-          <path d="M0 0L4 2L0 4" fill="#ad591d" />
+          <path d="M0 0L4 2L0 4" fill="var(--pose-guide, #ad591d)" />
         </marker>
       </defs>
-      <circle cx="160" cy="102" r="91" fill="#fcfbec" />
-      <circle cx="74" cy="47" r="20" fill="#ffde98" />
-      <g fill="#b5dfc9">
+      <circle cx="160" cy="102" r="91" fill="var(--pose-halo, #fcfbec)" />
+      <circle cx="74" cy="47" r="20" fill="var(--pose-light, #ffde98)" />
+      <g fill="var(--pose-leaves, #b5dfc9)">
         <path d="M47 171V94Q14 131 47 171M47 167Q66 108 85 122Q90 149 47 167" />
         <path d="M277 174Q240 152 247 127Q280 142 277 174M277 173Q263 113 290 103Q307 146 277 173" />
       </g>
-      <ellipse cx="160" cy="191" rx="105" ry="7" fill="#c9e4d6" />
+      <ellipse cx="160" cy="191" rx="105" ry="7" fill="var(--pose-shadow, #c9e4d6)" />
       {seated && (
         <g stroke="#a67954" strokeWidth="7" strokeLinecap="round">
           <path d="M121 147h78M128 148v38M192 148v38" />
@@ -75,7 +75,7 @@ function Pose({ index, seated }: { index: number; seated: boolean }) {
               ? 'M149 135L138 147L137 184M171 135L182 147L183 184'
               : 'M149 121L144 183M171 121L176 183'
           }
-          stroke="#335067"
+          stroke="var(--pose-trousers, #335067)"
           strokeWidth="18"
         />
         <path
@@ -115,7 +115,7 @@ function Pose({ index, seated }: { index: number; seated: boolean }) {
         </g>
       </g>
       <g
-        stroke="#ad591d"
+        stroke="var(--pose-guide, #ad591d)"
         strokeWidth="3.5"
         strokeLinecap="round"
         fill="none"

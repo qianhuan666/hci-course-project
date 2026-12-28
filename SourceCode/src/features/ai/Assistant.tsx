@@ -21,7 +21,7 @@ export type Launch = {
   scene?: ChatScene
   onFold?: () => void
   pausedCamera?: boolean
-  mode?: 'chat' | 'settings' | 'day' | 'week' | 'plan'
+  mode?: 'chat' | 'settings' | 'day' | 'week' | 'plan' | 'health' | 'listen'
   period?: Period
   caption?: string
   task?: string

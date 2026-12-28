@@ -80,6 +80,23 @@
 .panel .close:hover {
   background: #dcefe2;
 }
+[data-theme='night'] .panel {
+  background: var(--field);
+  border-color: var(--line);
+}
+[data-theme='night'] .panel[data-changed='true'] {
+  background: var(--study);
+  border-color: #af895c;
+}
+[data-theme='night'] .panel[data-changed='true'] strong {
+  color: var(--study-ink);
+}
+[data-theme='night'] .panel .close:hover {
+  background: var(--raised);
+}
+[data-theme='night'] .live::before {
+  background: #80dab2;
+}
 .privacy {
   font-size: 13px;
 }

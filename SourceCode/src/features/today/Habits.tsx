@@ -1,3 +1,4 @@
+import { HealthBack } from './HealthBack'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Award, Check, Footprints, Sprout } from 'lucide-react'
@@ -181,7 +182,7 @@ export default function Habits() {
   return (
     <div className={campus.page}>
       <CampusHeader title="健康习惯" now={now} />
-      <Link to="/today">返回今天</Link>
+      <HealthBack />
       <div className={css.layout}>
         <div className={css.stack}>
           {editing || !h ? (

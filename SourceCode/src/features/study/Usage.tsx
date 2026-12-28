@@ -120,7 +120,11 @@ export function Usage() {
   const today = dayKey(now)
   const [query, setQuery] = useSearchParams()
   const editing = state.readings.find((r) => r.id === query.get('reading'))
-  const [picked, setPicked] = useState('')
+  const [picked, setPicked] = useState(() => {
+    const date = query.get('day') ?? ''
+    const time = campusTime(date + 'T00:00')
+    return Number.isFinite(time) && time >= 0 && time <= now && dayKey(time) === date ? date : ''
+  })
   const date = editing ? dayKey(editing.start) : picked || today
   const [screen, setScreen] = useState(false)
   const [selected, select] = useState<string>()

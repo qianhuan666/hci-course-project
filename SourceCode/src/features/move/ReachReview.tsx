@@ -1,3 +1,4 @@
+import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { useApp } from '../../app/state'
@@ -21,12 +22,13 @@ export function ReachReview({
   onExit: (saved: boolean) => void
   onAgain: () => void
 }) {
-  const { send } = useApp()
+  const { state, send } = useApp()
   const plan = activity.challenge
   const [answer, setAnswer] = useState(count === undefined ? '' : String(count))
   const [duration, setDuration] = useState(String(Math.min(86400, seconds)))
   const [after, setAfter] = useState<string>()
   const total = answer === '' ? null : Number(answer)
+  const limit = activityLimit(state, activity)
   const actual = Number(duration)
   const corrected = count !== undefined && total !== count
   const detectedBy = activity.countSource === 'sensor' ? '手机传感器识别' : '相机识别'
@@ -83,11 +85,12 @@ export function ReachReview({
           required
           type="number"
           min="0"
-          max="86400"
+          max={limit}
           value={duration}
           onChange={(e) => setDuration(e.target.value)}
         />
       </label>
+      {actual > limit && <p role="alert">请核对实际时长，最多可记 {limit} 秒。</p>}
       <label htmlFor="reach-count">动作次数</label>
       <div className={styles.stepper}>
         <button

@@ -1,8 +1,21 @@
-import { AssistantProvider } from '../features/ai/Assistant'
+import { AssistantProvider, useAssistant } from '../features/ai/Assistant'
 import { AndroidReminders } from './AndroidReminders'
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, useLayoutEffect, useSyncExternalStore, lazy, Suspense } from 'react'
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
-import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
+import {
+  BookOpen,
+  Footprints,
+  Moon,
+  LayoutGrid,
+  Settings,
+  ShieldCheck,
+  HeartPulse,
+  CalendarDays,
+  ChartNoAxesColumn,
+  NotebookPen,
+  MessageCircle,
+  type LucideIcon,
+} from 'lucide-react'
 import { RestNotice, NapPage } from '../features/rest/Nap'
 import { SoundProvider, MiniPlayer } from '../features/rest/SoundPlayer'
 import { SessionNotice } from '../ui/Session'
@@ -29,16 +42,48 @@ const Stretch = lazy(() =>
   import('../features/study/Stretch').then((m) => ({ default: m.Stretch })),
 )
 const Review = lazy(() => import('../features/move/Review'))
+const HealthCenter = lazy(() => import('../features/today/HealthCenter'))
+const Schedule = lazy(() => import('../features/today/Schedule'))
+const Mirror = lazy(() => import('../features/move/Mirror'))
+const Mood = lazy(() => import('../features/today/Mood'))
 const RoutesPage = lazy(() => import('../features/move/RoutesPage'))
 const Reach = lazy(() => import('../features/move/Reach'))
 const defaults = createServices()
-const entries = [
-  ['/today', '今天', LayoutGrid],
+type Entry = readonly [string, string, LucideIcon]
+const today: Entry = ['/today', '今天', LayoutGrid]
+const health: Entry = ['/health', '健康中心', HeartPulse]
+const activities: Entry[] = [
   ['/study', '学习', BookOpen],
   ['/move', '运动', Footprints],
   ['/rest', '休息', Moon],
-  ['/settings', '设置', Settings],
-] as const
+]
+const desktopGroups: [string, Entry[]][] = [
+  ['日常', [today, ['/today/schedule', '日程课表', CalendarDays]]],
+  ['健康活动', activities],
+  [
+    '健康管理',
+    [
+      health,
+      ['/today/trends', '数据趋势', ChartNoAxesColumn],
+      ['/today/mood', '情绪日记', NotebookPen],
+    ],
+  ],
+]
+const phoneEntries: Entry[] = [today, ...activities, ['/health', '健康', HeartPulse]]
+const phoneQuery = window.matchMedia?.('(max-width: 900px)')
+function listenWidth(update: () => void) {
+  phoneQuery?.addEventListener('change', update)
+  return () => phoneQuery?.removeEventListener('change', update)
+}
+function currentEntry(path: string, phone: boolean) {
+  if (path === '/today/schedule') return phone ? '/today' : path
+  if (path === '/today/mood' || path === '/today/trends') return phone ? '/health' : path
+  if (path === '/today/habits' || path === '/today/weekly') return '/health'
+  const section = path.split('/')[1]
+  if (['nap', 'wind-down', 'sleep', 'break'].includes(section ?? '')) return '/rest'
+  if (section === 'records') return '/today'
+  return '/' + section
+}
 function StudyVisibility() {
   const { send } = useApp()
   const { pathname } = useLocation()
@@ -62,16 +107,58 @@ function StudyVisibility() {
 }
 function Navigation() {
   const { pathname } = useLocation()
-  const section = pathname.split('/')[1]
-  const active = ['nap', 'wind-down', 'sleep'].includes(section ?? '') ? '/rest' : '/' + section
+  const { open } = useAssistant()
+  const phone = useSyncExternalStore(listenWidth, () => phoneQuery?.matches ?? false)
+  const active = currentEntry(pathname, phone)
+  useLayoutEffect(() => {
+    if (pathname === '/health' || pathname.startsWith('/today/')) window.scrollTo(0, 0)
+  }, [pathname])
+  const item = ([to, label, Icon]: Entry) => (
+    <Link
+      key={to}
+      to={to}
+      aria-current={active === to ? 'page' : undefined}
+      onClick={() => window.scrollTo(0, 0)}
+    >
+      <Icon size={21} aria-hidden="true" />
+      {label}
+    </Link>
+  )
   return (
     <nav aria-label="主导航">
-      {entries.map(([to, label, Icon]) => (
-        <Link key={to} to={to} aria-current={active === to ? 'page' : undefined}>
-          <Icon size={21} />
-          {label}
-        </Link>
-      ))}
+      {phone ? (
+        phoneEntries.map(item)
+      ) : (
+        <>
+          {desktopGroups.map(([name, links]) => (
+            <div key={name} className={styles.group}>
+              <small>{name}</small>
+              {links.map(item)}
+            </div>
+          ))}
+          <div className={styles.utilities}>
+            <button
+              onClick={() =>
+                open({
+                  mode: 'chat',
+                  scene:
+                    active === '/study'
+                      ? 'study'
+                      : active === '/move'
+                        ? 'move'
+                        : active === '/rest'
+                          ? 'rest'
+                          : 'today',
+                })
+              }
+            >
+              <MessageCircle size={21} aria-hidden="true" />
+              AI 杉团
+            </button>
+            {item(['/settings', '设置', Settings])}
+          </div>
+        </>
+      )}
     </nav>
   )
 }
@@ -103,6 +190,38 @@ export default function App({ services = defaults }) {
                   <SessionNotice />
                   <Routes>
                     <Route path="/today" element={<Today />} />
+                    <Route
+                      path="/health"
+                      element={
+                        <Suspense fallback={<p role="status">正在打开健康中心…</p>}>
+                          <HealthCenter />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/today/schedule"
+                      element={
+                        <Suspense fallback={<p role="status">正在打开日程…</p>}>
+                          <Schedule />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/move/mirror"
+                      element={
+                        <Suspense fallback={<p role="status">正在打开分身…</p>}>
+                          <Mirror />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/today/mood"
+                      element={
+                        <Suspense fallback={<p role="status">正在打开日历…</p>}>
+                          <Mood />
+                        </Suspense>
+                      }
+                    />
                     <Route path="/today/trends" element={<Trends />} />
                     <Route
                       path="/today/habits"

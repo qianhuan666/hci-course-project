@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
+  ScanLine,
   Hand,
   PlayCircle,
   Trees,
@@ -293,7 +294,9 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
         </Link>
         <button type="button" onClick={onWalk}>
           <History size={18} />
-          刚刚走过
+          <span>
+            刚刚走过<small>补记运动</small>
+          </span>
         </button>
         <Link to="/move/review">
           <ChartColumn size={18} />
@@ -309,19 +312,21 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
   const { state, send, place } = useApp()
   const navigate = useNavigate()
   const origin = useLocation().state
+  const [sport, pick] = useState<Sport>('walk')
+  const [name, setName] = useState('')
   const requested = campusTime(origin?.date + 'T12:00')
   const initialEnd = Number.isFinite(requested) && requested < now ? requested : now
   const [from, setFrom] = useState(() => localInput(initialEnd - 300000))
   const [to, setTo] = useState(() => localInput(initialEnd))
   const finish = (feedbackId: string) =>
     origin?.panel === 'trends'
-      ? navigate('/today/trends' + origin.search, { replace: true, state: { feedbackId } })
+      ? navigate('/today/trends' + (origin.search ?? ''), { replace: true, state: { feedbackId } })
       : navigate('/today', { state: { feedbackId } })
   const start = campusTime(from)
   const end = campusTime(to)
   const issue = walkIssue(state, start, end, now)
   const conflict = issue ? timeConflict(state, start, end, now) : undefined
-  const merged = conflict && mergeWalk(state, start, end, now)
+  const merged = sport === 'walk' && conflict && mergeWalk(state, start, end, now)
   const period = (from: number, to: number) =>
     localInput(from).replace('T', ' ') + ' – ' + localInput(to).replace('T', ' ')
   const study =
@@ -338,10 +343,42 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
       onSubmit={(e) => {
         e.preventDefault()
         if (issue) return
-        const id = send({ type: 'logWalk', start, end, place })
+        const id = send(
+          sport === 'walk'
+            ? { type: 'logWalk', start, end, place }
+            : { type: 'logSport', kind: sport, name, start, end, place },
+        )
         finish('a-' + id)
       }}
     >
+      <div className={prep.logSports}>
+        <label>
+          补记项目
+          <select
+            value={sport}
+            onChange={(e) => {
+              pick(e.target.value as Sport)
+              setName('')
+            }}
+          >
+            <option value="walk">步行</option>
+            <option value="run">跑步</option>
+            <option value="ball">球类</option>
+            <option value="other">自由运动 / 其他</option>
+          </select>
+        </label>
+        {sport !== 'walk' && (
+          <label>
+            项目名称（选填）
+            <input
+              value={name}
+              maxLength={60}
+              placeholder={sport === 'ball' ? '例如，羽毛球' : '例如，骑行'}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
       <div className={styles.fields}>
         <label>
           开始时间
@@ -391,7 +428,9 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
           )}
         </div>
       ) : (
-        <p role="status">步行 {(end - start) / 60000} 分钟，将计入结束当天的运动时长。</p>
+        <p role="status">
+          {name.trim() || labels[sport]} {(end - start) / 60000} 分钟，将计入结束当天的运动时长。
+        </p>
       )}
       <div className={styles.bottom}>
         <button className={styles.link} type="button" onClick={back}>
@@ -400,7 +439,7 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
         </button>
         <button className={styles.start} disabled={!!issue}>
           <Check size={18} />
-          保存步行
+          {sport === 'walk' ? '保存步行' : '保存运动'}
         </button>
       </div>
     </form>
@@ -448,6 +487,12 @@ function MotionPractice() {
           <AvatarSlot decorative pose="move" />
         </div>
       </div>
+      <Link to="/move/mirror">
+        <ScanLine />
+        <span>
+          杉团分身<small>实时模仿</small>
+        </span>
+      </Link>
       <Link to="/move/reach?mode=lesson">
         <PlayCircle />{' '}
         <span>
@@ -483,7 +528,7 @@ export function Move() {
   const heading = active
     ? '先回到当前活动'
     : log
-      ? '补记刚才的步行'
+      ? '补记运动'
       : quiet
         ? '安静地动一动'
         : '今天也要动一动！'

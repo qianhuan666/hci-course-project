@@ -1,0 +1,75 @@
+.wrap {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--scene-line);
+  margin-top: 7px;
+  padding-top: 3px;
+  min-width: 0;
+}
+.wrap .toggle,
+.rows a,
+.rows button {
+  color: var(--scene-link);
+  background: none;
+  width: 100%;
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 5px 6px;
+}
+.wrap .toggle {
+  display: flex;
+  justify-content: start;
+  gap: 7px;
+}
+.wrap .toggle svg:last-child {
+  margin-left: auto;
+}
+.toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.rows a,
+.rows button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 6px;
+  align-items: center;
+  text-align: left;
+  color: var(--scene-ink);
+}
+.rows span {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.rows a:hover,
+.wrap button:hover {
+  background: var(--scene-hover);
+}
+.rows label {
+  color: inherit;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--scene-line);
+}
+.rows small {
+  color: inherit;
+  opacity: 0.85;
+  display: block;
+  font-size: 13px;
+  padding: 0 5px 10px;
+}
+@media (min-width: 900px) {
+  .rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .rows label,
+  .rows small {
+    grid-column: 1/-1;
+  }
+}

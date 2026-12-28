@@ -55,7 +55,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
     const id = meta(stamp, 's').id
     const previous = s.studies.find((v) => v.id === c.previousId)
     const windDown = previous && s.windDowns.find((w) => w.studyId === previous.id)
-    s.preferences.intervalSec = c.intervalSec
+    if (!c.firstOnly) s.preferences.intervalSec = c.intervalSec
     s.studies.unshift({
       ...meta(stamp, 's'),
       title: c.title.trim() || '自习',
@@ -67,7 +67,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       seatedSpans: c.seated ? [{ start: now, end: null }] : [],
     })
     s.runtime = { activeRef: { kind: 'study', id } }
-    schedule(s, id, stamp)
+    schedule(s, id, stamp, c.intervalSec)
     return
   }
   if (!study || currentActivity(s) || ('studyId' in c && c.studyId !== study.id)) return
@@ -140,6 +140,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       if (!running || !r || r.id !== c.reminderId || now < r.dueAt || r.state === 'muted') return
       if (s.runtime.pendingUndo && s.runtime.pendingUndo.prior.id !== r.id)
         delete s.runtime.pendingUndo
+      const prior = { ...r }
       const start = r.hiddenAt
       // Old pending reminders only prove the page was hidden through the due time.
       const returnedAt = r.returnedAt ?? r.dueAt
@@ -159,12 +160,12 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
           mode: 'backfill' as const,
           windowStart: start,
           windowEnd: returnedAt,
-          confirmedAt: now,
+          confirmedAt: returnedAt,
           deductSec: null,
         }
         const activity = meta(stamp, 'a')
         s.runtime.pendingUndo = {
-          prior: { ...r },
+          prior,
           breakId: interval.id,
           activityId: activity.id,
           activityRevision: 1,
@@ -177,7 +178,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
           breakId: interval.id,
           status: 'confirmed',
           startedAt: null,
-          endedAt: null,
+          endedAt: returnedAt,
           plannedSec: null,
           actualSec: null,
           runningSpans: [],
@@ -187,8 +188,11 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
         })
         schedule(s, study.id, stamp)
       } else if (c.choice === 'skip') schedule(s, study.id, stamp)
-      else if (c.choice === 'later') schedule(s, study.id, stamp, 300)
-      else {
+      else if (c.choice === 'later') {
+        schedule(s, study.id, stamp, 300)
+        const upcoming = currentReminder(s)
+        if (upcoming) upcoming.postponements = (r.postponements ?? 0) + 1
+      } else {
         if (c.choice === 'mute') r.state = 'muted'
         if (c.choice === 'defer') r.state = 'deferred'
         touch(r, now)

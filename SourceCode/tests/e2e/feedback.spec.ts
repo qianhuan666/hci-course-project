@@ -34,6 +34,8 @@ test('首页状态与短休感受分开，选择后换一种，按地点解释�
   const hero = page.getByRole('region', { name: '当前状态' })
   await expect(hero).toContainText('这次，换个方式吧')
   await page.getByLabel('选择场景').selectOption('dorm')
+  await expect(hero.getByText('为什么推荐')).toHaveCount(0)
+  await page.clock.fastForward(600000)
   await expect(hero).toContainText('让眼睛休息一会儿')
   await page.getByLabel('选择场景').selectOption('library')
   await hero.getByText('为什么推荐').click()

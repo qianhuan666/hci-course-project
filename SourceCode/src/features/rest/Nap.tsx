@@ -1,3 +1,4 @@
+import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, Pause, Play, Square, MoonStar, Plus, Sunrise } from 'lucide-react'
 import { Link, useNavigate, useLocation, useParams } from 'react-router-dom'
@@ -191,8 +192,9 @@ function NapResult({
   const [error, setError] = useState(false)
   const planned = activity.plannedSec ?? 0
   const [value, setValue] = useState(seconds > planned + 60 ? '' : String(Math.min(seconds, 86400)))
+  const limit = activityLimit(state, activity)
   const actual = Number(value)
-  const valid = value !== '' && Number.isInteger(actual) && actual >= 0 && actual <= 86400
+  const valid = value !== '' && Number.isInteger(actual) && actual >= 0 && actual <= limit
   const activityId = activity.id
   return (
     <section data-focus className={css.result}>
@@ -241,11 +243,12 @@ function NapResult({
             name="seconds"
             required
             min="0"
-            max="86400"
+            max={limit}
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
         </label>
+        {actual > limit && <p role="alert">请核对实际时长，最多可记 {limit} 秒。</p>}
         {seconds > planned + 60 && <p>计时超过原计划，请按实际休息时长填写。</p>}
         <span>现在感觉如何？（选填）</span>
         <div className={css.options}>

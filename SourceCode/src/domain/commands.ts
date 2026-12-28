@@ -1,3 +1,4 @@
+import type { DiaryEntry, HealthPlan } from './wellbeing'
 import type {
   SoundPlan,
   HabitConfig,
@@ -20,7 +21,14 @@ export type StudyCommand =
   | { type: 'logStress'; studyId: string; reason: string; shared: boolean }
   | { type: 'studyView'; visible: boolean }
   | { type: 'recordFatigue'; studyId: string; tags: FatigueLabel[] }
-  | { type: 'startStudy'; title: string; seated: boolean; previousId?: string; intervalSec: number }
+  | {
+      type: 'startStudy'
+      title: string
+      seated: boolean
+      previousId?: string
+      intervalSec: number
+      firstOnly?: boolean
+    }
   | {
       type: 'toggleSeat' | 'restoreReminder' | 'pauseStudy' | 'resumeStudy' | 'endStudy'
       studyId: string
@@ -58,6 +66,14 @@ export type MoveCommand =
   | { type: 'setGoal'; goal: Pick<Goal, 'unit' | 'target'>; nextWeek: boolean }
   | { type: 'pauseGoal'; paused: boolean }
   | { type: 'cancelNextGoal' }
+  | {
+      type: 'logSport'
+      kind: 'run' | 'ball' | 'other'
+      name: string
+      start: number
+      end: number
+      place?: Place
+    }
   | { type: 'logWalk'; start: number; end: number; place?: Place; mergeId?: string }
   | {
       type: 'startActivity'
@@ -122,6 +138,12 @@ export type TodayCommand =
   | { type: 'checkIn'; answer: string | null; phase: 'before' | 'after'; activityId: string }
   | { type: 'tryAnother'; activityId: string; enabled: boolean }
 
-export type Command = StudyCommand | MoveCommand | RestCommand | TodayCommand
+export type CareCommand =
+  | { type: 'timetable'; table: import('./timetable').Timetable }
+  | { type: 'diary'; date: string; entry?: DiaryEntry }
+  | { type: 'editStress'; id: string; reason: string }
+  | { type: 'healthPlan'; plan?: HealthPlan }
+  | { type: 'fit'; activityId: string; fit?: import('./model').CheckIn['fit'] }
+export type Command = CareCommand | StudyCommand | MoveCommand | RestCommand | TodayCommand
 export type Stamp = { now: number; id: string }
 export type Action = { command: Command; stamp: Stamp }

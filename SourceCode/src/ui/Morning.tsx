@@ -1,3 +1,4 @@
+import { dayKey } from '../domain/time'
 import { Sunrise, MoonStar, Sun, Check, ChevronDown } from 'lucide-react'
 import { useApp } from '../app/state'
 import type { Morning } from '../domain/model'
@@ -26,7 +27,7 @@ export function morningText(entry?: Morning) {
     .join(' · ')
 }
 export function MorningCard({ date, compact = false }: { date: string; compact?: boolean }) {
-  const { state, send } = useApp()
+  const { state, send, services } = useApp()
   const entry = state.mornings.find((r) => r.date === date)
   const content = (
     <div className={styles.body}>
@@ -77,6 +78,23 @@ export function MorningCard({ date, compact = false }: { date: string; compact?:
           )
         })}
       </div>
+      {entry?.energy &&
+        date === dayKey(services.clock.now()) &&
+        state.preferences.showHomeAdvice && (
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={state.preferences.morningAdviceDate === date}
+              onChange={(e) =>
+                send({
+                  type: 'preferences',
+                  patch: { morningAdviceDate: e.target.checked ? date : undefined },
+                })
+              }
+            />
+            允许杉团用晨间精力调整今天的建议
+          </label>
+        )}
     </div>
   )
   if (compact)

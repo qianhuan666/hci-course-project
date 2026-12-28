@@ -114,7 +114,7 @@ export interface Services {
     exercise: import('../domain/exerciseRecognition').VideoExercise,
   ) => ExercisePosePort
   stretchCounter: (video: HTMLVideoElement) => StretchPosePort
-  postureCamera: (video: HTMLVideoElement) => PoseCameraPort
+  postureCamera: (video: HTMLVideoElement, interval?: number) => PoseCameraPort
   poseCounter: (
     video: HTMLVideoElement,
     side: 'left' | 'right',

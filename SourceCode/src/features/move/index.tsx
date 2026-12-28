@@ -1,3 +1,4 @@
+import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Workout } from './Workout'
@@ -23,6 +24,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'break' }) {
   if (!activity || activity.id !== id || (isMove(activity) ? 'move' : activity.kind) !== mode)
     return <Missing to="/today" />
   if (mode === 'move') return <Workout key={activity.id} activity={activity} now={now} />
+  const limit = activityLimit(state, activity)
   const seconds = elapsed(activity.runningSpans, now)
   const remaining = restRemaining(activity, now)
   const breakDone = mode === 'break' && remaining <= 0
@@ -103,11 +105,12 @@ export function ActivityPage({ mode }: { mode: 'move' | 'break' }) {
             type="number"
             name="seconds"
             min="0"
-            max="86400"
+            max={limit}
             required
             defaultValue={Math.min(seconds, 86400)}
           />
         </label>
+        {limit < 86400 && <small>关联学习间歇最多可记 {limit} 秒，请核对实际时长。</small>}
       </div>
       <div className="row">
         <button>保存记录</button>

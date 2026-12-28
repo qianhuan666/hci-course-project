@@ -783,3 +783,33 @@
   min-height: var(--action-height);
   padding-block: 0;
 }
+
+.logSports {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+.logSports select,
+.logSports input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 10px;
+  font: inherit;
+}
+.shortcuts button small {
+  font-weight: 500;
+  font-size: 12px;
+  display: block;
+}
+.columns .side .practice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.columns .side .practice > div {
+  grid-column: 1/-1;
+}

@@ -2,7 +2,7 @@ import type { RestCommand, Stamp } from '../commands'
 import { soundPlan, type Snapshot } from '../model'
 import { currentActivity, currentStudy } from '../selectors'
 import { campusTime, dayKey } from '../time'
-import { timeConflict } from '../selectors/conflicts'
+import { sleepConflict } from '../selectors/conflicts'
 import { finish, meta, touch } from './shared'
 
 export function validSleepPoint(at: number, now: number) {
@@ -40,6 +40,8 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     if (c.score === null) {
       if (!row) return
       delete row[c.field]
+      if (c.field === 'energy' && s.preferences.morningAdviceDate === c.date)
+        delete s.preferences.morningAdviceDate
       if (!row.quality && !row.energy) s.mornings = s.mornings.filter((r) => r !== row)
     } else if (Number.isInteger(c.score) && c.score >= 1 && c.score <= 5) {
       if (row) row[c.field] = c.score
@@ -119,7 +121,7 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     !validSleepPoint(c.asleepAt, stamp.now) ||
     !validSleepPoint(c.awakeAt, stamp.now) ||
     c.asleepAt >= c.awakeAt ||
-    timeConflict(s, c.asleepAt, c.awakeAt, stamp.now, c.recordId)
+    sleepConflict(s, c.asleepAt, c.awakeAt, stamp.now, c.recordId)
   )
     return
   const existing = s.sleep.find((r) => r.id === c.recordId)

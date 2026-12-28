@@ -6,7 +6,7 @@ import { currentStudy, currentActivity, durationInfo, mergeWalk, walkIssue } fro
 import { dayKey, closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
 import { clearSwitch, todayRule } from './today'
-import { isManualWalk } from '../selectors/conflicts'
+import { activityLimit, isManualMovement } from '../selectors/conflicts'
 
 function openStudyBreak(s: Snapshot, studyId: string, start: number, stamp: Stamp) {
   const open = s.breaks.find((b) => b.id === s.runtime.openBreakId)
@@ -67,9 +67,14 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     }
     return
   }
-  if (c.type === 'logWalk') {
+  if (c.type === 'logWalk' || c.type === 'logSport') {
+    if (
+      c.type === 'logSport' &&
+      (!['run', 'ball', 'other'].includes(c.kind) || c.name.trim().length > 60)
+    )
+      return
     if (active) return
-    if (c.mergeId) {
+    if (c.type === 'logWalk' && c.mergeId) {
       const merged = mergeWalk(s, c.start, c.end, now)
       if (!merged || merged.row.id !== c.mergeId) return
       const { row, from, to } = merged
@@ -84,7 +89,8 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     if (walkIssue(s, c.start, c.end, now)) return
     s.activities.unshift({
       ...meta(stamp, 'a'),
-      kind: 'walk',
+      kind: c.type === 'logSport' ? c.kind : 'walk',
+      name: c.type === 'logSport' ? c.name.trim() || undefined : undefined,
       place: c.place,
       status: 'confirmed',
       startedAt: c.start,
@@ -135,7 +141,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     )
       return
     const b = study && openStudyBreak(s, study.id, start, stamp)
-    if (b) b.confirmedAt ??= now
+    if (b) b.confirmedAt ??= end
     const a = meta(stamp, 'a')
     s.activities.unshift({
       ...a,
@@ -231,17 +237,17 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     const row = s.activities.find((a) => a.id === c.activityId && a.status === 'confirmed')
     if (!row || !Number.isSafeInteger(c.seconds) || c.seconds < 0) return
     if (
-      c.seconds > 86400 ||
+      c.seconds > activityLimit(s, row) ||
       (c.count != null && (!Number.isSafeInteger(c.count) || c.count < 0 || c.count > 999999))
     )
       return
     const b = s.breaks.find((b) => b.id === row.breakId)
-    if (!c.period && isManualWalk(row) && walkIssue(s, row.startedAt, row.endedAt, now, row.id))
+    if (!c.period && isManualMovement(row) && walkIssue(s, row.startedAt, row.endedAt, now, row.id))
       return
     if (c.period) {
       const { start, end } = c.period
       if (
-        !isManualWalk(row) ||
+        !isManualMovement(row) ||
         walkIssue(s, start, end, now, row.id) ||
         end - start !== c.seconds * 1000
       )
@@ -324,12 +330,13 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     case 'confirmActivity':
       if (
         !Number.isSafeInteger(c.seconds) ||
+        c.seconds > activityLimit(s, active, active.runningSpans.at(-1)?.end ?? stopAt) ||
         c.seconds < 0 ||
         (c.count !== null && (!Number.isSafeInteger(c.count) || c.count < 0))
       )
         return
       closeSpan(active.runningSpans, stopAt)
-      active.endedAt = now
+      active.endedAt = active.runningSpans.at(-1)?.end ?? stopAt
       active.status = 'confirmed'
       active.actualSec = c.seconds
       active.count = c.count
@@ -342,7 +349,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       active.corrected = c.corrected || !!active.countCorrected
       clearSwitch(s, active.place, now)
       if (b) {
-        b.confirmedAt ??= now
+        b.confirmedAt ??= active.endedAt
         touch(b, now)
       }
       delete s.runtime.activeRef

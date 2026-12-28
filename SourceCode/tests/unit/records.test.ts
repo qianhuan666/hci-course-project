@@ -12,7 +12,7 @@ import { campusTime } from '../../src/domain/time'
 import { ManualCounter } from '../../src/adapters/defaults'
 
 describe('学习与运动共用同一段记录', () => {
-  it('T01 补记三分钟后可撤销，重复返回不再询问', () => {
+  it('T01 补记三分钟后可撤销，重复返回保留原核实区间', () => {
     const ctx = libraryReturn()
     const { send } = ctx
     const original = ctx.state
@@ -31,7 +31,8 @@ describe('学习与运动共用同一段记录', () => {
     expect(original.breaks).toHaveLength(0)
     send({ type: 'undoBreak', breakId: 'b-4' })
     send({ type: 'visibility', hidden: false })
-    expect(current()?.hiddenAt).toBeUndefined()
+    expect(current()?.hiddenAt).toBe(at('14:47'))
+    expect(current()?.returnedAt).toBe(at('14:52'))
     expect(current()?.dueAt).toBe(at('14:50'))
     expect(sec()).toBe(52 * 60)
     expect(ctx.state.activities).toEqual([])

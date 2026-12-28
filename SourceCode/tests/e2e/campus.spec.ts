@@ -4,6 +4,8 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/#/today')
 })
 test('学习、活动、暂停恢复和本机记录', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-17T12:30:00+08:00') })
+  await page.reload()
   await page.getByText('专注学习').click()
   await page.getByLabel('学习任务').fill('人机交互')
   await page.getByRole('button', { name: '开始学习' }).click()
@@ -11,6 +13,7 @@ test('学习、活动、暂停恢复和本机记录', async ({ page }) => {
   await page.getByLabel('进度便签').fill('核对图 3')
   await page.getByText('走一走').click()
   await page.getByText('开始运动').click()
+  await page.clock.fastForward(360000)
   await page.getByText('结束运动').click()
   await page.getByText('修改运动记录').click()
   await page.getByLabel('实际时长').fill('360')

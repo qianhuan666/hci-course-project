@@ -1,3 +1,4 @@
+import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -154,8 +155,9 @@ function Results({
   const seconds = elapsed(activity.runningSpans, now)
   const [value, setValue] = useState(String(Math.min(seconds, 86400)))
   const [error, setError] = useState(false)
+  const limit = activityLimit(state, activity)
   const actual = Number(value)
-  const valid = value !== '' && Number.isInteger(actual) && actual >= 0 && actual <= 86400
+  const valid = value !== '' && Number.isInteger(actual) && actual >= 0 && actual <= limit
   const mode = recognitionMode(activity)
   const steps = mode === 'steps'
   const study = currentStudy(state)
@@ -251,7 +253,7 @@ function Results({
             <input
               type="number"
               min="0"
-              max="86400"
+              max={limit}
               required
               value={value}
               onChange={(e) => setValue(e.target.value)}
@@ -259,7 +261,11 @@ function Results({
           </label>
           {!mode && <CountField activityId={activity.id} />}
         </details>
-        {!valid && <p role="alert">请输入 0 至 86400 之间的整数秒数。</p>}
+        {!valid && (
+          <p role="alert">
+            请输入 0 至 {limit} 之间的整数秒数。{limit < 86400 && '请核对关联学习间歇。'}
+          </p>
+        )}
         {error && <p role="alert">记录尚未保存，输入已保留。请检查本机存储后重试。</p>}
         {study && <p>保存后返回学习任务「{study.title}」</p>}
         <button disabled={!valid} className={css.save}>

@@ -1,7 +1,8 @@
+import { HealthBack } from './HealthBack'
 import { Ask } from '../ai/Assistant'
 import { useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ChartNoAxesColumn, List, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChartNoAxesColumn, List, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { trendDays, dayMs } from '../../domain/selectors/progress'
 import { currentActivity } from '../../domain/selectors'
@@ -164,9 +165,7 @@ export function Trends() {
   return (
     <div className={campus.page}>
       <CampusHeader now={now} title="健康趋势" />
-      <Link to="/today">
-        <ArrowLeft size={15} /> 返回今天
-      </Link>
+      <HealthBack />
       <section className={styles.card}>
         <div className={styles.bar}>
           <h2>

@@ -1,3 +1,4 @@
+import { fitOptions } from '../domain/wellbeing'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -266,6 +267,54 @@ export function ActivityFeedback({
             )}
           </div>
           {after.tryAnother && <SwitchNote place={activity.place} />}
+          <details className={styles.fit} open={after.fit ? true : undefined}>
+            <summary>这种安排适合我吗？{after.fit ? ' · ' + after.fit.value : '（选填）'}</summary>
+            <div className={styles.bar}>
+              {fitOptions.map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={after.fit?.value === value}
+                  onClick={() =>
+                    send({
+                      type: 'fit',
+                      activityId: activity.id,
+                      fit: { value, personalize: false },
+                    })
+                  }
+                >
+                  {value}
+                </button>
+              ))}
+              {after.fit && (
+                <button
+                  type="button"
+                  className={styles.link}
+                  onClick={() => send({ type: 'fit', activityId: activity.id })}
+                >
+                  清除评价
+                </button>
+              )}
+            </div>
+            {after.fit &&
+              after.fit.value !== '说不准' &&
+              ['walk', 'break', 'other'].includes(activity.kind) && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={after.fit.personalize}
+                    onChange={(e) =>
+                      send({
+                        type: 'fit',
+                        activityId: activity.id,
+                        fit: { value: after.fit!.value, personalize: e.target.checked },
+                      })
+                    }
+                  />
+                  活动反馈后 7 天内，用于同场景的首页推荐
+                </label>
+              )}
+          </details>
         </>
       )}
     </section>

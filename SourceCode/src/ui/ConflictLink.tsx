@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { TimeConflict } from '../domain/selectors/conflicts'
-import { localInput } from '../domain/time'
+import { dayKey, localInput } from '../domain/time'
 import { activePath } from '../domain/selectors'
 import { useApp } from '../app/state'
 import { labels } from './common'
@@ -9,6 +9,15 @@ export function ConflictLink({ conflict, origin }: { conflict: TimeConflict; ori
   const { state } = useApp()
   const { kind, id, start, end } = conflict
   const active = kind === 'activity' && conflict.activity.status !== 'confirmed'
+  if (kind === 'study')
+    return (
+      <p>
+        重叠记录 ·{' '}
+        <Link to={'/study/usage?day=' + dayKey(Math.max(start, end - 1))} state={origin}>
+          查看学习计时 · {localInput(start).replace('T', ' ')} – {localInput(end).replace('T', ' ')}
+        </Link>
+      </p>
+    )
   const label =
     kind === 'activity' ? labels[conflict.activity.kind] : kind === 'reading' ? '纸质阅读' : '睡眠'
   const path =

@@ -140,7 +140,7 @@ test('L07 摄像头识别失败时可以重试或退出，不产生虚假练习�
       value: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')),
     })
   })
-  await page.getByText('肩颈放松', { exact: true }).click()
+  await page.getByRole('link', { name: '肩颈放松', exact: true }).click()
   const region = page.getByRole('region', { name: '肩颈放松练习' })
   await page.getByText('开始摄像头识别').click()
   await expect(region).toContainText('未获得摄像头权限')
@@ -157,4 +157,21 @@ test('L07 摄像头识别失败时可以重试或退出，不产生虚假练习�
       JSON.parse(localStorage.getItem('campus-health.snapshot') ?? '{"activities":[]}').activities,
   )
   expect(stretches).not.toContainEqual(expect.objectContaining({ kind: 'stretch' }))
+})
+
+test('L07 夜间肩颈示范和坐姿提示采用深色背景，文字保持浅色', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-17T22:00:00+08:00'))
+  await page.reload()
+  await expect(page.locator('[data-theme]')).toHaveAttribute('data-theme', 'night')
+  await page.getByRole('button', { name: '坐姿提示', exact: true }).click()
+  const panel = page.getByRole('region', { name: '坐姿提示' })
+  await expect(panel).toHaveCSS('background-image', 'none')
+  await expect(panel).toHaveCSS('background-color', 'rgb(32, 42, 69)')
+  await page.getByRole('button', { name: '关闭坐姿提示' }).click()
+  await page.getByRole('link', { name: '肩颈放松', exact: true }).click()
+  await page.getByRole('button', { name: '展开双臂' }).click()
+  const stage = page.getByRole('img', { name: /展开双臂示范/ }).locator('..')
+  await expect(stage).toHaveCSS('background-image', 'none')
+  await expect(stage).toHaveCSS('background-color', 'rgb(32, 42, 69)')
+  await expect(stage.locator('p')).toHaveCSS('color', 'rgb(255, 248, 237)')
 })

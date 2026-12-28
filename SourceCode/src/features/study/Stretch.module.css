@@ -117,6 +117,18 @@
 .error {
   color: #9f462c;
 }
+[data-theme='night'] .stage {
+  background: var(--field);
+  --pose-halo: #3a496b;
+  --pose-light: #bfc6f5;
+  --pose-leaves: #477576;
+  --pose-shadow: #172138;
+  --pose-guide: #ffd182;
+  --pose-trousers: #7697ba;
+}
+[data-theme='night'] .error {
+  color: var(--move-ink);
+}
 .finish {
   text-align: center;
   justify-items: center;

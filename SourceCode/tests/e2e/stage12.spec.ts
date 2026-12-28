@@ -89,6 +89,10 @@ test('P4 同一条步行只授予一次成就，修改本轮或明天生效，�
   await p.goto('/#/move')
   await p.getByText('刚刚走过').click()
   await choose(p, '保存步行')
+  await p
+    .getByRole('navigation')
+    .getByRole('link', { name: /^健康(中心)?$/ })
+    .click()
   await p.getByText('我的健康习惯').click()
   await choose(p, '更换习惯')
   await p.getByRole('combobox', { name: '周期', exact: true }).selectOption('3')

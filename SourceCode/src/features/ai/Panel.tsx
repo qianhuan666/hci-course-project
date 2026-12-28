@@ -1,3 +1,8 @@
+import { Listen, Planner } from './HealthTools'
+import { ActionCard } from './ActionCard'
+import { parseActions } from './actions'
+import type { HealthAction } from '../../domain/wellbeing'
+import care from './Care.module.css'
 import { AvatarArt } from '../../ui/common'
 import Personalize from './Personalize'
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -53,7 +58,7 @@ const prompts = {
   relax: '想短暂放松一下，请给我两个能在座位上做的选择。',
 }
 type Mode = keyof typeof prompts
-type View = 'chat' | 'settings' | 'saved'
+type View = 'chat' | 'settings' | 'saved' | 'listen' | 'health' | 'action'
 const scenes = {
   today: {
     welcome: '今天过得怎么样？有什么想和我分享的吗？',
@@ -171,8 +176,16 @@ export default function Panel({ launch, session, update, close }: Props) {
   const { welcome, chips } = scenes[scene]
   const hour = Number(timeOf(services.clock.now()).slice(0, 2))
   const greeting = hour < 6 || hour >= 18 ? '晚上好' : hour < 12 ? '上午好' : '下午好'
-  const initial = launch.mode === 'settings' ? 'chat' : (launch.mode ?? 'chat')
-  const [view, setView] = useState<View>(launch.mode === 'settings' ? 'settings' : 'chat')
+  const initial =
+    launch.mode === 'settings' || launch.mode === 'health' || launch.mode === 'listen'
+      ? 'chat'
+      : (launch.mode ?? 'chat')
+  const [actions, prepare] = useState<HealthAction[]>()
+  const [view, setView] = useState<View>(
+    launch.mode === 'settings' || launch.mode === 'health' || launch.mode === 'listen'
+      ? launch.mode
+      : 'chat',
+  )
   const [mode, setMode] = useState<Mode>(initial)
   const [question, write] = useState(prompts[initial])
   const [asOf, stamp] = useState(() => services.clock.now())
@@ -287,6 +300,11 @@ export default function Panel({ launch, session, update, close }: Props) {
     const q = question.trim()
     if (!q || pending.current) return
     const now = services.clock.now()
+    if (proposal) {
+      prepare(proposal)
+      setView(proposal.length === 1 ? 'action' : 'health')
+      return
+    }
     const match = mode === 'chat' && queryPeriod(q, now)
     if (match) {
       lookup(q, match, now)
@@ -359,6 +377,11 @@ export default function Panel({ launch, session, update, close }: Props) {
     ])
     notify(ok ? '已保存到本机，可在右上角查看。' : '保存失败，请检查本机存储。')
   }
+  const proposal = mode === 'chat' ? parseActions(question) : undefined
+  function back() {
+    prepare(undefined)
+    setView('chat')
+  }
   const localQuery = mode === 'chat' && !!queryPeriod(question, asOf)
   return (
     <dialog
@@ -372,13 +395,23 @@ export default function Panel({ launch, session, update, close }: Props) {
     >
       <header className={css.head}>
         {view !== 'chat' && (
-          <button aria-label="返回对话" className={css.icon} onClick={() => setView('chat')}>
+          <button aria-label="返回对话" className={css.icon} onClick={back}>
             <ArrowLeft />
           </button>
         )}
         <img src={mark} alt="" width="30" />
         <strong>
-          {view === 'chat' ? 'AI 杉团' : view === 'settings' ? '杉团设置' : '本机复盘'}
+          {view === 'chat'
+            ? 'AI 杉团'
+            : view === 'settings'
+              ? '杉团设置'
+              : view === 'health'
+                ? '健康计划'
+                : view === 'listen'
+                  ? '倾听模式'
+                  : view === 'action'
+                    ? '本机操作'
+                    : '本机复盘'}
         </strong>
         {view === 'chat' && (
           <>
@@ -422,7 +455,13 @@ export default function Panel({ launch, session, update, close }: Props) {
           识别已暂停，关闭聊天后可手动恢复。
         </div>
       )}
-      {view === 'settings' ? (
+      {view === 'listen' ? (
+        <Listen config={config} close={close} />
+      ) : view === 'health' ? (
+        <Planner config={config} initial={actions} back={back} close={close} />
+      ) : view === 'action' && actions?.[0] ? (
+        <ActionCard action={actions[0]} cancel={back} close={close} />
+      ) : view === 'settings' ? (
         <Setup
           session={session}
           apply={(next, done) => {
@@ -551,6 +590,16 @@ export default function Panel({ launch, session, update, close }: Props) {
             )}
             {!busy && (
               <>
+                <div className={care.tools}>
+                  <button onClick={() => setView('health')}>
+                    <Target size={17} />
+                    健康计划
+                  </button>
+                  <button onClick={() => setView('listen')}>
+                    <MessageCircle size={17} />
+                    听我说说
+                  </button>
+                </div>
                 <div className={css.chips}>
                   {chips.map(([id, label, Icon]) => (
                     <button
@@ -627,7 +676,11 @@ export default function Panel({ launch, session, update, close }: Props) {
             )}
           </div>
           <div className={css.bottom}>
-            {!config ? (
+            {proposal ? (
+              <button className={css.connect} onClick={() => void send()}>
+                本机操作 · 核对{proposal.length === 1 ? '计时任务' : '分段计划'}，不联网
+              </button>
+            ) : !config ? (
               <button className={css.connect} onClick={() => setView('settings')}>
                 本机查询模式 · 配置模型后可对话 <ArrowUp size={15} />
               </button>
@@ -703,7 +756,9 @@ export default function Panel({ launch, session, update, close }: Props) {
                 value={question}
                 onChange={(e) => write(e.target.value)}
                 placeholder={
-                  mode === 'plan' ? '填入规划问题，或直接说说学习目标' : '例如，今天学习了多久？'
+                  mode === 'plan'
+                    ? '填入规划问题，或直接说说学习目标'
+                    : '例如，今天学习了多久？或“学习 25 分钟”'
                 }
                 rows={2}
                 onKeyDown={(e) => {
@@ -717,7 +772,7 @@ export default function Panel({ launch, session, update, close }: Props) {
                 </button>
               ) : (
                 <button
-                  aria-label={localQuery ? '本机查询' : '发送'}
+                  aria-label={proposal ? '预览操作' : localQuery ? '本机查询' : '发送'}
                   disabled={!question.trim()}
                   onClick={() => void send()}
                 >

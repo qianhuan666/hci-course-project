@@ -55,6 +55,8 @@ export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
   )
     return growthRule(s, c, stamp)
   if (c.type === 'suggestion') {
+    if (c.choice === 'dismiss') s.preferences.homeAdvicePause = dayKey(stamp.now)
+    if (c.choice === 'later') s.preferences.homeAdvicePause = stamp.now + 10 * 60000
     s.suggestions.unshift({
       id: stamp.id,
       at: stamp.now,
@@ -69,6 +71,11 @@ export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
     if (c.patch.quietPlaces)
       s.quietTrials = s.quietTrials.filter((t) => !c.patch.quietPlaces!.includes(t.place))
     Object.assign(s.preferences, c.patch)
+    if (!s.preferences.showHomeAdvice) {
+      delete s.preferences.morningAdviceDate
+      delete s.preferences.homeAdvicePause
+      delete s.preferences.keepStudyIntervalDate
+    }
     return
   }
   if (c.type === 'tryAnother') {

@@ -1,3 +1,4 @@
+import { carePriority } from '../../domain/selectors/health'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -12,7 +13,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react'
-import { useApp } from '../../app/state'
+import { useApp, useNow } from '../../app/state'
 import { PostureTracker, changeSeconds, type Outline, type PostureView } from '../../domain/posture'
 import type { CameraFailure } from '../../ports'
 import styles from './Posture.module.css'
@@ -67,7 +68,9 @@ function Silhouette({ outline, reference = false }: { outline: Outline; referenc
 }
 
 export default function Posture({ close }: { close: () => void }) {
-  const { services } = useApp()
+  const { services, state } = useApp()
+  const priority = carePriority(state, useNow())
+  const suppress = priority === 'quiet' || priority === 'study' || priority === 'night'
   const [tracker] = useState(() => new PostureTracker())
   const [mode, setMode] = useState<Mode>('intro')
   const [view, setView] = useState<PostureView>()
@@ -155,10 +158,16 @@ export default function Posture({ close }: { close: () => void }) {
     if (preview && window.matchMedia('(max-width: 740px)').matches)
       panel.current?.scrollIntoView({ block: 'start' })
   }, [preview])
-  const changed = view?.phase === 'changed'
+  const changed = !suppress && view?.phase === 'changed'
   const paused = mode === 'paused' || mode === 'writing' || mode === 'hidden'
   const title =
-    mode === 'live' ? (view ? messages[view.phase] : '正在准备相机和本地模型…') : offline[mode]
+    mode === 'live' && suppress && view?.reference
+      ? '坐姿提示暂缓 · 相机仍在运行'
+      : mode === 'live'
+        ? view
+          ? messages[view.phase]
+          : '正在准备相机和本地模型…'
+        : offline[mode]
   return (
     <section
       className={styles.panel}

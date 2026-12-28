@@ -1,3 +1,5 @@
+import { timetableSchema } from './timetable'
+import { diaryEntry, fitSchema, planSchema } from './wellbeing'
 import { z } from 'zod'
 
 const instant = z.number().int().nonnegative().max(8640000000000000)
@@ -29,6 +31,7 @@ const reminder = entity.extend({
   returnedAt: instant.optional(),
   handledAt: instant.optional(),
   nextDueAt: instant.optional(),
+  postponements: z.number().int().nonnegative().optional(),
 })
 const interval = entity.extend({
   studyId: id,
@@ -126,6 +129,7 @@ const checkIn = entity.extend({
   tags: z.array(z.string()),
   answer: z.string().nullable(),
   recordedAt: instant,
+  fit: fitSchema.optional(),
   tryAnother: z.boolean().optional(),
 })
 const score = z.number().int().min(1).max(5)
@@ -168,6 +172,9 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const snapshotSchema = z
   .object({
     schemaVersion: z.literal(1),
+    diary: z.array(diaryEntry).optional(),
+    timetable: timetableSchema.optional(),
+    healthPlan: planSchema.optional(),
     aiReviews: z
       .array(
         z.object({
@@ -219,6 +226,11 @@ export const snapshotSchema = z
         .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
         .optional(),
       showHomeAdvice: z.boolean().default(false),
+      adaptiveStudy: z.boolean().optional(),
+      examUntil: z.iso.date().optional(),
+      morningAdviceDate: z.iso.date().optional(),
+      keepStudyIntervalDate: z.iso.date().optional(),
+      homeAdvicePause: z.union([instant, z.iso.date()]).optional(),
       studyNotifications: z.boolean().optional(),
       napAlarm: z.boolean().optional(),
     }),

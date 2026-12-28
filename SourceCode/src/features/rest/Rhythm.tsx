@@ -25,7 +25,8 @@ function Target() {
   const goal = state.preferences.sleepTarget
   const [bed, setBed] = useState(goal?.bed ?? '23:00')
   const [wake, setWake] = useState(goal?.wake ?? '07:00')
-  const [open, setOpen] = useState(false)
+  const origin = useLocation().state
+  const [open, setOpen] = useState(origin?.panel === 'sleepGoal')
   return (
     <div className={styles.goal}>
       <button aria-expanded={open} onClick={() => setOpen(!open)}>

@@ -1,7 +1,8 @@
-import { Ask } from '../ai/Assistant'
+import { available } from '../../domain/timetable'
+import { Ask, useAssistant } from '../ai/Assistant'
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronRight, Plus, Sprout, CalendarDays } from 'lucide-react'
+import { ChevronRight, Plus, Sprout, CalendarDays, Heart, ListChecks } from 'lucide-react'
 import growth from './Growth.module.css'
 import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
@@ -161,13 +162,14 @@ function ProgressNote({ now }: { now: number }) {
 }
 
 function Feelings({ summary, date }: { summary: Summary; date: string }) {
-  const { send } = useApp()
+  const { send, state } = useApp()
+  const mood = state.diary?.find((e) => e.date === date && e.visible)
   const current = summary.feedback
   const [info, setInfo] = useState(false)
   const [more, setMore] = useState(false)
   const visible = more || (!!current?.answer && feelings.indexOf(current.answer) >= 4)
   return (
-    <section className={styles.box}>
+    <section id="daily-feeling" className={styles.box}>
       <div className={styles.bar}>
         <h2>现在感觉如何？</h2>
         {current ? (
@@ -212,6 +214,10 @@ function Feelings({ summary, date }: { summary: Summary; date: string }) {
           </button>
         )}
       </div>
+      <Link to="/today/mood" className={styles.add}>
+        <Heart size={16} /> 情绪日历{mood && <span>今天 · {mood.mood}</span>}
+        <ChevronRight size={15} />
+      </Link>
       <MorningCard date={date} compact />
     </section>
   )
@@ -314,10 +320,13 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
 
 export function Today() {
   const header = useRef<HTMLElement>(null)
+  const { open } = useAssistant()
   const [folded, fold] = useState(false)
   const { state } = useApp()
   const now = useNow()
   const summary = dailySummary(state, now)
+  const nextClass = state.timetable && available(state.timetable, now).next
+  const plan = state.healthPlan?.date === dayKey(now) ? state.healthPlan : undefined
   return (
     <div className={`${campus.page} ${styles.today}`}>
       <CampusHeader ref={header} now={now} title="今天" />
@@ -353,27 +362,38 @@ export function Today() {
           </Link>
         ))}
       </div>
+      <Link className={growth.entry} to="/today/schedule">
+        <CalendarDays />
+        <span>
+          <b>全天日程</b>
+          <small>
+            {nextClass
+              ? (nextClass.start <= now
+                  ? '上课中'
+                  : (dayKey(nextClass.start) === dayKey(now) ? '下一节 ' : '明天 ') +
+                    timeOf(nextClass.start)) +
+                ' · ' +
+                nextClass.course.title
+              : '课表、空闲时间与健康计划'}
+          </small>
+        </span>
+        <ChevronRight size={18} />
+      </Link>
+      {plan && (
+        <button className={growth.entry} onClick={() => open({ mode: 'health' })}>
+          <ListChecks />
+          <span>
+            <b>健康计划</b>
+            <small>
+              今日已勾选 {plan.done.length} / {plan.steps.length} 项
+            </small>
+          </span>
+          <ChevronRight size={18} />
+        </button>
+      )}
       <div className={styles.columns}>
         <Feelings summary={summary} date={dayKey(now)} />
         <RecordsList summary={summary} now={now} />
-      </div>
-      <div className={growth.links}>
-        <Link to="/today/habits">
-          <Sprout />
-          <span>
-            <b>{state.habits.length ? '我的健康习惯' : '培养一个习惯'}</b>
-            <small>点亮日历，收集小成就</small>
-          </span>
-          <ChevronRight size={18} />
-        </Link>
-        <Link to="/today/weekly">
-          <CalendarDays />
-          <span>
-            <b>每周健康回顾</b>
-            <small>回看建议与感受，调整偏好</small>
-          </span>
-          <ChevronRight size={18} />
-        </Link>
       </div>
     </div>
   )

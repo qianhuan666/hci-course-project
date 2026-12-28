@@ -1,3 +1,4 @@
+import { studyOffer } from '../../domain/selectors/health'
 import { useAssistant } from '../ai/Assistant'
 import { ReminderSwitch } from '../../app/AndroidReminders'
 import { Focus, StudySheet } from './Focus'
@@ -243,7 +244,19 @@ function StudyStart({
   ].slice(0, 3)
   const [minutes, setMinutes] = useState(String(state.preferences.intervalSec / 60))
   const [custom, setCustom] = useState(![25, 45, 50].includes(Number(minutes)))
-  const interval = Number(minutes)
+  const offer = studyOffer(state, now)
+  const [applyFirst, setApplyFirst] = useState(false)
+  const keep = state.preferences.keepStudyIntervalDate === dayKey(now)
+  const once = applyFirst && !!offer && !keep
+  function keepInterval(value: boolean) {
+    setApplyFirst(false)
+    if (offer && keep !== value)
+      send({
+        type: 'preferences',
+        patch: { keepStudyIntervalDate: value ? dayKey(now) : undefined },
+      })
+  }
+  const interval = once ? offer.minutes : Number(minutes)
   const valid = Number.isInteger(interval) && interval >= 1 && interval <= 180
   const due = now + interval * 60000
   const quietUntil = state.windDowns[0]?.quietUntil ?? 0
@@ -260,6 +273,7 @@ function StudyStart({
               type: 'startStudy',
               title: String(data.get('title')),
               intervalSec: interval * 60,
+              firstOnly: once,
               seated: data.has('seated'),
             })
             navigate('/study/s-' + id)
@@ -310,13 +324,42 @@ function StudyStart({
                         ' 提醒'}
                 </small>
               </div>
+              {offer && (
+                <div className={library.offer}>
+                  {once || keep ? (
+                    <>
+                      <span>
+                        {once
+                          ? '首次按建议提醒，之后恢复 ' + offer.original + ' 分钟。'
+                          : '按所选间隔提醒。'}
+                      </span>
+                      <button type="button" onClick={() => keepInterval(false)}>
+                        撤回
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        杉团 · {offer.reason ?? '早上你说有点困'}，要调整第一次休息提醒吗？
+                      </span>
+                      <button type="button" onClick={() => setApplyFirst(true)}>
+                        首次 {offer.minutes} 分钟
+                      </button>
+                      <button type="button" onClick={() => keepInterval(true)}>
+                        保持原样
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
               <div className={library.presets}>
                 {[25, 45, 50].map((n) => (
                   <button
                     type="button"
                     key={n}
-                    aria-pressed={!custom && interval === n}
+                    aria-pressed={(!custom || once) && interval === n}
                     onClick={() => {
+                      keepInterval(true)
                       setCustom(false)
                       setMinutes(String(n))
                     }}
@@ -333,9 +376,10 @@ function StudyStart({
                   min="1"
                   max="180"
                   placeholder="自定义"
-                  required={custom}
-                  value={custom ? minutes : ''}
+                  required={custom && !once}
+                  value={custom && !once ? minutes : ''}
                   onChange={(e) => {
+                    keepInterval(true)
                     setCustom(true)
                     setMinutes(e.target.value)
                   }}
@@ -364,6 +408,28 @@ function StudyStart({
               <i aria-hidden="true" />
             </button>
           </div>
+          <details className={library.adapt}>
+            <summary>自适应提醒 · {state.preferences.adaptiveStudy ? '已开启' : '可选'}</summary>
+            <label>
+              <input
+                type="checkbox"
+                checked={!!state.preferences.adaptiveStudy}
+                onChange={(e) => {
+                  setApplyFirst(false)
+                  send({
+                    type: 'preferences',
+                    patch: { adaptiveStudy: e.target.checked, keepStudyIntervalDate: undefined },
+                  })
+                }}
+              />
+              允许根据学习节奏建议首次间隔
+            </label>
+            <small>
+              仅使用今日自评、考试周设置和近七天最近一次学习的疲劳或延后记录。原间隔超过 25
+              分钟时可选，采纳只影响第一次提醒。晨间精力单独授权。
+            </small>
+            <Link to="/today/mood">设置考试周关怀</Link>
+          </details>
           <ReminderSwitch type="study" />
           <button disabled={!valid} className={library.start}>
             <Play size={18} fill="currentColor" />
@@ -556,7 +622,11 @@ function Reminder({ open, focused }: { open: () => void; focused: boolean }) {
           <button className={styles.text} onClick={() => setExpanded(false)}>
             收起提醒
           </button>
-          <p>抬头看看远处，回来接着做这题。</p>
+          <p>
+            {(reminder.postponements ?? 0) >= 2 && state.preferences.showHomeAdvice
+              ? '杉团 · 已延后两次，要不要选「做完这题」，等你主动回来？'
+              : '抬头看看远处，回来接着做这题。'}
+          </p>
           <div className={styles.actions}>
             <button onClick={open}>现在休息</button>
             <button className="secondary" onClick={() => respond('defer')}>
@@ -825,7 +895,10 @@ function StudySession({
           reminder && running && !view.muted
             ? Math.max(
                 0,
-                Math.min(1, 1 - (reminder.dueAt - now) / (state.preferences.intervalSec * 1000)),
+                Math.min(
+                  1,
+                  1 - (reminder.dueAt - now) / Math.max(1, reminder.dueAt - reminder.createdAt),
+                ),
               )
             : undefined
         }

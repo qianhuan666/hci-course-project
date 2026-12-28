@@ -1,3 +1,5 @@
+import { HealthBack } from './HealthBack'
+import { fitOptions } from '../../domain/wellbeing'
 import { Ask } from '../ai/Assistant'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -105,6 +107,14 @@ export default function Weekly() {
     scene,
   )
   const { start, end, responded, completed } = report
+  const fitById = new Map(
+    state.checkIns
+      .filter((c) => c.phase === 'after' && c.fit && c.activityId)
+      .map((c) => [c.activityId, c.fit!.value]),
+  )
+  const fits = completed.flatMap((row) =>
+    row.activity && fitById.has(row.activity.id) ? [fitById.get(row.activity.id)] : [],
+  )
   const current = start === startOfWeek(now)
   const trialPlace =
     places.find((p) => p === query.get('trial')) ??
@@ -125,7 +135,7 @@ export default function Weekly() {
   return (
     <div className={campus.page}>
       <CampusHeader title="每周健康回顾" now={now} />
-      <Link to="/today">返回今天</Link>
+      <HealthBack />
       <Ask
         mode="week"
         label="杉团解读周报"
@@ -199,6 +209,19 @@ export default function Weekly() {
               </div>
             )}
           </section>
+          {fits.length > 0 && (
+            <section className={css.card} aria-label="安排评价">
+              <h2>这些安排适合我吗？</h2>
+              <div className={css.chips}>
+                {fitOptions.map((f) => (
+                  <span key={f}>
+                    {f} {fits.filter((v) => v === f).length} 次
+                  </span>
+                ))}
+              </div>
+              <small>仅统计从建议开始、完成并主动评价的活动。未评价不计入。</small>
+            </section>
+          )}
           <section className={css.card} aria-label="回顾明细">
             <h2>
               {metrics[metric]} · {report[metric].length} 次
@@ -227,7 +250,8 @@ export default function Weekly() {
                         state={{ panel: 'weekly', search: '?' + query.toString() }}
                       >
                         {stamp(activity.endedAt ?? activity.createdAt)} 完成 ·{' '}
-                        {feedback ?? '未填写感受'} ›
+                        {feedback ?? '未填写感受'}
+                        {fitById.has(activity.id) ? ' · ' + fitById.get(activity.id) : ''} ›
                       </Link>
                     ) : (
                       <small>

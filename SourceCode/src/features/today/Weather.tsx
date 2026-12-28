@@ -5,7 +5,11 @@ import { clothingAdvice, weatherDescription, weatherTime } from '../../domain/we
 import type { WeatherSnapshot } from '../../domain/weather'
 import styles from './Weather.module.css'
 
-export function WeatherSummary() {
+export function WeatherSummary({
+  onWeather,
+}: {
+  onWeather: (value: WeatherSnapshot | undefined) => void
+}) {
   const { services } = useApp()
   const [weather, setWeather] = useState<WeatherSnapshot>()
   const [loading, setLoading] = useState(true)
@@ -16,22 +20,31 @@ export function WeatherSummary() {
     if (controller.current && !controller.current.signal.aborted) return
     const request = new AbortController()
     controller.current = request
-    const timeout = window.setTimeout(() => request.abort(), 8000)
+    const timeout = window.setTimeout(() => {
+      request.abort()
+      setLoading(false)
+      setFailed(true)
+      onWeather(undefined)
+    }, 8000)
     setLoading(true)
     try {
       const current = await services.weather(request.signal)
       if (!request.signal.aborted) {
         setWeather(current)
+        onWeather(current)
         setFailed(false)
       }
     } catch {
-      if (!request.signal.aborted) setFailed(true)
+      if (!request.signal.aborted) {
+        setFailed(true)
+        onWeather(undefined)
+      }
     } finally {
       window.clearTimeout(timeout)
       if (controller.current === request) controller.current = undefined
       if (!request.signal.aborted) setLoading(false)
     }
-  }, [services])
+  }, [services, onWeather])
 
   useEffect(() => {
     void refresh()

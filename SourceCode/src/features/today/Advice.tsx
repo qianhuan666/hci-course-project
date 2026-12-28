@@ -1,3 +1,6 @@
+import { available } from '../../domain/timetable'
+import { contextualAdvice, carePriority } from '../../domain/selectors/health'
+import type { WeatherSnapshot } from '../../domain/weather'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Sun, Moon, Clock3, RefreshCw, Timer, X } from 'lucide-react'
@@ -5,15 +8,12 @@ import { useApp } from '../../app/state'
 import {
   activePath,
   type dailySummary,
-  windDownDue,
   currentActivity,
   currentStudy,
-  pendingSwitch,
-  prefersQuiet,
   selectAvatarView,
   studySeconds,
 } from '../../domain/selectors'
-import type { Snapshot, Place, Suggestion } from '../../domain/model'
+import type { Snapshot, Suggestion } from '../../domain/model'
 import { places } from '../../domain/model'
 import { dayKey, dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
 import { labels, placeNames } from '../../ui/common'
@@ -74,7 +74,7 @@ function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
       cta: '记录睡眠',
       to: '/sleep',
     }
-  if (windDownDue(state, now))
+  if (carePriority(state, now) === 'night')
     return {
       title: '到睡前收尾时间了',
       message: state.preferences.closeTime + ' · 记下今天的进度，留给明天。',
@@ -84,49 +84,6 @@ function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
 }
 
 type Kind = Suggestion['kind']
-function recommendation(
-  state: Snapshot,
-  now: number,
-  place: Place | undefined,
-  minutes: number | undefined,
-  answer?: string | null,
-) {
-  const hour = Number(timeOf(now).slice(0, 2))
-  const late = !state.preferences.closeTime && (hour >= 22 || hour < 6)
-  const next = pendingSwitch(state, place, now)
-  const quiet = prefersQuiet(state, place, now)
-  const movement = quiet || place === 'dorm' ? 'other' : 'walk'
-  let first: Kind
-  let reason: string
-  if (next) {
-    first = next.kind
-    reason = '上次' + labels[next.activity.kind] + '后，你选择了换一种活动。'
-  } else if (answer === '眼睛累' || answer === '身体疲惫' || answer === '有点紧张') {
-    first = 'break'
-    reason = '你刚记录了' + answer + '，可以先放下屏幕歇一会儿。'
-  } else if (answer === '想动一动' || answer === '精力充沛') {
-    first = movement
-    reason = '你选择了「' + answer + '」，可以安排一小段活动。'
-  } else if (quiet || (minutes && minutes <= 3)) {
-    first = 'break'
-    reason = quiet ? '你为这个地点设置了安静活动优先。' : '时间有限，离屏短休不需要额外准备。'
-  } else if (late) {
-    first = 'night'
-    reason = '现在是夜间，可以先把进度留给明天。'
-  } else {
-    first = movement
-    reason =
-      place === 'dorm'
-        ? '宿舍空间有限，可以试试原地活动。'
-        : place === 'library'
-          ? '离开座位接水时，可以轻声走到室外。'
-          : '根据当前时段，建议利用空闲时间走一小段。'
-  }
-  const options: Kind[] = Array.from(new Set<Kind>([first, 'break', movement, 'other', 'walk']))
-  const key = JSON.stringify([dayKey(now), place, minutes, answer, quiet, next?.check.id, first])
-  return { options, key, reason, next, quiet, hour }
-}
-
 export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof dailySummary> }) {
   const answer = summary.feedback?.answer
   const { state, place, choosePlace, send, minutes, chooseMinutes, choice, setChoice } = useApp()
@@ -140,31 +97,34 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
   }, [shown])
   const [carry, setCarry] = useState<string>()
   const priority = priorityPrompt(state, now)
-  const { options, key, reason, next, quiet, hour } = recommendation(
-    state,
-    now,
-    place,
-    minutes,
-    answer,
-  )
+  const [weather, setWeather] = useState<WeatherSnapshot>()
+  const gap = state.timetable && available(state.timetable, now, minutes)
+  const budget = gap?.minutes === undefined ? minutes : Math.min(minutes ?? 5, gap.minutes)
+  const { options, key, reason, next, quiet, hour, recent, missing, energy, tense } =
+    contextualAdvice(state, now, place, budget, summary, weather)
   const current = choice?.key === key ? choice : undefined
   const offset = current?.offset ?? 0
   const override = !!current?.inconvenient || offset > 0
   const kind = options[offset] ?? options[0]!
-  const duration = Math.min(minutes ?? 5, kind === 'break' ? 3 : kind === 'walk' ? 10 : 5)
-  const postponed = current?.until !== undefined && now < current.until
-  const dismissed = postponed && current.until === Infinity
+  const duration = Math.min(budget ?? 5, kind === 'break' ? 3 : kind === 'walk' ? 10 : 5)
+  const pause = state.preferences.homeAdvicePause
+  const dismissed = pause === dayKey(now)
+  const postponed = dismissed || (typeof pause === 'number' && now < pause)
   const greeting = hour < 6 ? '夜深了' : hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好'
   const prompts: Record<Kind, Prompt> = {
     break: {
       title: answer === '眼睛累' ? '让眼睛休息一会儿' : '给自己一点空闲',
-      message: '放下屏幕，歇 ' + duration + ' 分钟再回来。',
+      message:
+        (energy && energy <= 2 && !answer && !tense && !override ? '早上你说有点困。' : '') +
+        '放下屏幕，歇 ' +
+        duration +
+        ' 分钟再回来。',
       cta: '离屏短休',
       to: '/break',
     },
     other: {
       title: '起来活动一下吧',
-      message: '在桌旁舒展 ' + duration + ' 分钟，换换心情。',
+      message: '选一项室内运动，活动 ' + duration + ' 分钟。',
       cta: '去运动',
       to: '/move',
     },
@@ -184,7 +144,7 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
       to: '/wind-down',
     },
   }
-  const showAdvice = !priority && state.preferences.showHomeAdvice
+  const showAdvice = budget !== 0 && !priority && !recent && state.preferences.showHomeAdvice
   const prompt = priority ?? (showAdvice ? prompts[kind] : undefined)
   const hidden = showAdvice && postponed
   const title = hidden
@@ -210,9 +170,8 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
     record(inconvenient ? 'inconvenient' : 'replace')
     setChoice({ key, offset: (offset + 1) % options.length, inconvenient })
   }
-  const wait = (until: number) => {
-    record(until === Infinity ? 'dismiss' : 'later')
-    setChoice({ key, offset, until })
+  const wait = (action: 'dismiss' | 'later') => {
+    record(action)
     setShown(false)
   }
   return (
@@ -229,19 +188,38 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
           南理工 · 和平园
         </span>
         <h2>{title}</h2>
-        <DailyOverview now={now} summary={summary} />
+        <DailyOverview now={now} summary={summary} onWeather={setWeather} />
         {prompt && (
           <div className={styles.prompt}>
             <p>
+              {showAdvice && !hidden && <b>杉团建议 · </b>}
               {hidden
                 ? dismissed
-                  ? '已收起这次建议，偏好不变。'
-                  : timeOf(current.until!) + ' 后重新推荐。'
+                  ? '今天已收起建议，可随时恢复。'
+                  : timeOf(Number(pause)) + ' 后重新推荐。'
                 : prompt.message}
+              {showAdvice && !hidden && tense && !override && kind === 'break' && (
+                <small className={styles.logHint}>
+                  想安静一会儿？<Link to="/rest?panel=breath">呼吸放松</Link>
+                </small>
+              )}
+              {showAdvice && !hidden && missing && kind === 'walk' && (
+                <small className={styles.logHint}>
+                  近三天没有运动记录。
+                  <Link to="/move" state={{ panel: 'trends' }}>
+                    补记步行
+                  </Link>
+                </small>
+              )}
             </p>
             <div className={styles.actions}>
               {hidden ? (
-                <button className={styles.cta} onClick={() => setChoice(undefined)}>
+                <button
+                  className={styles.cta}
+                  onClick={() =>
+                    send({ type: 'preferences', patch: { homeAdvicePause: undefined } })
+                  }
+                >
                   恢复建议
                 </button>
               ) : showAdvice ? (
@@ -279,11 +257,11 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
               <RefreshCw size={15} />
               换一个
             </button>
-            <button title="10 分钟后重新推荐" onClick={() => wait(now + 600000)}>
+            <button title="10 分钟后重新推荐" onClick={() => wait('later')}>
               <Clock3 size={15} />
               稍后
             </button>
-            <button onClick={() => wait(Infinity)}>
+            <button onClick={() => wait('dismiss')}>
               <X size={16} />
               这次不需要
             </button>
@@ -295,6 +273,9 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
                   ? (current?.inconvenient ? '这里不方便，已替换本次建议。' : '已换一项活动。') +
                     '其他场景和长期偏好不变。'
                   : reason}
+                {gap?.next && gap.leave !== undefined && dayKey(now) === dayKey(gap.leave) && (
+                  <> 已预留去上课的时间，{timeOf(gap.leave)} 前出发。</>
+                )}
               </p>
               <div className={styles.inputs}>
                 <label>

@@ -1,3 +1,4 @@
+import { activityLimit } from '../../domain/selectors/conflicts'
 import { Ask, useAssistant } from '../ai/Assistant'
 import { isAndroid, ReminderSwitch } from '../../app/AndroidReminders'
 import { useEffect, useRef, useState } from 'react'
@@ -5,7 +6,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './Today.module.css'
 import { useApp, useNow } from '../../app/state'
 import { dayKey, timeOf, timerText, campusTime, localInput } from '../../domain/time'
-import { timeConflict, isManualWalk } from '../../domain/selectors/conflicts'
+import { timeConflict, isManualMovement } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { DeleteRecord, activitySource, useRecordReturn } from '../../ui/RecordActions'
 import { ConfirmButton, Missing, Page, labels } from '../../ui/common'
@@ -28,7 +29,7 @@ function RecordDetail({ id }: { id?: string }) {
   const back = useRecordReturn()
   const a = state.activities.find((v) => v.id === id)
   if (!a || a.status !== 'confirmed') return <Missing to="/today" />
-  const manual = isManualWalk(a)
+  const manual = isManualMovement(a)
   const start = from !== undefined ? campusTime(from) : a.startedAt
   const end = to !== undefined ? campusTime(to) : a.endedAt
   const period =
@@ -41,10 +42,7 @@ function RecordDetail({ id }: { id?: string }) {
     issue && start !== null && end !== null ? timeConflict(state, start, end, now, id) : undefined
   const b = state.breaks.find((b) => b.id === a.breakId)
   const study = state.studies.find((s) => s.id === b?.studyId)
-  const max =
-    b?.mode === 'backfill'
-      ? Math.floor(((b.windowEnd ?? b.windowStart) - b.windowStart) / 1000)
-      : 86400
+  const max = activityLimit(state, a)
   return (
     <Page title="活动明细">
       <ActivityFeedback key={a.id} activity={a} />
@@ -104,7 +102,7 @@ function RecordDetail({ id }: { id?: string }) {
         {manual && (
           <>
             <label>
-              步行开始时间
+              {labels[a.kind]}开始时间
               <input
                 type="datetime-local"
                 required
@@ -114,7 +112,7 @@ function RecordDetail({ id }: { id?: string }) {
               />
             </label>
             <label>
-              步行结束时间
+              {labels[a.kind]}结束时间
               <input
                 type="datetime-local"
                 required
@@ -154,6 +152,7 @@ function RecordDetail({ id }: { id?: string }) {
             />
           )}
         </label>
+        {max < 86400 && <small>关联学习间歇最多可记 {max} 秒，请核对起止时间。</small>}
         {state.runtime.pendingUndo?.activityId === a.id && (
           <p>保存更正后，在学习页撤销这段间歇需要再次确认。</p>
         )}

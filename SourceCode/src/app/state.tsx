@@ -15,7 +15,7 @@ import type { Services, ContextHint } from '../ports'
 import { closeSpan, timeOf } from '../domain/time'
 import { resolveHint, currentActivity } from '../domain/selectors'
 
-type AdviceChoice = { key: string; offset: number; until?: number; inconvenient?: boolean }
+type AdviceChoice = { key: string; offset: number; inconvenient?: boolean }
 type History = { current: Snapshot; undo?: Snapshot }
 // Only the current snapshot reaches storage. Never roll back a later edit.
 function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismiss'): History {

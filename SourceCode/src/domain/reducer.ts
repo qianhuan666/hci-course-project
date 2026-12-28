@@ -1,3 +1,4 @@
+import { careRule } from './rules/care'
 import type { Action } from './commands'
 import type { Snapshot } from './model'
 import { studyRule } from './rules/study'
@@ -10,6 +11,13 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
   const draft = structuredClone(state)
   draft.savedAt = stamp.now
   switch (c.type) {
+    case 'timetable':
+    case 'diary':
+    case 'editStress':
+    case 'healthPlan':
+    case 'fit':
+      careRule(draft, c, stamp)
+      break
     case 'logReading':
     case 'deleteReading':
     case 'logStress':
@@ -36,6 +44,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'setGoal':
     case 'pauseGoal':
     case 'cancelNextGoal':
+    case 'logSport':
     case 'logWalk':
     case 'confirmStretch':
     case 'confirmBreathing':

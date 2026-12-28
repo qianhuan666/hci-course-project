@@ -1,3 +1,5 @@
+import { HealthOverview } from './HealthOverview'
+import type { WeatherSnapshot } from '../../domain/weather'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { BookOpen, ChevronDown, ChevronRight, Footprints, Moon, Undo2, X } from 'lucide-react'
@@ -160,7 +162,15 @@ function Details({ panel, summary, now }: { panel: Panel; summary: Summary; now:
   )
 }
 
-export function DailyOverview({ summary, now }: { summary: Summary; now: number }) {
+export function DailyOverview({
+  summary,
+  now,
+  onWeather,
+}: {
+  summary: Summary
+  now: number
+  onWeather: (weather: WeatherSnapshot | undefined) => void
+}) {
   const { state: origin } = useLocation()
   const initial = origin?.panel as Panel | undefined
   const [expanded, setExpanded] = useState<Panel | undefined>(
@@ -193,6 +203,8 @@ export function DailyOverview({ summary, now }: { summary: Summary; now: number 
           </>
         )}
       </span>
+    ) : summary.movement.length ? (
+      <span className={styles.pending}>待补时长</span>
     ) : (
       pending
     ),
@@ -211,7 +223,7 @@ export function DailyOverview({ summary, now }: { summary: Summary; now: number 
   }
   return (
     <section className={styles.dashboard} ref={panel}>
-      <WeatherSummary />
+      <WeatherSummary onWeather={onWeather} />
       <div className={styles.overview} role="group" aria-label="今日足迹">
         <div className={styles.bar}>
           <strong>今日足迹</strong>
@@ -243,6 +255,7 @@ export function DailyOverview({ summary, now }: { summary: Summary; now: number 
           })}
         </div>
       </div>
+      <HealthOverview summary={summary} now={now} showBreaks={() => setExpanded('breaks')} />
       {expanded && (
         <>
           {origin?.action === 'updated' && expanded === initial && (

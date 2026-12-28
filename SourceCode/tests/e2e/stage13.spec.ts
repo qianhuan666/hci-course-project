@@ -83,7 +83,8 @@ test('M03 切后台关闭相机，回来仅计时仍是一条活动，丢弃不�
   await click(p, '结束运动')
   await expect(p.getByLabel('动作次数')).toHaveValue('1')
   await click(p, '放弃记录')
-  await expect(p.getByText('培养一个习惯', { exact: true })).toBeVisible()
+  await expect(p).toHaveURL(/#\/today$/)
+  await expect(p.getByRole('group', { name: '快速开始' })).toBeVisible()
   await expect(p.getByRole('link', { name: /体感 · 抬手触达/ })).toHaveCount(0)
 })
 test('M03 重新开启接着计数，刷新后相机保持关闭，未确认次数不落盘', async ({ page: p }) => {

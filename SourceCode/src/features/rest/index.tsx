@@ -30,7 +30,7 @@ import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, dailySummary } from '../../domain/selectors'
 import { campusTime, dayKey, localInput, timeOf, timerText } from '../../domain/time'
 import { validSleepPoint } from '../../domain/rules/rest'
-import { timeConflict, conflictMessage } from '../../domain/selectors/conflicts'
+import { sleepConflict, conflictMessage } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { relaxAnswers, type SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
@@ -624,7 +624,7 @@ function SleepForm({ record, inline = false }: { record?: SleepRecord; inline?: 
   const validEnd = validSleepPoint(end, now)
   const overlap =
     mins > 0 && validStart && validEnd
-      ? timeConflict(state, start, end, now, record?.id)
+      ? sleepConflict(state, start, end, now, record?.id)
       : undefined
   const error =
     (from && !validStart) || (to && !validEnd)

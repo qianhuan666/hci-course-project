@@ -895,3 +895,13 @@ button.tag:hover,
   right: 0;
   left: 0;
 }
+
+.logHint {
+  display: block;
+  color: inherit;
+  font-size: 13px;
+}
+.logHint a {
+  color: var(--scene-link);
+  text-decoration: underline;
+}

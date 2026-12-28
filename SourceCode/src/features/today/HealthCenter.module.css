@@ -1,0 +1,241 @@
+.archive,
+.group {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  min-width: 0;
+  padding: 20px 24px;
+}
+.archive {
+  background: linear-gradient(115deg, var(--soft), var(--paper) 82%);
+}
+.title,
+.title a,
+.archive h2,
+.entry,
+.axis > span {
+  display: flex;
+  align-items: center;
+}
+.title {
+  justify-content: space-between;
+  gap: 8px;
+}
+.title a {
+  font-weight: 650;
+  color: var(--main);
+  gap: 4px;
+  min-height: 44px;
+}
+.title h2,
+.group h2 {
+  font-size: 19px;
+  gap: 8px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 110px repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  margin: 10px 0 14px;
+}
+.grid > a,
+.axis {
+  display: grid;
+  grid-template-rows: 48px repeat(3, 42px);
+  align-items: center;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 16px;
+  color: var(--ink);
+  border-radius: 14px;
+}
+.grid > a[data-current='true'] {
+  background: var(--strong);
+  color: var(--paper);
+}
+.grid > a[data-current='true'] small {
+  color: inherit;
+}
+.grid > a:hover {
+  box-shadow: inset 0 0 0 2px var(--edge-hover);
+}
+.grid small {
+  font-size: 12px;
+  font-weight: 500;
+  display: block;
+  line-height: 1.35;
+}
+.grid b {
+  font-size: 16px;
+  display: block;
+}
+.grid [data-missing='true'] {
+  opacity: 0.8;
+  font-weight: 400;
+}
+.axis {
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+}
+.axis > span {
+  gap: 9px;
+}
+.axis svg {
+  color: var(--main);
+}
+.groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+}
+.group h2 {
+  margin-bottom: 8px;
+}
+.entry {
+  background: transparent;
+  border-radius: 0;
+  color: var(--ink);
+  text-align: left;
+  padding: 14px 0;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.entry + .entry {
+  border-top: 1px solid var(--edge);
+}
+.entry:hover {
+  background: transparent;
+  color: var(--main);
+}
+.entry:hover b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.entry > svg {
+  color: var(--muted);
+}
+.icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: var(--soft);
+  color: var(--main);
+}
+.entry:nth-of-type(2n) .icon {
+  background: var(--study);
+  color: var(--study-ink);
+}
+.entry:nth-of-type(3n) .icon {
+  background: var(--rest);
+  color: var(--rest-ink);
+}
+.text {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.text small {
+  font-weight: 400;
+  font-size: 13px;
+}
+.ask {
+  margin-top: auto;
+  padding-top: 12px;
+  display: grid;
+}
+@media (max-width: 760px) {
+  .archive,
+  .group {
+    padding: 14px;
+  }
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .entry {
+    padding: 12px 0;
+  }
+  .grid {
+    grid-template-columns: 62px repeat(7, minmax(0, 1fr));
+    gap: 0;
+    margin: 6px -4px 12px;
+  }
+  .grid > a,
+  .axis {
+    font-size: 13px;
+    grid-template-rows: 48px repeat(3, 40px);
+    letter-spacing: 0;
+  }
+  .axis svg {
+    display: none;
+  }
+  .archive > small {
+    font-size: 12px;
+  }
+  .grid b {
+    font-size: 14px;
+  }
+  .archive h2,
+  .group h2 {
+    font-size: 17px;
+  }
+}
+@media (max-width: 360px) {
+  .grid {
+    grid-template-columns: 50px repeat(7, minmax(0, 1fr));
+    margin-inline: -8px;
+  }
+  .grid > a,
+  .axis,
+  .grid small {
+    font-size: 11px;
+  }
+}
+
+[data-theme='night'] .grid > a[data-current='true'] {
+  background: var(--selected);
+  color: var(--ink);
+}
+.start {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.start a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--paper);
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  color: var(--main);
+  font-weight: 600;
+}
+.start a:hover {
+  border-color: var(--edge-hover);
+}
+@media (max-width: 540px) {
+  .start {
+    gap: 5px;
+  }
+  .start a {
+    flex: 1 1 0;
+    padding: 6px 1px;
+    flex-direction: column;
+    font-size: 13px;
+  }
+}

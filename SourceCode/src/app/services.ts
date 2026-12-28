@@ -18,7 +18,7 @@ export function createServices(): Services {
     counter: () => new ManualCounter(),
     exerciseCounter: (video, exercise) => new ExercisePoseCounter(video, exercise),
     stretchCounter: (video) => new StretchPoseCounter(video),
-    postureCamera: (video) => new PoseCamera(video, 250),
+    postureCamera: (video, interval = 250) => new PoseCamera(video, interval),
     poseCounter: (video, side, round) => new PoseCounter(video, side, round),
     sound: () => new Soundscape(),
     newId: () =>
