@@ -19,7 +19,27 @@ export type Draft =
   | { type: 'sport'; value: SportDraft }
   | { type: 'timer'; value: HealthAction }
   | { type: 'memory'; value: MemoryInput[] }
+export type Support = 'rest' | 'shoulder' | 'move' | 'mood' | 'listen' | 'sleep' | 'eyes'
+export const supportText: Record<Support, string> = {
+  rest: '听起来你有点累。可以先离开屏幕休息一会儿，也可以把这段时间留空。',
+  shoulder: '肩颈有点紧吗？如果想动一动，可以试试肩颈放松，跟做时可以随时停下。',
+  move: '想出去走走，还是在原地放松一下肩颈？',
+  mood: '我在听。你想说说发生了什么，还是先安静一会儿？',
+  listen: '我在这里，愿意听你慢慢说。不需要安排任务。',
+  sleep: '昨晚没休息好吗？想补记睡眠，还是留一点时间午休？',
+  eyes: '先放下屏幕一会儿怎么样？可以只休息，不用完成任务。',
+}
+function supportFor(q: string): Support | undefined {
+  if (/只想聊|只想坐|想安静|想静静|不舒服|不想做|不想动/.test(q)) return 'listen'
+  if (/压力大|压力有点|心情|紧张|焦虑|难过|低落|心烦/.test(q)) return 'mood'
+  if (/肩膀|肩颈|脖子|颈部/.test(q)) return 'shoulder'
+  if (/眼睛|眼累|眼疲劳|用眼/.test(q)) return 'eyes'
+  if (/没睡好|睡不好|睡眠不足|想午睡|想午休|没睡够/.test(q)) return 'sleep'
+  if (/好累|累了|疲惫|有点累|很累|疲劳|困了|有点困|想休息/.test(q)) return 'rest'
+  if (/想活动|想走走|动一动|想散步/.test(q)) return 'move'
+}
 export type Intent =
+  | { type: 'support'; need: Support }
   | Draft
   | { type: 'records'; period: Period }
   | { type: 'schedule' }
@@ -181,6 +201,8 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
       return { type: 'daily', page: 'new' }
   }
   if (/下一节|下节课|查课表|看课表|空闲|空档|有空|多久上课/.test(q)) return { type: 'schedule' }
+  if (/只想聊|只想坐|想安静|想静静|不想做|不想动/.test(q))
+    return { type: 'support', need: 'listen' }
   const period = queryPeriod(q, now)
   if (period) return { type: 'records', period }
   const memories = extractMemories(question.normalize('NFKC').trim())
@@ -218,4 +240,6 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
   const actions = parseActions(question)
   if (actions?.length === 1) return { type: 'timer', value: actions[0]! }
   if (actions) return { type: 'steps', steps: actions }
+  const need = supportFor(q)
+  if (need) return { type: 'support', need }
 }

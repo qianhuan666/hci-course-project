@@ -17,9 +17,13 @@ function duration(sec: number) {
   return Math.floor(sec / 60) + ' 分钟' + (sec % 60 ? ' ' + (sec % 60) + ' 秒' : '')
 }
 export function DailyReview() {
-  const { state } = useApp()
+  const { state, send } = useApp()
   const now = useNow()
   const date = dayKey(now)
+  const after = state.checkIns.filter(
+    (c) => c.phase === 'after' && c.answer && dayKey(c.recordedAt) === date,
+  )
+  const feeling = state.checkIns.find((c) => c.phase === 'daily' && dayKey(c.recordedAt) === date)
   const { plan, rows, matched, timer, extra } = reviewDay(state, now)
   const { profile, patch } = useAgent()
   const current = profile.reaction?.date === date ? profile.reaction.value : undefined
@@ -35,6 +39,44 @@ export function DailyReview() {
       </div>
       <div className={css.layout}>
         <section className={css.box}>
+          <section className={css.block} aria-label="今日恢复感受">
+            <h2>今天感觉怎么样？</h2>
+            <small>和「今天」共用同一条自评，可随时修改或跳过。</small>
+            <div className={css.bar}>
+              {['状态不错', '身体疲惫', '情绪低落', '不确定'].map((answer) => (
+                <button
+                  className={answer === feeling?.answer ? undefined : 'secondary'}
+                  key={answer}
+                  aria-pressed={answer === feeling?.answer}
+                  onClick={() => send({ type: 'checkIn', phase: 'daily', answer })}
+                >
+                  {answer}
+                </button>
+              ))}
+            </div>
+            {feeling && (
+              <div className={css.bar}>
+                今日自评 · {feeling.answer}
+                <button
+                  className="secondary"
+                  onClick={() => send({ type: 'checkIn', phase: 'daily', answer: null })}
+                >
+                  清除自评
+                </button>
+              </div>
+            )}
+            {after.map((c) => {
+              const a = state.activities.find(
+                (a) => a.id === c.activityId && a.status === 'confirmed',
+              )
+              return a ? (
+                <p key={c.id}>
+                  {labels[a.kind]}后 · {c.answer}
+                </p>
+              ) : null
+            })}
+            {!after.length && <small>活动后留下的感受会显示在这里。</small>}
+          </section>
           <h2>今日时间对照</h2>
           <small>{date} · 按本机记录统计，勾选不会增加时长。</small>
           {rows.map((r) => (

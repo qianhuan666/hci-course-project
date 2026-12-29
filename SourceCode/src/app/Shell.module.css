@@ -258,10 +258,6 @@
   }
 }
 
-.sidebar nav a img {
-  flex: none;
-  object-fit: contain;
-}
 @media (max-width: 900px) {
   .sidebar nav a {
     white-space: nowrap;

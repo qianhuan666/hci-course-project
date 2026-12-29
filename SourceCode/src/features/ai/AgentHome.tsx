@@ -108,7 +108,7 @@ export function AgentHome() {
   const task = activePath(state)
   const activity = currentActivity(state)
   const title = activity ? activity.name || labels[activity.kind] : currentStudy(state)?.title
-  const compact = !!turns.length || !!draft || !!text || tab !== 'chat'
+  const compact = !!turns.length || !!draft || !!text.trim() || tab !== 'chat'
   return (
     <div className={campus.page + ' ' + css.home}>
       <CampusHeader title="AI 杉团" now={now} />

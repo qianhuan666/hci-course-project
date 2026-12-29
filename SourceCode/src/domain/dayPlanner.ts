@@ -100,6 +100,7 @@ export function needsShift(s: Snapshot, now: number) {
   )
 }
 export type DayInput = {
+  rhythm?: Rhythm
   goal: string
   start: string
   until: string
@@ -112,6 +113,26 @@ export type DayInput = {
   rest: number
   evening: boolean
   remind: boolean
+}
+export const rhythms = ['恢复日', '均衡日', '专注日'] as const
+export type Rhythm = (typeof rhythms)[number]
+export function withRhythm(input: DayInput, rhythm: Rhythm): DayInput {
+  const preset = {
+    恢复日: { study: 0, rounds: 1, rest: 10, movement: 0 },
+    均衡日: { study: 25, rounds: 1, rest: 5, movement: 15 },
+    专注日: { study: 35, rounds: 2, rest: 10, movement: 10 },
+  }[rhythm]
+  return {
+    ...input,
+    ...preset,
+    rhythm,
+    goal:
+      rhythm === '恢复日' && input.goal === '自主学习'
+        ? '留点时间休息'
+        : input.goal === '留点时间休息'
+          ? '自主学习'
+          : input.goal,
+  }
 }
 export function defaults(s: Snapshot, now: number, request = ''): DayInput {
   const date = dayKey(now),
@@ -278,6 +299,7 @@ export function buildDay(
       session()
       reasons.push('两轮学习尽量分散在可用时段的前后半段。')
     }
+    if (input.rhythm) reasons.push(input.rhythm + ' · 只作用于今天，按你核对后的时长排期。')
     if (movement)
       reasons.push(
         weather

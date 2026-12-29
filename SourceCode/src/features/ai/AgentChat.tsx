@@ -7,6 +7,7 @@ import { campusTime, localInput } from '../../domain/time'
 import { ConfirmButton } from '../../ui/common'
 import { useAgent } from './AgentState'
 import { useAssistant } from './Assistant'
+import { SupportOptions } from './SupportOptions'
 import { ActionCard } from './ActionCard'
 import { Candidates } from './AgentControls'
 import { sportSchema, sports, type SportDraft } from './agentTools'
@@ -175,14 +176,20 @@ export function AgentChat({
 }) {
   const agent = useAgent()
   const { turns, notice, draft, edit, submit, text, write, steps, sharing, provider, busy } = agent
-  const { open } = useAssistant()
+  const { open, clearTurns } = useAssistant()
   const last = turns.at(-1)
   return (
     <div className={close ? campus.page + ' ' + css.modal : css.stack}>
       <div className={css.line}>
         <h2>和杉团说</h2>
         {last || sharing ? (
-          <button className={css.link} onClick={agent.clearConversation}>
+          <button
+            className={css.link}
+            onClick={() => {
+              agent.clearConversation()
+              clearTurns()
+            }}
+          >
             清空本次对话
           </button>
         ) : (
@@ -207,6 +214,9 @@ export function AgentChat({
           <small>你 · {last.user}</small>
           <p>{last.answer}</p>
         </div>
+      )}
+      {last?.need && !draft && !steps && !sharing && (
+        <SupportOptions key={turns.length + last.user} need={last.need} close={close} />
       )}
       {agent.dayRequest && (
         <Link
@@ -278,7 +288,7 @@ export function AgentChat({
           >
             <textarea
               rows={2}
-              maxLength={600}
+              maxLength={800}
               aria-label="告诉杉团"
               value={text}
               onChange={(e) => write(e.target.value)}
@@ -298,7 +308,14 @@ export function AgentChat({
           </form>
           {!draft && !steps && (
             <div className={css.chips}>
-              {['我有点累', '想活动一下', '心情不太好', '查今天的记录'].map((q) => (
+              {[
+                '我有点累',
+                '想活动一下',
+                '心情不太好',
+                '睡不好',
+                '帮我安排今天',
+                '查今天的记录',
+              ].map((q) => (
                 <button key={q} onClick={() => submit(q)}>
                   {q}
                 </button>

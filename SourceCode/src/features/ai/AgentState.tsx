@@ -6,7 +6,15 @@ import { dayKey, timeOf } from '../../domain/time'
 import { available, emptyTable } from '../../domain/timetable'
 import { localCards } from './summary'
 import { complete, type Config } from './client'
-import { functions, decodeCall, interpret, type Draft, type Intent } from './agentTools'
+import {
+  supportText,
+  type Support,
+  functions,
+  decodeCall,
+  interpret,
+  type Draft,
+  type Intent,
+} from './agentTools'
 import { activePath } from '../../domain/selectors'
 import type { HealthAction } from '../../domain/wellbeing'
 
@@ -15,7 +23,9 @@ function useWorkspace(config?: Config) {
   const profile = state.agent ?? defaultProfile
   const [draft, edit] = useState<Draft>()
   const [text, write] = useState('')
-  const [turns, setTurns] = useState<{ user: string; answer: string }[]>([])
+  const [turns, setTurns] = useState<
+    { user: string; answer: string; need?: Support; quick?: boolean }[]
+  >([])
   const [notice, tell] = useState('')
   const [record, track] = useState<string>()
   const [busy, wait] = useState(false)
@@ -63,6 +73,9 @@ function useWorkspace(config?: Config) {
     track(undefined)
     share(undefined)
   }
+  function append(user: string, answer: string, need?: Support, quick = false) {
+    setTurns((prev) => [...prev.slice(-7), { user, answer, need, quick }])
+  }
   function respond(q: string, intent: Intent, external = false) {
     const now = services.clock.now()
     let answer = ''
@@ -72,6 +85,9 @@ function useWorkspace(config?: Config) {
     select('chat')
     setDayRequest(undefined)
     switch (intent.type) {
+      case 'support':
+        answer = supportText[intent.need]
+        break
       case 'daily':
         setDayRequest({ page: intent.page, q })
         if (intent.page !== 'review') setPreview(undefined)
@@ -149,10 +165,11 @@ function useWorkspace(config?: Config) {
         answer = intent.text
         break
     }
-    setTurns((prev) => [
-      ...prev.slice(-7),
-      { user: q, answer: (external ? '模型建议 · ' : '') + answer },
-    ])
+    append(
+      q,
+      (external ? '模型建议 · ' : '') + answer,
+      intent.type === 'support' ? intent.need : undefined,
+    )
   }
   function submit(value = text) {
     const q = value.trim()
@@ -161,18 +178,6 @@ function useWorkspace(config?: Config) {
     if (/记住了什么|我的偏好|记忆库/.test(q) && !/^记住/.test(q)) {
       select('memory')
       write('')
-      return
-    }
-    if (/^(我有点累|心情不太好|想活动一下)$/.test(q)) {
-      respond(q, {
-        type: 'reply',
-        text:
-          q === '心情不太好'
-            ? '我在听。你想聊聊发生了什么，还是安静一会儿？'
-            : q === '想活动一下'
-              ? '想出去走走，还是在原地放松一下肩颈？'
-              : '需要离开屏幕休息几分钟吗？也可以先什么都不做。',
-      })
       return
     }
     const intent = interpret(q, now, draft)
@@ -280,6 +285,7 @@ function useWorkspace(config?: Config) {
     write,
     submit,
     respond,
+    append,
     tab,
     select,
     record,

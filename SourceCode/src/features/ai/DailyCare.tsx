@@ -11,7 +11,7 @@ import css from './Daily.module.css'
 export function DailyCare({ home = false }: { home?: boolean }) {
   const { pathname } = useLocation()
   const { state, place, minutes } = useApp()
-  const { profile, patch, draft, steps, respond, tab, busy, sharing, text } = useAgent()
+  const { profile, patch, draft, steps, respond, turns, tab, busy, sharing, text } = useAgent()
   const { open } = useAssistant()
   const now = useNow()
   const [option, change] = useState({ key: '', index: 0 })
@@ -34,7 +34,7 @@ export function DailyCare({ home = false }: { home?: boolean }) {
     !draft &&
     !steps &&
     !text &&
-    (!managed || tab === 'chat' || offer.scheduled) &&
+    (!managed || (tab === 'chat' && !turns.length) || offer.scheduled) &&
     (home
       ? offer.scheduled || managed || !state.preferences.showHomeAdvice
       : offer.scheduled &&

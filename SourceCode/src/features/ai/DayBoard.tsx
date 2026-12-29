@@ -1,3 +1,4 @@
+import { rhythms, withRhythm } from '../../domain/dayPlanner'
 import { ReminderSwitch, isAndroid } from '../../app/AndroidReminders'
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -178,6 +179,25 @@ function Board({ now }: { now: number }) {
             </>
           ) : (
             <>
+              <section className={css.block} aria-label="今日节奏">
+                <b>今天想怎么过？</b>
+                <div className={css.bar}>
+                  {rhythms.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      aria-pressed={input.rhythm === r}
+                      className={input.rhythm === r ? undefined : 'secondary'}
+                      onClick={() => change(withRhythm(input, r))}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+                <small>
+                  仅调整今天的草稿。恢复日留白，均衡日搭配活动，专注日保留两轮间歇。你可以再改时长。
+                </small>
+              </section>
               <label>
                 今日目标
                 <input

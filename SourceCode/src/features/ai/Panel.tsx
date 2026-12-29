@@ -7,6 +7,7 @@ import { AvatarArt } from '../../ui/common'
 import Personalize from './Personalize'
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import {
+  Maximize2,
   ArrowLeft,
   ArrowUp,
   BookOpen,
@@ -264,6 +265,18 @@ export default function Panel({ launch, session, update, close }: Props) {
     )
   }
   function add(turn: Turn) {
+    agent.append(
+      turn.question,
+      turn.local
+        ? turn.local
+            .map((c) =>
+              [c.label, ...c.rows.map((r) => r.label + ' ' + (r.value ?? '未记录'))].join(' · '),
+            )
+            .join('。')
+        : '模型建议 · ' + turn.answer,
+      undefined,
+      true,
+    )
     update({
       ...session,
       connectionFailed: turn.local ? session.connectionFailed : false,
@@ -286,6 +299,7 @@ export default function Panel({ launch, session, update, close }: Props) {
     const now = services.clock.now()
     if (agentIntent) {
       agent.respond(q, interpret(q, now, agent.draft) ?? agentIntent)
+      write('')
       setView('agent')
       return
     }
@@ -407,6 +421,22 @@ export default function Panel({ launch, session, update, close }: Props) {
                     ? '管家工作区'
                     : '本机复盘'}
         </strong>
+        {(view === 'chat' || view === 'agent') && (
+          <button
+            className={css.icon}
+            aria-label="展开到 AI 杉团"
+            title="展开到 AI 杉团"
+            disabled={busy || agent.busy}
+            onClick={() => {
+              if (view === 'chat' && mode === 'chat' && question.trim()) agent.write(question)
+              agent.select('chat')
+              close()
+              navigate('/agent')
+            }}
+          >
+            <Maximize2 size={17} />
+          </button>
+        )}
         {view === 'chat' && (
           <>
             {launch.onFold && (
@@ -516,6 +546,18 @@ export default function Panel({ launch, session, update, close }: Props) {
                 <p>{welcome}</p>
               </div>
             )}
+            {agent.turns.some((t) => !t.quick) && (
+              <details className={css.turn}>
+                <summary>杉团页的对话</summary>
+                {agent.turns
+                  .filter((t) => !t.quick)
+                  .map((t, i) => (
+                    <p key={i}>
+                      {t.user} · {t.answer}
+                    </p>
+                  ))}
+              </details>
+            )}
             {turns.map((t, i) => (
               <article
                 key={i}
@@ -581,6 +623,7 @@ export default function Panel({ launch, session, update, close }: Props) {
                   className={css.link}
                   onClick={() => {
                     update({ ...session, turns: [] })
+                    agent.clearConversation()
                     agent.clearConversation()
                     change('chat')
                   }}

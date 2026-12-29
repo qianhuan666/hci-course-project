@@ -81,3 +81,11 @@ describe('杉团工具和草稿', () => {
     expect(activeMemories({ ...p, memoryOn: false }, '2026-12-16')).toEqual([])
   })
 })
+
+it('感受只提供选择，明确的计时与排期保留优先级', () => {
+  const time = Date.now()
+  expect(interpret('我有点累', time)).toEqual({ type: 'support', need: 'rest' })
+  expect(interpret('我只想坐一会儿', time)).toEqual({ type: 'support', need: 'listen' })
+  expect(interpret('帮我安排今天，昨晚没睡好', time)).toMatchObject({ type: 'daily' })
+  expect(interpret('步行10分钟', time)).toMatchObject({ type: 'timer' })
+})

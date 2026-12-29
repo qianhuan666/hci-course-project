@@ -13,6 +13,12 @@ export function healthFacts(s: Snapshot, now: number) {
     (v) => v.endedAt != null && v.endedAt <= now && dayKey(v.endedAt) === dayKey(now),
   )
   const facts: { label: string; value: string; detail: string }[] = []
+  if (summary.feedback?.answer)
+    facts.push({
+      label: '今日感受',
+      value: summary.feedback.answer,
+      detail: timeOf(summary.feedback.recordedAt) + ' 本人自评',
+    })
   if (summary.morning)
     facts.push({
       label: '晨间精力',

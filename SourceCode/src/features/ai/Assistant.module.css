@@ -561,3 +561,27 @@
 [data-theme='night'] .dialog .records dl div {
   border-color: var(--line);
 }
+
+@media (max-width: 390px) {
+  .head {
+    padding-inline: 8px;
+    gap: 2px;
+  }
+  .head strong {
+    white-space: nowrap;
+    font-size: 15px;
+    margin-left: 2px;
+  }
+  .dialog .head .icon {
+    width: 36px;
+    min-width: 34px;
+  }
+  .head img {
+    width: 24px;
+  }
+}
+@media (max-width: 350px) {
+  .head img {
+    display: none;
+  }
+}

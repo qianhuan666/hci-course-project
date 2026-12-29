@@ -1,6 +1,5 @@
 import { DailyCare } from '../features/ai/DailyCare'
 import { AgentHome, MemoryPage } from '../features/ai/AgentHome'
-import { Sparkles } from 'lucide-react'
 import { AssistantProvider } from '../features/ai/Assistant'
 import { AndroidReminders } from './AndroidReminders'
 import { useEffect, useLayoutEffect, useSyncExternalStore, lazy, Suspense } from 'react'
@@ -58,8 +57,26 @@ const Mood = lazy(() => import('../features/today/Mood'))
 const RoutesPage = lazy(() => import('../features/move/RoutesPage'))
 const Reach = lazy(() => import('../features/move/Reach'))
 const defaults = createServices()
-type Entry = readonly [string, string, LucideIcon]
-const shantuan: Entry = ['/agent', 'AI 杉团', Sparkles]
+type Entry = readonly [string, string, LucideIcon | typeof ShantuanIcon]
+function ShantuanIcon({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 7C12 3 15 1 19 2c-1 4-3 5-7 5ZM12 7Q11 3 6 3q1 4 6 4ZM12 7C6 7 2 10 2 15s4 7 10 7q3 0 5-1l4 1-1-3q2-2 2-4c0-5-4-8-10-8Z" />
+      <path d="M7 14v1m10-1v1m-7 1q2 2 4 0" />
+    </svg>
+  )
+}
+const shantuan: Entry = ['/agent', 'AI 杉团', ShantuanIcon]
 const today: Entry = ['/today', '今天', LayoutGrid]
 const health: Entry = ['/health', '健康中心', HeartPulse]
 const activities: Entry[] = [
@@ -130,11 +147,7 @@ function Navigation() {
       aria-current={active === to ? 'page' : undefined}
       onClick={() => window.scrollTo(0, 0)}
     >
-      {to === '/agent' ? (
-        <img src={mark} width="23" height="21" alt="" />
-      ) : (
-        <Icon size={21} aria-hidden="true" />
-      )}
+      <Icon size={21} aria-hidden="true" />
       {label}
     </Link>
   )

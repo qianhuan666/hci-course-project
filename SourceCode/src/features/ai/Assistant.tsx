@@ -47,10 +47,17 @@ export type Session = {
 const empty: Session = { grants: [], turns: [] }
 const Assistant = createContext<{
   open: (launch: Launch) => void
+  clearTurns: () => void
   reset: () => void
   connected: boolean
   registerCamera: (pause: () => boolean) => () => void
-}>({ open: () => {}, reset: () => {}, connected: false, registerCamera: () => () => {} })
+}>({
+  open: () => {},
+  clearTurns: () => {},
+  reset: () => {},
+  connected: false,
+  registerCamera: () => () => {},
+})
 export const useAssistant = () => useContext(Assistant)
 
 // Stop camera input synchronously, even while the lazy dialog is loading.
@@ -80,6 +87,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           for (const pause of cameras.current) if (pause()) pausedCamera = true
           open({ ...next, pausedCamera })
         },
+        clearTurns: () => setSession((prev) => ({ ...prev, turns: [] })),
         reset: () => {
           resetWorkspace((n) => n + 1)
           setSession(empty)
@@ -93,6 +101,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
         {launch && (
           <Suspense fallback={<div role="status">正在打开杉团…</div>}>
             <Panel
+              key={launch.mode}
               launch={launch}
               session={session}
               update={setSession}
