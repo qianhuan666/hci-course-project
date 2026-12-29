@@ -252,12 +252,6 @@
   border-radius: 24px;
   font-weight: 500;
 }
-.quick {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.quick a,
 .tools a {
   display: flex;
   align-items: center;
@@ -267,21 +261,6 @@
   background: var(--surface-low);
   color: var(--main);
   font-weight: 600;
-}
-.quick a {
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 4px;
-  background: var(--study);
-  color: var(--study-ink);
-}
-.quick a:nth-child(2) {
-  background: var(--move);
-  color: var(--move-ink);
-}
-.quick a:nth-child(3) {
-  background: var(--rest);
-  color: var(--rest-ink);
 }
 .stack details {
   font-size: 14px;
@@ -472,4 +451,37 @@
   .home textarea {
     scroll-margin-block: 100px;
   }
+}
+
+.form label.check,
+.preferences label.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.form .check input,
+.preferences .check input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: none;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.chips button {
+  padding-inline: 4px;
+  min-height: 40px;
+}
+@media (max-width: 358px) {
+  .chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.modal .chips {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

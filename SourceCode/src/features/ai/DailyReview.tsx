@@ -1,3 +1,4 @@
+import { CareInsights } from './CareInsights'
 import { MemoryForm } from './AgentControls'
 import { activeMemories, type Memory } from '../../domain/agent'
 import { useState } from 'react'
@@ -77,6 +78,7 @@ export function DailyReview() {
             })}
             {!after.length && <small>活动后留下的感受会显示在这里。</small>}
           </section>
+          <CareInsights />
           <h2>今日时间对照</h2>
           <small>{date} · 按本机记录统计，勾选不会增加时长。</small>
           {rows.map((r) => (

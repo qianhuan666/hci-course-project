@@ -1,3 +1,4 @@
+import { recordCare } from '../../domain/carePreferences'
 import { useEffect, useState } from 'react'
 import { BellRing } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
@@ -51,20 +52,32 @@ export function DailyCare({ home = false }: { home?: boolean }) {
   if (!enabled || !offer || !key || last?.key !== key || now - last.at > 10 * 60000) return null
   const index = option.key === key ? option.index % offer.actions.length : 0
   const action = offer.actions[index]!
+  const response = (choice: 'accept' | 'later' | 'dismiss') =>
+    offer.scheduled ? {} : recordCare(profile, choice, now)
   function dismiss(today = false) {
     if (last)
-      patch({ lastPrompt: { ...last, handled: true }, dismissed: today ? dayKey(now) : undefined })
+      patch({
+        ...response(today ? 'dismiss' : 'accept'),
+        lastPrompt: { ...last, handled: true },
+        dismissed: today ? dayKey(now) : undefined,
+      })
   }
   return (
     <section className={css.nudge} aria-label="杉团关怀">
       <div>
         <BellRing size={18} />
-        <span>
+        <div className={css.caption}>
           <small>{offer.reason}</small>
           <b>
             要{action.title} {action.minutes} 分钟吗？
           </b>
-        </span>
+          {offer.basis && (
+            <details>
+              <summary>为什么这样建议？</summary>
+              <small>{offer.basis}</small>
+            </details>
+          )}
+        </div>
       </div>
       <div className={css.actions}>
         <button
@@ -76,7 +89,11 @@ export function DailyCare({ home = false }: { home?: boolean }) {
         >
           好的
         </button>
-        <button onClick={() => patch({ deferUntil: now + 10 * 60000, lastPrompt: undefined })}>
+        <button
+          onClick={() =>
+            patch({ ...response('later'), deferUntil: now + 10 * 60000, lastPrompt: undefined })
+          }
+        >
           稍后 10 分钟
         </button>
         {offer.actions.length > 1 && (

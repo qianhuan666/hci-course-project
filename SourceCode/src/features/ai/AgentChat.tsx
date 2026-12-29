@@ -292,9 +292,7 @@ export function AgentChat({
               aria-label="告诉杉团"
               value={text}
               onChange={(e) => write(e.target.value)}
-              placeholder={
-                draft ? '继续修改，例如“改成 30 分钟”' : '说说你现在的感受，或告诉我想做什么'
-              }
+              placeholder={draft ? '继续修改，例如“改成 30 分钟”' : '和杉团说说现在的感受…'}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()

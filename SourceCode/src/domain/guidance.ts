@@ -1,3 +1,4 @@
+import { carePreferences, careTiming } from './carePreferences'
 import type { Place, Snapshot } from './model'
 import { dayKey, timeOf } from './time'
 import { available, emptyTable, slots, midnight, DAY } from './timetable'
@@ -75,6 +76,7 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
   )
   const actions: HealthAction[] = []
   let reason: string, key: string
+  let basis = ''
   if (plan && active >= 0) {
     const a = plan.steps[active]!
     if (
@@ -95,21 +97,40 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
         ? date + '-lesson-' + gap.next.start
         : date + '-gap-' + Math.floor(Number(timeOf(now).slice(0, 2)) / 3)
     const fact = healthFacts(s, now)[0]
-    reason = fact
-      ? fact.label + ' ' + fact.value + ' · 要不要歇一会儿？'
-      : '现在感觉怎么样？可以留几分钟给自己。'
-    actions.push({ kind: 'break', title: '离屏短休', minutes: 5 })
+    const pref = carePreferences(s, now)
+    const summary = dailySummary(s, now)
+    const low =
+      summary.feedback?.answer === '身体疲惫' ||
+      summary.feedback?.answer === '眼睛累' ||
+      (!summary.feedback && (summary.morning?.energy ?? 5) <= 2)
+    const move = summary.feedback?.answer === '想动一动' && !pref.skipWalk
+    const walk = !low && !pref.skipWalk
+    if (!pref.skipBreak) actions.push({ kind: 'break', title: '离屏短休', minutes: 5 })
+    if (walk) actions.push({ kind: 'walk', title: '步行', minutes: Math.min(free, 10) })
+    if (!actions.length) return
+    if ((move || pref.walkFirst) && actions.length > 1) actions.reverse()
+    reason = fact ? fact.label + ' ' + fact.value : '现在感觉怎么样？可以留几分钟给自己。'
+    basis =
+      low || move
+        ? (fact?.detail ?? '本人自评') + '，优先参考你今天的感受。'
+        : pref.reason || '当前有可用时间，建议可随时拒绝。'
+    if (pref.slowed) basis += ' 连续两次推迟或关闭，关怀间隔已延长至 ' + pref.interval + ' 分钟。'
   }
   const window = active >= 0 ? Math.max(1, Math.floor((schedule[active]!.end - now) / 60000)) : free
-  if (actions[0]?.kind !== 'break')
+  if (active >= 0 && actions[0]?.kind !== 'break')
     actions.push({ kind: 'break', title: '离屏短休', minutes: Math.min(5, window) })
-  if (actions[0]?.kind !== 'walk' && window >= 5)
+  if (active >= 0 && actions[0]?.kind !== 'walk' && window >= 5)
     actions.push({ kind: 'walk', title: '步行', minutes: Math.min(10, window) })
   const last = p.lastPrompt
   if (last?.key === key && (last.handled || now - last.at >= 10 * 60000)) return
-  if (active < 0 && last && last.key !== key && now - last.at < Number(p.frequency ?? 60) * 60000)
-    return
-  return { reason, actions, key, scheduled: active >= 0 }
+  if (active < 0) {
+    const timing = careTiming(p, now)
+    const previous = Math.max(last?.at ?? 0, timing.last?.at ?? 0)
+    const requested =
+      !last && p.deferUntil !== undefined && now >= p.deferUntil && now - p.deferUntil < 10 * 60000
+    if (!requested && last?.key !== key && now - previous < timing.interval * 60000) return
+  }
+  return { reason, basis, actions, key, scheduled: active >= 0 }
 }
 export function observations(s: Snapshot, now: number) {
   const end = dayKey(now),

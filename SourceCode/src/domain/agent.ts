@@ -31,6 +31,18 @@ export const profileSchema = z
     permission: z.enum(['suggest', 'confirm']).default('confirm'),
     memoryOn: z.boolean().default(true),
     care: z.boolean().optional(),
+    adaptCare: z.boolean().optional(),
+    careResponses: z
+      .array(
+        z
+          .object({
+            at: z.number().int().nonnegative(),
+            choice: z.enum(['accept', 'later', 'dismiss']),
+          })
+          .strict(),
+      )
+      .max(12)
+      .optional(),
     frequency: z.enum(['30', '60', '120']).optional(),
     dismissed: z.iso.date().optional(),
     previousPace: z.object({ date: z.iso.date(), value: z.enum(reactions) }).optional(),

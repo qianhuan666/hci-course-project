@@ -1,3 +1,4 @@
+import { CareInsights } from './CareInsights'
 import { DailyCare } from './DailyCare'
 import { PlannerLink } from './PlannerLink'
 import { useWeather } from '../../app/useWeather'
@@ -126,7 +127,7 @@ export function AgentHome() {
               {compact ? '杉团在听' : facts.length ? '今天过得怎么样？' : '你现在感觉怎么样？'}
             </h2>
           )}
-          {!compact && !task && <p>可以说说感受，也可以让我帮你做点什么。</p>}
+          {!compact && !task && <p>想聊聊，还是一起放松一下？</p>}
           {facts.length > 0 && (
             <small className={css.summary}>
               {facts.map((f) => f.label + ' ' + f.value).join(' · ')}
@@ -189,7 +190,9 @@ export function AgentHome() {
               <p>今天还没有相关记录。可以直接和杉团聊聊。</p>
             )}
             <Link to="/agent/portrait">杉团眼中的我 →</Link>
+            <Link to="/settings">关怀与通知设置 →</Link>
           </section>
+          {tab !== 'memory' && <CareInsights />}
           {tab !== 'plan' && (
             <details className={css.box}>
               <summary>日程与课表</summary>

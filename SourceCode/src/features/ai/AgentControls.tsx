@@ -1,3 +1,4 @@
+import { CareInsights } from './CareInsights'
 import { activeMemories } from '../../domain/agent'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -67,6 +68,7 @@ export function AgentSettings() {
           恢复关怀提醒
         </button>
       )}
+      <CareInsights controls />
       <Link to="/agent/memory">管理杉团记忆</Link>
     </section>
   )
@@ -230,6 +232,7 @@ export function MemoryLibrary() {
           启用记忆
         </label>
       </div>
+      <CareInsights controls />
       <p>
         {memoryOn
           ? '当前可用 ' + active.length + ' 条。偏好仅供本机提示，未确认的内容不会写入记忆库。'
@@ -292,11 +295,22 @@ export function MemoryLibrary() {
           )}
         </article>
       ))}
-      {(!!memories.length || !!profile.pace) && (
+      {(!!memories.length ||
+        !!profile.pace ||
+        !!profile.adaptCare ||
+        !!profile.careResponses?.length) && (
         <ConfirmButton
           label="清空记忆库"
-          message="清空全部已确认记忆和规划节奏偏好？健康记录会保留。"
-          confirm={() => patch({ memories: [], pace: undefined, previousPace: undefined })}
+          message="清空记忆、规划偏好和关怀选择并停用个性化？健康记录会保留。"
+          confirm={() =>
+            patch({
+              memories: [],
+              pace: undefined,
+              previousPace: undefined,
+              careResponses: undefined,
+              adaptCare: false,
+            })
+          }
         />
       )}
     </section>

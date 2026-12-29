@@ -1,3 +1,4 @@
+import { carePreferences } from '../../domain/carePreferences'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useNow, useApp } from '../../app/state'
@@ -24,9 +25,13 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
   const [other, swap] = useState(false)
   const keys: (keyof typeof options)[] =
     need === 'move' ? ['walk', 'break'] : need === 'sleep' ? ['nap', 'break'] : ['break', 'nap']
-  const kind = keys[other ? 1 : 0]!
+  const pref = carePreferences(state, now)
+  const allowed = keys.filter((k) =>
+    k === 'walk' ? !pref.skipWalk : k === 'nap' ? !pref.skipNap : !pref.skipBreak,
+  )
+  const kind = allowed[other ? 1 : 0] ?? allowed[0] ?? 'break'
   const choice = options[kind]
-  const duration = Math.min(choice.minutes, gap.minutes ?? Infinity)
+  const duration = allowed.length ? Math.min(choice.minutes, gap.minutes ?? Infinity) : 0
   const chat = need === 'listen' || need === 'mood'
   return (
     <section className={css.form} aria-label="可选健康行动">
@@ -57,7 +62,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
                 {choice.title} {duration} 分钟
               </button>
             )}
-            {!path && !gap.inClass && duration > 0 && (
+            {!path && !gap.inClass && duration > 0 && allowed.length > 1 && (
               <button className="secondary" onClick={() => swap(!other)}>
                 换一个
               </button>
@@ -81,13 +86,16 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
           暂时不用
         </button>
       </div>
+      {!chat && pref.enabled && pref.reason && <small>{pref.reason}</small>}
       {!chat && (
         <small>
           {path
             ? '保留当前计时，切换页面不会结束它。'
-            : gap.inClass || duration <= 0
-              ? '正在上课或准备出发，不安排新计时。'
-              : '点击计时建议后还可以修改时长。'}
+            : !allowed.length
+              ? '暂时不推荐计时，可以按自己的节奏休息。'
+              : gap.inClass || duration <= 0
+                ? '正在上课或准备出发，不安排新计时。'
+                : '点击计时建议后还可以修改时长。'}
         </small>
       )}
     </section>

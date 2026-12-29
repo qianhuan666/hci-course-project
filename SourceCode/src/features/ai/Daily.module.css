@@ -148,7 +148,7 @@
   border: 1px solid var(--edge, var(--line));
   border-radius: 20px;
 }
-.nudge span {
+.nudge .caption {
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -254,4 +254,18 @@
   .bar button {
     padding-inline: 10px;
   }
+}
+
+.nudge details {
+  max-width: 32em;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.nudge summary {
+  cursor: pointer;
+  color: var(--main);
+  padding-block: 4px;
+}
+.nudge details small {
+  display: block;
 }

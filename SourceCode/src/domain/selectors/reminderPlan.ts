@@ -1,3 +1,5 @@
+import { careTiming } from '../carePreferences'
+import { defaultProfile } from '../agent'
 import type { Place, Snapshot } from '../model'
 import { activePath, isMove, currentActivity, currentReminder, prefersQuiet } from './index'
 import { elapsedMs, dayKey, campusTime, timeOf } from '../time'
@@ -191,12 +193,14 @@ export function additionalReminders(
       const gap = table && available(table, due)
       if (gap && (gap.inClass || (gap.minutes ?? 60) < 5)) continue
       const offer = careOffer(state, due, place)
+      if (offer && state.agent?.lastPrompt?.key === offer.key) continue
       if (offer?.scheduled || (!offer && !(p.showHomeAdvice && p.homeAdvicePause === due))) continue
       if (
         list.some(
           (x) =>
             Math.abs(x.due - due) <
-            (x.kind === 'care' ? Number(state.agent?.frequency ?? 60) : 15) * minute,
+            (x.kind === 'care' ? careTiming(state.agent ?? defaultProfile, due).interval : 15) *
+              minute,
         )
       )
         continue

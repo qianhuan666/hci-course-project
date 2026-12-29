@@ -151,7 +151,10 @@ export function defaults(s: Snapshot, now: number, request = ''): DayInput {
         DAY
   const pace = profile.memoryOn ? profile.pace?.value : undefined
   const tired =
-    shortSleep || /没睡好|很累|有点累|困了/.test(request) || (energy !== undefined && energy <= 2)
+    shortSleep ||
+    summary.feedback?.answer === '身体疲惫' ||
+    /没睡好|很累|有点累|困了/.test(request) ||
+    (energy !== undefined && energy <= 2)
   const explicitEvening = /晚上|晚间/.test(request) && !/不想晚上|晚上不|不要晚上/.test(request)
   const afternoon = /安排(?:一下)?下午|下午的安排/.test(request)
   const evening = explicitEvening || (!afternoon && !!pref && /晚上|晚间/.test(pref.text))
