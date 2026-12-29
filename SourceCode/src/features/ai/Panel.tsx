@@ -1,6 +1,6 @@
 import { Listen, Planner } from './HealthTools'
-import { ActionCard } from './ActionCard'
-import { parseActions } from './actions'
+import { AgentChat } from './AgentChat'
+import { useAgent } from './AgentState'
 import type { HealthAction } from '../../domain/wellbeing'
 import care from './Care.module.css'
 import { AvatarArt } from '../../ui/common'
@@ -26,8 +26,8 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../../app/state'
-import { campusTime, dayKey, timeOf } from '../../domain/time'
-import { dayMs, startOfWeek } from '../../domain/selectors/progress'
+import { dayKey, timeOf } from '../../domain/time'
+import { queryPeriod, interpret } from './agentTools'
 import mark from '../../ui/mark.svg'
 import { complete, instructions, type Message } from './client'
 import type { Launch, Session, Turn } from './Assistant'
@@ -58,7 +58,7 @@ const prompts = {
   relax: '想短暂放松一下，请给我两个能在座位上做的选择。',
 }
 type Mode = keyof typeof prompts
-type View = 'chat' | 'settings' | 'saved' | 'listen' | 'health' | 'action'
+type View = 'chat' | 'settings' | 'saved' | 'listen' | 'health' | 'agent'
 const scenes = {
   today: {
     welcome: '今天过得怎么样？有什么想和我分享的吗？',
@@ -97,29 +97,6 @@ const scenes = {
     ],
   },
 } as const
-function queryPeriod(text: string, now: number): Period | undefined {
-  if (
-    !/(学|运动|睡|跑|间歇|休息|记录)/.test(text) ||
-    !/(多久|多长|几次|多少|时长|几小时|查记录|查一下)/.test(text) ||
-    /计划|建议|帮我安排/.test(text)
-  )
-    return
-  const today = campusTime(dayKey(now) + 'T00:00')
-  if (/上周/.test(text)) return { end: startOfWeek(now) - dayMs, length: 7 }
-  if (/本周|这周/.test(text))
-    return { end: today, length: Math.round((today - startOfWeek(now)) / dayMs) + 1 }
-  if (/昨天|昨日|前天/.test(text))
-    return { end: today - (/前天/.test(text) ? 2 : 1) * dayMs, length: 1 }
-  if (/最近|近|过去/.test(text)) {
-    const length = Number(/(\d+)天/.exec(text)?.[1])
-    if (length > 0 && length <= 30) return { end: today, length }
-    if (/一周|七天/.test(text)) return { end: today, length: 7 }
-    return
-  }
-  if (/月|年|日|周|天/.test(text) && !/今天|今日/.test(text)) return
-  return { end: today, length: 1 }
-}
-
 type Props = {
   launch: Launch
   session: Session
@@ -177,12 +154,19 @@ export default function Panel({ launch, session, update, close }: Props) {
   const hour = Number(timeOf(services.clock.now()).slice(0, 2))
   const greeting = hour < 6 || hour >= 18 ? '晚上好' : hour < 12 ? '上午好' : '下午好'
   const initial =
-    launch.mode === 'settings' || launch.mode === 'health' || launch.mode === 'listen'
+    launch.mode === 'settings' ||
+    launch.mode === 'health' ||
+    launch.mode === 'listen' ||
+    launch.mode === 'agent'
       ? 'chat'
       : (launch.mode ?? 'chat')
-  const [actions, prepare] = useState<HealthAction[]>()
+  const [actions, prepare] = useState<HealthAction[] | undefined>(launch.steps)
+  const agent = useAgent()
   const [view, setView] = useState<View>(
-    launch.mode === 'settings' || launch.mode === 'health' || launch.mode === 'listen'
+    launch.mode === 'settings' ||
+      launch.mode === 'health' ||
+      launch.mode === 'listen' ||
+      launch.mode === 'agent'
       ? launch.mode
       : 'chat',
   )
@@ -300,9 +284,15 @@ export default function Panel({ launch, session, update, close }: Props) {
     const q = question.trim()
     if (!q || pending.current) return
     const now = services.clock.now()
+    if (agentIntent) {
+      agent.respond(q, interpret(q, now, agent.draft) ?? agentIntent)
+      setView('agent')
+      return
+    }
     if (proposal) {
+      agent.respond(q, { type: 'steps', steps: proposal })
       prepare(proposal)
-      setView(proposal.length === 1 ? 'action' : 'health')
+      setView('health')
       return
     }
     const match = mode === 'chat' && queryPeriod(q, now)
@@ -377,7 +367,11 @@ export default function Panel({ launch, session, update, close }: Props) {
     ])
     notify(ok ? '已保存到本机，可在右上角查看。' : '保存失败，请检查本机存储。')
   }
-  const proposal = mode === 'chat' ? parseActions(question) : undefined
+  const parsed = mode === 'chat' ? interpret(question, asOf, agent.draft) : undefined
+  const proposal =
+    parsed?.type === 'steps' ? parsed.steps : parsed?.type === 'timer' ? [parsed.value] : undefined
+  const agentIntent =
+    parsed && parsed.type !== 'records' && parsed.type !== 'steps' ? parsed : undefined
   function back() {
     prepare(undefined)
     setView('chat')
@@ -409,8 +403,8 @@ export default function Panel({ launch, session, update, close }: Props) {
                 ? '健康计划'
                 : view === 'listen'
                   ? '倾听模式'
-                  : view === 'action'
-                    ? '本机操作'
+                  : view === 'agent'
+                    ? '管家工作区'
                     : '本机复盘'}
         </strong>
         {view === 'chat' && (
@@ -459,8 +453,15 @@ export default function Panel({ launch, session, update, close }: Props) {
         <Listen config={config} close={close} />
       ) : view === 'health' ? (
         <Planner config={config} initial={actions} back={back} close={close} />
-      ) : view === 'action' && actions?.[0] ? (
-        <ActionCard action={actions[0]} cancel={back} close={close} />
+      ) : view === 'agent' ? (
+        <AgentChat
+          close={close}
+          back={back}
+          plan={() => {
+            prepare(agent.steps)
+            setView('health')
+          }}
+        />
       ) : view === 'settings' ? (
         <Setup
           session={session}
@@ -580,6 +581,7 @@ export default function Panel({ launch, session, update, close }: Props) {
                   className={css.link}
                   onClick={() => {
                     update({ ...session, turns: [] })
+                    agent.clearConversation()
                     change('chat')
                   }}
                 >
@@ -616,6 +618,9 @@ export default function Panel({ launch, session, update, close }: Props) {
                   ))}
                 </div>
                 <div className={css.inline}>
+                  <button className={css.link} onClick={() => setView('agent')}>
+                    管家工作区
+                  </button>
                   <button
                     className={css.link}
                     onClick={() =>
@@ -676,7 +681,9 @@ export default function Panel({ launch, session, update, close }: Props) {
             )}
           </div>
           <div className={css.bottom}>
-            {proposal ? (
+            {agentIntent && !proposal ? (
+              <small>本机处理 · 涉及操作时先核对</small>
+            ) : proposal ? (
               <button className={css.connect} onClick={() => void send()}>
                 本机操作 · 核对{proposal.length === 1 ? '计时任务' : '分段计划'}，不联网
               </button>
@@ -772,7 +779,9 @@ export default function Panel({ launch, session, update, close }: Props) {
                 </button>
               ) : (
                 <button
-                  aria-label={proposal ? '预览操作' : localQuery ? '本机查询' : '发送'}
+                  aria-label={
+                    proposal || agentIntent ? '预览操作' : localQuery ? '本机查询' : '发送'
+                  }
                   disabled={!question.trim()}
                   onClick={() => void send()}
                 >

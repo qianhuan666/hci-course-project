@@ -1,3 +1,4 @@
+import { useAgent } from './AgentState'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp, useNow } from '../../app/state'
@@ -178,6 +179,8 @@ export function Planner({
   back: () => void
 }) {
   const { state, send, minutes } = useApp()
+  const agent = useAgent()
+  const suggest = agent.profile.permission === 'suggest'
   const navigate = useNavigate()
   const now = useNow(),
     date = dayKey(now)
@@ -210,6 +213,7 @@ export function Planner({
     edit({ ...draft, steps, done: [], times: undefined })
   }
   function cancel() {
+    if (initial) agent.prepare(undefined)
     if (initial || !saved) return back()
     edit(saved)
     setEditing(false)
@@ -492,15 +496,16 @@ export function Planner({
       </small>
       <div className={css.actions}>
         <button
-          disabled={!valid.success || busy}
+          disabled={!valid.success || busy || suggest}
           onClick={() => {
-            if (valid.success) {
+            if (valid.success && !suggest) {
               send({ type: 'healthPlan', plan: valid.data })
+              if (initial) agent.prepare(undefined)
               setEditing(false)
             }
           }}
         >
-          确认保存计划
+          {suggest ? '仅建议，未授权保存' : '确认保存计划'}
         </button>
         <button
           className={css.light}

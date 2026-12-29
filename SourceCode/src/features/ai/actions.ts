@@ -19,7 +19,7 @@ const types: Record<string, Kind> = {
   小睡: 'nap',
 }
 const names = Object.keys(types).join('|')
-function amount(s: string): number {
+export function amount(s: string): number {
   const digits = '零一二三四五六七八九'
   if (/^\d+$/.test(s)) return Number(s)
   if (s === '两') return 2

@@ -1,0 +1,139 @@
+import type { Place, Snapshot } from './model'
+import { dayKey, timeOf } from './time'
+import { available, emptyTable, slots, midnight, DAY } from './timetable'
+import { activePath, dailySummary, isMove, prefersQuiet } from './selectors'
+import { goalsAt } from './selectors/progress'
+import { todayPlan, overlapsClass, recordedDuring } from './dayPlanner'
+import { activeMemories, defaultProfile } from './agent'
+import type { HealthAction } from './wellbeing'
+
+export function careOffer(s: Snapshot, now: number, place?: Place, limit?: number) {
+  const p = s.agent ?? defaultProfile
+  const date = dayKey(now)
+  const pause = s.preferences.homeAdvicePause
+  if (
+    activePath(s) ||
+    prefersQuiet(s, place, now) ||
+    (s.windDowns[0]?.quietUntil ?? 0) > now ||
+    p.dismissed === date ||
+    (p.deferUntil ?? 0) > now ||
+    pause === date ||
+    (typeof pause === 'number' && pause > now)
+  )
+    return
+  const gap = available(s.timetable ?? emptyTable(date), now, limit)
+  if (gap.inClass || gap.minutes === 0) return
+  const plan = todayPlan(s, now)
+  const schedule = plan?.times ? slots(plan) : []
+  const active = schedule.findIndex((r) => r.start <= now && now < r.end)
+  const next = schedule.find((r) => r.start > now)
+  const free = Math.min(
+    gap.minutes ?? Infinity,
+    next ? Math.floor((next.start - now) / 60000) : Infinity,
+  )
+  const actions: HealthAction[] = []
+  let reason: string, key: string
+  if (plan && active >= 0) {
+    const a = plan.steps[active]!
+    if (
+      !plan.foregroundReminder ||
+      plan.done.includes(active) ||
+      overlapsClass(s, plan, active) ||
+      recordedDuring(s, plan, now)[active]
+    )
+      return
+    key = date + '-plan-' + plan.times![active] + '-' + a.kind
+    reason = '日程到了 · ' + plan.times![active] + ' – ' + timeOf(schedule[active]!.end)
+    const remaining = Math.ceil((schedule[active]!.end - now) / 60000)
+    actions.push({ ...a, minutes: Math.min(a.minutes, remaining) })
+  } else {
+    if (
+      !(p.care ?? p.mode === 'agent') ||
+      timeOf(now) < '07:00' ||
+      timeOf(now) >= '22:30' ||
+      free < 5
+    )
+      return
+    if (gap.next && gap.minutes !== undefined && gap.minutes <= 90) {
+      reason = '下节课 ' + timeOf(gap.next.start) + '，预留路程后可用 ' + gap.minutes + ' 分钟'
+      key = date + '-lesson-' + gap.next.start
+    } else {
+      key = date + '-gap-' + Math.floor(Number(timeOf(now).slice(0, 2)) / 3)
+      reason = next
+        ? '距离下项安排还有 ' + Math.floor((next.start - now) / 60000) + ' 分钟'
+        : limit
+          ? '当前可用 ' + limit + ' 分钟'
+          : '这段时间没有课表安排'
+    }
+    const pace = p.memoryOn ? p.pace?.value : undefined
+    const minutes = Math.min(
+      pace === '有点紧张' ? 20 : pace === '过于轻松' ? 35 : 25,
+      Math.max(5, free - 5),
+    )
+    actions.push({ kind: 'study', title: '自主学习', minutes })
+  }
+  const window = active >= 0 ? Math.max(1, Math.floor((schedule[active]!.end - now) / 60000)) : free
+  if (actions[0]?.kind !== 'break')
+    actions.push({ kind: 'break', title: '离屏短休', minutes: Math.min(5, window) })
+  if (actions[0]?.kind !== 'walk' && window >= 5)
+    actions.push({ kind: 'walk', title: '步行', minutes: Math.min(10, window) })
+  const last = p.lastPrompt
+  if (last?.key === key && (last.handled || now - last.at >= 10 * 60000)) return
+  if (active < 0 && last && last.key !== key && now - last.at < Number(p.frequency ?? 60) * 60000)
+    return
+  return { reason, actions, key, scheduled: active >= 0 }
+}
+export function observations(s: Snapshot, now: number) {
+  const end = dayKey(now),
+    start = midnight(end) - 13 * DAY
+  const studies = s.studies.filter((r) => r.startedAt >= start && r.startedAt <= now)
+  const days = new Set(studies.map((r) => dayKey(r.startedAt)))
+  const late = new Set(
+    studies.filter((r) => timeOf(r.startedAt) >= '19:00').map((r) => dayKey(r.startedAt)),
+  )
+  const activities = s.activities.filter(
+    (a) =>
+      a.status === 'confirmed' &&
+      (a.endedAt ?? a.createdAt) >= start &&
+      (a.endedAt ?? a.createdAt) <= now,
+  )
+  const moves = activities.filter(isMove)
+  const scenes = activities.filter((a) => a.place)
+  const nights = Array.from({ length: 14 }, (_, i) => dailySummary(s, start + DAY * i)).map((x) =>
+    x.sleep.length ? x.sleepSec : null,
+  )
+  function mean(values: (number | null)[]) {
+    const known = values.filter((v): v is number => v !== null)
+    return {
+      n: known.length,
+      min:
+        known.length >= 3
+          ? Math.round(known.reduce((sum, n) => sum + n, 0) / known.length / 60)
+          : undefined,
+    }
+  }
+  const before = mean(nights.slice(0, 7)),
+    recent = mean(nights.slice(7))
+  const profile = s.agent ?? defaultProfile
+  const goal = goalsAt(s, now)
+  const targets = activeMemories(profile, end)
+    .filter((m) => m.kind === 'goal')
+    .map((m) => m.text)
+  if (goal && !goal.paused)
+    targets.push(
+      '每周运动 ' + goal.current.target + (goal.current.unit === 'count' ? ' 次' : ' 分钟'),
+    )
+  if (s.preferences.sleepTarget)
+    targets.push('作息 ' + s.preferences.sleepTarget.bed + ' – ' + s.preferences.sleepTarget.wake)
+  return {
+    start: dayKey(start),
+    end,
+    days: days.size,
+    late: late.size,
+    moves,
+    scenes,
+    before,
+    recent,
+    targets,
+  }
+}

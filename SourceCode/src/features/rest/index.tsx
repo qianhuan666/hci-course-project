@@ -157,7 +157,9 @@ function NapSetup({ now }: { now: number }) {
         <Play size={17} fill="currentColor" />
         开始午休
       </button>
-      {!isAndroid && <small className={home.warning}>仅在页面前台提示，锁屏请另设系统闹钟。</small>}
+      {!isAndroid && (
+        <small className={home.warning}>网页可能被系统暂停，锁屏请另设系统闹钟。</small>
+      )}
     </form>
   )
 }
@@ -254,7 +256,8 @@ function CloseSchedule() {
           </button>
         )}
       </div>
-      <p>到点在应用内提示，收尾后当日不再提示。</p>
+      <p>收尾后当日不再提示。可在设置中开启系统通知。</p>
+      {time && <ReminderSwitch type="bed" />}
     </details>
   )
 }

@@ -1,3 +1,6 @@
+import { additionalReminders, notificationTarget } from '../../src/domain/selectors/reminderPlan'
+import { blankCourse, emptyTable } from '../../src/domain/timetable'
+import { defaultProfile } from '../../src/domain/agent'
 import { describe, expect, it } from 'vitest'
 import { at, scenario, start } from '../fixtures/scenario'
 import { reminderPlan } from '../../src/domain/selectors/reminderPlan'
@@ -101,5 +104,143 @@ describe('安卓系统提醒', () => {
     ctx.send(start)
     expect(currentReminder(ctx.state)).toBeDefined()
     expect(plan()).toBeNull()
+  })
+})
+
+describe('系统通知队列', () => {
+  const date = '2026-12-17'
+  const course = {
+    ...blankCourse(date),
+    id: '1',
+    title: '测试课程',
+    room: '秘密教室',
+    start: '15:00',
+    end: '15:30',
+  }
+  const table = { ...emptyTable(date), courses: [course] }
+  const schedule = {
+    date,
+    goal: '私密目标',
+    budget: 20,
+    steps: [{ kind: 'walk' as const, title: '散步', minutes: 20 }],
+    times: ['14:30'],
+    done: [],
+    foregroundReminder: true,
+  }
+  function events() {
+    const { ctx, plan } = setup()
+    const extra = () => additionalReminders(ctx.state, 'library', ctx.clock.now())
+    ctx.send({ type: 'timetable', table })
+    ctx.send({ type: 'healthPlan', plan: schedule })
+    ctx.send({ type: 'agentProfile', profile: { ...defaultProfile, mode: 'agent' } })
+    ctx.send({ type: 'preferences', patch: { closeTime: '22:00' } })
+    expect(extra()).toHaveLength(0)
+    ctx.send({
+      type: 'preferences',
+      patch: {
+        napAlarm: true,
+        courseNotifications: true,
+        planNotifications: true,
+        bedNotifications: true,
+        careNotifications: true,
+      },
+    })
+    return { ctx, extra, plan }
+  }
+  it('按预留时间出发，七天睡前通知，桥接参数不含私密内容', () => {
+    const { ctx, extra } = events()
+    expect(extra().filter((x) => x.kind === 'bed')).toHaveLength(7)
+    expect(
+      extra()
+        .slice(0, 4)
+        .map((x) => [x.kind, x.due]),
+    ).toEqual([
+      ['plan', at('14:30')],
+      ['course', at('14:50')],
+      ['care', at('16:00')],
+      ['bed', at('22:00')],
+    ])
+    expect(JSON.stringify(extra())).not.toMatch(/测试课程|秘密教室|私密目标|散步/)
+    expect(notificationTarget(ctx.state, 'course', 'course-' + at('15:00'), at('14:51'))).toBe(
+      '/today/schedule',
+    )
+    ctx.send({ type: 'timetable', table: { ...table, courses: [{ ...course, skip: [date] }] } })
+    expect(extra().some((x) => x.kind === 'course')).toBe(false)
+    expect(
+      notificationTarget(ctx.state, 'course', 'course-' + at('15:00'), at('14:51')),
+    ).toBeUndefined()
+  })
+  it('更新排期、暂停、完成或关闭提醒均移除旧通知', () => {
+    const { ctx, extra } = events()
+    ctx.send({ type: 'healthPlan', plan: { ...schedule, times: ['14:20'] } })
+    expect(extra()[0]).toMatchObject({ kind: 'plan', due: at('14:20') })
+    ctx.send({ type: 'agentProfile', profile: { ...ctx.state.agent!, deferUntil: at('14:25') } })
+    expect(extra()[0]).toMatchObject({ kind: 'plan', due: at('14:25') })
+    expect(notificationTarget(ctx.state, 'plan', 'plan-' + at('14:20'), at('14:25'))).toBe(
+      '/today/schedule',
+    )
+    ctx.send({ type: 'healthPlan', plan: { ...schedule, done: [0] } })
+    expect(extra().some((x) => x.kind === 'plan')).toBe(false)
+    ctx.send({ type: 'preferences', patch: { quietPlaces: ['library'] } })
+    expect(extra().every((x) => x.silent)).toBe(true)
+    ctx.send({ type: 'preferences', patch: { courseNotifications: false, closeTime: undefined } })
+    expect(extra()).toEqual([])
+  })
+  it('午休和后续日程、课表、睡前同时保留，提前收尾取消当晚提醒', () => {
+    const { ctx, extra, plan } = events()
+    ctx.send(nap)
+    expect(plan()?.kind).toBe('nap')
+    expect(
+      extra()
+        .slice(0, 3)
+        .map((x) => x.kind),
+    ).toEqual(['plan', 'course', 'bed'])
+    ctx.send({ type: 'discardActivity', activityId: ctx.state.activities[0]!.id })
+    ctx.send({ type: 'closeDay', note: '', quietUntil: at('23:00') })
+    expect(extra().every((x) => x.due > at('23:00'))).toBe(true)
+  })
+  it('关怀遵循延后、今天别提醒和过期时间', () => {
+    const { ctx, extra } = events()
+    ctx.send({ type: 'agentProfile', profile: { ...ctx.state.agent!, deferUntil: at('15:40') } })
+    expect(
+      extra()
+        .filter((x) => x.kind === 'care')
+        .map((x) => x.due),
+    ).toEqual([at('15:40')])
+    expect(notificationTarget(ctx.state, 'care', 'care-' + at('15:40'), at('15:42'))).toBe('/today')
+    expect(
+      notificationTarget(ctx.state, 'care', 'care-' + at('15:40'), at('16:00')),
+    ).toBeUndefined()
+    ctx.send({ type: 'agentProfile', profile: { ...ctx.state.agent!, dismissed: date } })
+    expect(extra().some((x) => x.kind === 'care' || x.kind === 'plan')).toBe(false)
+  })
+  it('运动暂停后同步撤回两个计时，提前折返后只保留结束提醒', () => {
+    const { ctx, plan } = setup()
+    const extra = () => additionalReminders(ctx.state, undefined, ctx.clock.now())
+    ctx.send({ type: 'preferences', patch: { activityNotifications: true } })
+    ctx.send({
+      type: 'startActivity',
+      kind: 'walk',
+      plannedSec: 600,
+      route: {
+        stops: ['教学楼', '桥', '湖边'],
+        minutes: 5,
+        checkedOn: '2026-12-16',
+        roundTrip: true,
+      },
+    })
+    const activityId = ctx.state.activities[0]!.id
+    expect(plan()).toMatchObject({ kind: 'activity', due: at('14:10') })
+    expect(extra()[0]).toMatchObject({ kind: 'turn', due: at('14:05') })
+    ctx.set('14:02')
+    ctx.send({ type: 'pauseActivity', activityId })
+    expect(extra()).toEqual([])
+    expect(plan()).toBeNull()
+    ctx.set('14:03')
+    ctx.send({ type: 'resumeActivity', activityId })
+    expect(extra()[0]?.due).toBe(at('14:06'))
+    ctx.send({ type: 'turnBack', activityId })
+    expect(extra()).toEqual([])
+    expect(plan()?.due).toBe(at('14:11'))
   })
 })

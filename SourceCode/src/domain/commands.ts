@@ -139,6 +139,7 @@ export type TodayCommand =
   | { type: 'tryAnother'; activityId: string; enabled: boolean }
 
 export type CareCommand =
+  | { type: 'agentProfile'; profile: import('./agent').Profile }
   | { type: 'timetable'; table: import('./timetable').Timetable }
   | { type: 'diary'; date: string; entry?: DiaryEntry }
   | { type: 'editStress'; id: string; reason: string }

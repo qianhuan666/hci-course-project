@@ -1,3 +1,5 @@
+import { ReminderSwitch } from '../../app/AndroidReminders'
+import { PlannerLink } from '../ai/PlannerLink'
 import { HealthBack } from './HealthBack'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -557,8 +559,28 @@ export default function Schedule() {
         </div>
         <aside className={css.stack}>
           <FreeTime table={table} now={now} />
+          <ReminderSwitch type="course" />
           {date === today && (
             <>
+              <PlannerLink />
+              {plan?.times && (
+                <>
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      checked={!!plan.foregroundReminder}
+                      onChange={(e) =>
+                        send({
+                          type: 'healthPlan',
+                          plan: { ...plan, foregroundReminder: e.target.checked },
+                        })
+                      }
+                    />
+                    提醒我今天的计划
+                  </label>
+                  {plan.foregroundReminder && <ReminderSwitch type="plan" />}
+                </>
+              )}
               <button className="secondary" onClick={() => open({ mode: 'health' })}>
                 {plan ? '编辑今日健康计划' : '制定今日健康计划'}
               </button>

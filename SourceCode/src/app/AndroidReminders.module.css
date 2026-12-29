@@ -29,3 +29,11 @@
 .row button {
   margin-top: 5px;
 }
+
+[data-theme='night'] .row {
+  background: #24334a;
+  color: #f1f6ff;
+}
+[data-theme='night'] .row small {
+  color: #c4d4ea;
+}

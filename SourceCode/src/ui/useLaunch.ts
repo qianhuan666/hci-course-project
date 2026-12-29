@@ -1,3 +1,4 @@
+import { isAndroid } from '../app/AndroidReminders'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../app/state'
 import { enableChime } from './Session'
@@ -30,7 +31,8 @@ export function useLaunch() {
       return
     const chime =
       (kind === 'break' || kind === 'nap') &&
-      (!!state.preferences.restSound || (kind === 'nap' && !!state.preferences.napAlarm)) &&
+      (!!state.preferences.restSound ||
+        (isAndroid && kind === 'nap' && !!state.preferences.napAlarm)) &&
       !prefersQuiet(state, place, now) &&
       (state.windDowns[0]?.quietUntil ?? 0) <= now
     if (chime) enableChime()

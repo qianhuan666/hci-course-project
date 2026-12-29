@@ -1,3 +1,4 @@
+import { ModeSwitch } from '../features/ai/AgentControls'
 import type { Ref } from 'react'
 import { ChevronDown, MapPin, Sprout } from 'lucide-react'
 import { useApp } from '../app/state'
@@ -27,6 +28,7 @@ export function CampusHeader({
         <span className={styles.title}>{title}</span>
       </h1>
       <div className={styles.tools}>
+        {(title === '今天' || title === 'AI 管家') && <ModeSwitch />}
         <span className={styles.date}>{dayTitle(now)}</span>
         {title !== '今天' && !state.preferences.showAvatar && (
           <button

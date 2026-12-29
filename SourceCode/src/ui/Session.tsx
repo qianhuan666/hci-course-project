@@ -1,7 +1,8 @@
+import { available } from '../domain/timetable'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useApp, useNow } from '../app/state'
-import { currentActivity, windDownDue, prefersQuiet, activePath } from '../domain/selectors'
+import { currentActivity, windDownDue, prefersQuiet, activePath, isMove } from '../domain/selectors'
 import { elapsed } from '../domain/time'
 import type { Activity } from '../domain/model'
 import styles from './Session.module.css'
@@ -114,8 +115,49 @@ export function SessionNotice() {
       </Link>
     )
   if (
+    a &&
+    path &&
+    path !== pathname &&
+    isMove(a) &&
+    a.status === 'active' &&
+    state.preferences.activityNotifications
+  ) {
+    const turn =
+      a.route?.roundTrip &&
+      a.route.turnSec === undefined &&
+      elapsed(a.runningSpans, now) >= a.route.minutes * 60
+    if (a.plannedSec && restRemaining(a, now) <= 0)
+      return (
+        <Link className="notice" to={path}>
+          运动计时到点 · 核对进度
+        </Link>
+      )
+    if (turn)
+      return (
+        <Link className="notice" to={path}>
+          已到预计折返时间 · 查看路线
+        </Link>
+      )
+  }
+  if (
+    state.preferences.courseNotifications &&
+    state.timetable &&
+    !quiet &&
+    !path &&
+    pathname !== '/today/schedule' &&
+    !prefersQuiet(state, place, now)
+  ) {
+    const { next, leave } = available(state.timetable, now)
+    if (next && leave !== undefined && leave <= now && now < next.start + 5 * 60000)
+      return (
+        <Link className="notice" to="/today/schedule">
+          {next.start <= now ? '课程已开始' : '课程出发时间到了'} · 查看课表
+        </Link>
+      )
+  }
+  if (
     !windDownDue(state, now) ||
-    pathname === '/today' ||
+    (pathname === '/today' && state.agent?.mode !== 'agent') ||
     pathname === '/wind-down' ||
     pathname === '/settings' ||
     pathname === '/sleep' ||

@@ -1,3 +1,6 @@
+import { DailyCare } from '../features/ai/DailyCare'
+import { AgentHome, AgentMe, MemoryPage } from '../features/ai/AgentHome'
+import { Sparkles, UserRound } from 'lucide-react'
 import { AssistantProvider, useAssistant } from '../features/ai/Assistant'
 import { AndroidReminders } from './AndroidReminders'
 import { useEffect, useLayoutEffect, useSyncExternalStore, lazy, Suspense } from 'react'
@@ -34,6 +37,13 @@ import mark from '../ui/mark.svg'
 import styles from './Shell.module.css'
 import '../ui/base.css'
 
+const DayBoard = lazy(() => import('../features/ai/DayBoard'))
+const DailyReview = lazy(() =>
+  import('../features/ai/DailyReview').then((m) => ({ default: m.DailyReview })),
+)
+const Portrait = lazy(() =>
+  import('../features/ai/DailyReview').then((m) => ({ default: m.Portrait })),
+)
 const Relax = lazy(() => import('../features/rest/Relax'))
 const Habits = lazy(() => import('../features/today/Habits'))
 const Weekly = lazy(() => import('../features/today/Weekly'))
@@ -105,13 +115,44 @@ function StudyVisibility() {
   }, [studyPage, send])
   return null
 }
+const managedEntries: Entry[] = [
+  ['/today', '杉团', Sparkles],
+  ['/today/schedule', '日程', CalendarDays],
+  ['/agent/me', '我的', UserRound],
+]
+const managedGroups: [string, Entry[]][] = [['管家', managedEntries], ...desktopGroups.slice(1)]
+function Home() {
+  return useApp().state.agent?.mode === 'agent' ? <AgentHome /> : <Today />
+}
 function Navigation() {
+  const managed = useApp().state.agent?.mode === 'agent'
   const { pathname } = useLocation()
   const { open } = useAssistant()
   const phone = useSyncExternalStore(listenWidth, () => phoneQuery?.matches ?? false)
-  const active = currentEntry(pathname, phone)
+  const section =
+    pathname === '/agent/day'
+      ? phone
+        ? '/today'
+        : '/today/schedule'
+      : pathname.startsWith('/agent/')
+        ? '/health'
+        : currentEntry(pathname, phone)
+  const active = !managed
+    ? section
+    : pathname === '/agent/day'
+      ? '/today/schedule'
+      : pathname === '/today/schedule'
+        ? pathname
+        : pathname.startsWith('/agent/') || (pathname === '/settings' && phone)
+          ? '/agent/me'
+          : phone
+            ? section === '/health' || pathname.startsWith('/records/')
+              ? '/agent/me'
+              : '/today'
+            : section
   useLayoutEffect(() => {
-    if (pathname === '/health' || pathname.startsWith('/today/')) window.scrollTo(0, 0)
+    if (pathname.startsWith('/agent/') || pathname === '/health' || pathname.startsWith('/today/'))
+      window.scrollTo(0, 0)
   }, [pathname])
   const item = ([to, label, Icon]: Entry) => (
     <Link
@@ -127,10 +168,10 @@ function Navigation() {
   return (
     <nav aria-label="主导航">
       {phone ? (
-        phoneEntries.map(item)
+        (managed ? managedEntries : phoneEntries).map(item)
       ) : (
         <>
-          {desktopGroups.map(([name, links]) => (
+          {(managed ? managedGroups : desktopGroups).map(([name, links]) => (
             <div key={name} className={styles.group}>
               <small>{name}</small>
               {links.map(item)}
@@ -188,8 +229,36 @@ export default function App({ services = defaults }) {
                   </Link>
                   <MiniPlayer />
                   <SessionNotice />
+                  <DailyCare />
                   <Routes>
-                    <Route path="/today" element={<Today />} />
+                    <Route path="/today" element={<Home />} />
+                    <Route path="/today/manual" element={<Today />} />
+                    <Route
+                      path="/agent/day"
+                      element={
+                        <Suspense fallback={<p>正在打开规划…</p>}>
+                          <DayBoard />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/agent/review"
+                      element={
+                        <Suspense fallback={<p>正在打开复盘…</p>}>
+                          <DailyReview />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/agent/portrait"
+                      element={
+                        <Suspense fallback={<p>正在汇总记录…</p>}>
+                          <Portrait />
+                        </Suspense>
+                      }
+                    />
+                    <Route path="/agent/me" element={<AgentMe />} />
+                    <Route path="/agent/memory" element={<MemoryPage />} />
                     <Route
                       path="/health"
                       element={

@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
+import org.json.JSONArray;
 import android.os.Build;
 import android.provider.Settings;
 
@@ -31,6 +32,7 @@ public class CampusRemindersPlugin extends Plugin {
         if (!ReminderReceiver.OPEN.equals(intent.getAction())) return;
         JSObject event = new JSObject();
         event.put("session", intent.getStringExtra("session"));
+        event.put("kind", intent.getStringExtra("kind"));
         notifyListeners("openTimer", event, true);
         intent.removeExtra("session");
     }
@@ -50,6 +52,9 @@ public class CampusRemindersPlugin extends Plugin {
         result.put("nap", allowed(ReminderReceiver.NAP, true));
         result.put("study", allowed(ReminderReceiver.STUDY, false));
         result.put("silent", allowed(ReminderReceiver.SILENT, false));
+        for (String kind : new String[]{"activity", "plan", "course", "bed", "care"}) {
+            result.put(kind, allowed(ReminderReceiver.channel(kind), false));
+        }
         return result;
     }
 
@@ -94,12 +99,15 @@ public class CampusRemindersPlugin extends Plugin {
     @PluginMethod
     public void sync(PluginCall call) {
         try {
+            JSONArray requested = new JSONArray();
+            if (call.getString("kind") != null) requested.put(call.getData());
+            JSONArray extras = call.getData().optJSONArray("items");
+            if (extras != null) {
+                for (int i = 0; i < extras.length(); i++) requested.put(extras.optJSONObject(i));
+            }
+            int count = ReminderReceiver.update(getContext(), requested);
             JSObject access = status();
-            String kind = call.getString("kind");
-            if (!access.optBoolean("granted") ||
-                    !("study".equals(kind) || "nap".equals(kind) || "break".equals(kind))) kind = null;
-            ReminderReceiver.replace(getContext(), kind, call.getString("session"),
-                call.getData().optLong("due", 0L), call.getBoolean("silent", true));
+            access.put("count", count);
             call.resolve(access);
         } catch (RuntimeException ex) {
             call.reject("系统提醒未能安排", ex);

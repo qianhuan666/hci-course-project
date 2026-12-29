@@ -1,0 +1,89 @@
+import { useEffect, useState } from 'react'
+import { BellRing } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
+import { useApp, useNow } from '../../app/state'
+import { dayKey } from '../../domain/time'
+import { careOffer } from '../../domain/guidance'
+import { useAgent } from './AgentState'
+import { useAssistant } from './Assistant'
+import css from './Daily.module.css'
+
+export function DailyCare({ home = false }: { home?: boolean }) {
+  const { pathname } = useLocation()
+  const { state, place, minutes } = useApp()
+  const { profile, patch, draft, steps, respond, tab, busy, sharing, text } = useAgent()
+  const { open } = useAssistant()
+  const now = useNow()
+  const [option, change] = useState({ key: '', index: 0 })
+  const [visible, show] = useState(!document.hidden)
+  useEffect(() => {
+    const update = () => show(!document.hidden)
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+  const offer =
+    visible && (home || state.healthPlan?.foregroundReminder)
+      ? careOffer(state, now, place, minutes)
+      : undefined
+  const managed = profile.mode === 'agent' && pathname === '/today'
+  const enabled =
+    visible &&
+    offer &&
+    !busy &&
+    !sharing &&
+    !draft &&
+    !steps &&
+    !text &&
+    (!managed || tab === 'chat' || offer.scheduled) &&
+    (home
+      ? offer.scheduled || managed || !state.preferences.showHomeAdvice
+      : offer.scheduled &&
+        !['/today', '/today/manual'].includes(pathname) &&
+        !pathname.startsWith('/agent/') &&
+        !pathname.includes('mirror') &&
+        !pathname.includes('stretch'))
+  const key = enabled ? offer.key : undefined
+  const last = profile.lastPrompt
+  useEffect(() => {
+    if (key && last?.key !== key && !document.querySelector('dialog[open]'))
+      patch({ lastPrompt: { key, at: now, handled: false }, deferUntil: undefined })
+  }, [key, last, now, patch])
+  if (!enabled || !offer || !key || last?.key !== key || now - last.at > 10 * 60000) return null
+  const index = option.key === key ? option.index % offer.actions.length : 0
+  const action = offer.actions[index]!
+  function dismiss(today = false) {
+    if (last)
+      patch({ lastPrompt: { ...last, handled: true }, dismissed: today ? dayKey(now) : undefined })
+  }
+  return (
+    <section className={css.nudge} aria-label="杉团关怀">
+      <div>
+        <BellRing size={18} />
+        <span>
+          <small>{offer.reason}</small>
+          <b>
+            要{action.title} {action.minutes} 分钟吗？
+          </b>
+        </span>
+      </div>
+      <div className={css.actions}>
+        <button
+          onClick={() => {
+            dismiss()
+            respond('核对建议', { type: 'timer', value: action })
+            if (!managed) open({ mode: 'agent' })
+          }}
+        >
+          好的
+        </button>
+        <button onClick={() => patch({ deferUntil: now + 10 * 60000, lastPrompt: undefined })}>
+          稍后 10 分钟
+        </button>
+        {offer.actions.length > 1 && (
+          <button onClick={() => change({ key, index: index + 1 })}>换个建议</button>
+        )}
+        <button onClick={() => dismiss(true)}>今天别提醒</button>
+      </div>
+    </section>
+  )
+}

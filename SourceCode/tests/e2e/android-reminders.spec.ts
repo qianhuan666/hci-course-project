@@ -1,8 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
 
 type Device = Window & {
-  calls: { method: string; data?: { kind?: string; session?: string; exact?: boolean } }[]
-  openTimer: (event: { session: string }) => void
+  calls: {
+    method: string
+    data?: {
+      kind?: string
+      session?: string
+      exact?: boolean
+      items?: { kind: string; session: string; due: number }[]
+    }
+  }[]
+  openTimer: (event: { session: string; kind?: string }) => void
 }
 
 async function mockAndroid(page: Page, grant: boolean) {
@@ -92,4 +100,90 @@ test('安卓学习通知只打开当前任务，暂停撤销通知', async ({ pa
   await expect(page).toHaveURL(/#\/study\//)
   await page.getByText('暂停学习', { exact: true }).click()
   await expect.poll(async () => (await latest(page))?.kind).toBeUndefined()
+})
+
+test('日程在采纳后才安排，点击进入日程，取消后清空并忽略旧通知', async ({ page }) => {
+  await mockAndroid(page, true)
+  await page.goto('/#/agent/day')
+  await page.getByLabel('开启本次日程提醒').check()
+  await expect(page.getByLabel('今日日程通知')).not.toBeChecked()
+  expect((await calls(page)).some((c) => c.method === 'requestNotices')).toBe(false)
+  await page.getByLabel('今日日程通知').check()
+  await page.getByLabel('今日目标').fill('私密内容')
+  await page.getByRole('button', { name: '生成今日安排', exact: true }).click()
+  expect((await latest(page))?.items).toEqual([])
+  await page.getByRole('button', { name: '采纳计划', exact: true }).click()
+  const planned = async () =>
+    (await latest(page))?.items?.filter((item) => item.kind === 'plan') ?? []
+  await expect.poll(async () => (await planned()).length).toBeGreaterThan(0)
+  expect(JSON.stringify(await latest(page))).not.toContain('私密内容')
+  const first = (await planned())[0]!
+  await page.clock.fastForward(first.due - (await page.evaluate(() => Date.now())) + 1000)
+  const tap = () => page.evaluate((event) => (window as unknown as Device).openTimer(event), first)
+  await tap()
+  await expect(page).toHaveURL(/#\/today\/schedule$/)
+  await page.getByLabel('提醒我今天的计划').uncheck()
+  await expect.poll(planned).toEqual([])
+  await page.goto('/#/rest')
+  await tap()
+  await expect(page).toHaveURL(/#\/rest$/)
+})
+test('安卓睡前通知独立于午休，修改时间重排，关闭后清空', async ({ page }) => {
+  await mockAndroid(page, true)
+  await page.goto('/#/rest')
+  await page.getByText(/睡前收尾提醒 ·/).click()
+  await page.getByLabel('每日收尾时间').fill('22:00')
+  await page.getByLabel('睡前收尾通知').check()
+  const bed = async () => (await latest(page))?.items?.filter((v) => v.kind === 'bed') ?? []
+  await expect.poll(async () => (await bed()).length).toBe(7)
+  await page.getByLabel('每日收尾时间').fill('21:55')
+  await expect.poll(async () => (await bed())[0]?.due).toBe(Date.parse('2026-12-17T21:55:00+08:00'))
+  await page.getByLabel('锁屏午休闹钟').check()
+  await page.getByText('开始午休').click()
+  await expect.poll(async () => (await latest(page))?.kind).toBe('nap')
+  expect(await bed()).toHaveLength(7)
+  await page.goto('/#/settings')
+  await page.getByLabel('睡前收尾通知').uncheck()
+  await expect.poll(bed).toEqual([])
+  expect((await latest(page))?.kind).toBe('nap')
+})
+test('网页通知仅在许可后切到后台时发出，点击可返回收尾', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-17T21:58:00+08:00') })
+  type BrowserMock = Window & { notices: string[]; tapNotice: () => void }
+  await page.addInitScript(() => {
+    const w = window as unknown as BrowserMock
+    w.notices = []
+    class MockNotification {
+      static permission = 'default'
+      static async requestPermission() {
+        MockNotification.permission = 'granted'
+        return 'granted'
+      }
+      onclick?: () => void
+      constructor(title: string) {
+        w.notices.push(title)
+        w.tapNotice = () => this.onclick?.()
+      }
+      close() {}
+    }
+    Object.defineProperty(window, 'Notification', { value: MockNotification, configurable: true })
+  })
+  await page.goto('/#/settings')
+  await page.getByLabel('睡前收尾通知').check()
+  await expect(page.getByLabel('睡前收尾通知')).toBeChecked()
+  await page.goto('/#/rest')
+  await page.getByText(/睡前收尾提醒 ·/).click()
+  await page.getByLabel('每日收尾时间').fill('21:59')
+  await page.clock.fastForward(60000)
+  const notices = () => page.evaluate(() => (window as unknown as BrowserMock).notices)
+  expect(await notices()).toEqual([])
+  await page.getByLabel('每日收尾时间').fill('22:00')
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  await page.clock.fastForward(60000)
+  await expect.poll(notices).toEqual(['睡前收尾提醒'])
+  await page.evaluate(() => (window as unknown as BrowserMock).tapNotice())
+  await expect(page).toHaveURL(/#\/wind-down$/)
 })

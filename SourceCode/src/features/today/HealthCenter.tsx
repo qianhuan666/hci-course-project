@@ -165,6 +165,24 @@ export default function HealthCenter() {
         <section className={css.group}>
           <h2>计划与回顾</h2>
           <Entry
+            icon={CalendarDays}
+            title="杉团每日规划"
+            hint="避开课程与路程，调整待办时间"
+            to="/agent/day"
+          />
+          <Entry
+            icon={ScrollText}
+            title="每日复盘"
+            hint="对照计划、实际记录和手动勾选"
+            to="/agent/review"
+          />
+          <Entry
+            icon={Sprout}
+            title="杉团眼中的我"
+            hint="核对近 14 天的记录与目标"
+            to="/agent/portrait"
+          />
+          <Entry
             icon={ListChecks}
             title="AI 健康计划"
             hint={

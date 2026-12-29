@@ -1,3 +1,4 @@
+import { profileSchema } from '../agent'
 import { tableIssue, timetableSchema } from '../timetable'
 import type { CareCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
@@ -7,6 +8,11 @@ import { touch } from './shared'
 
 export function careRule(s: Snapshot, c: CareCommand, { now }: Stamp) {
   switch (c.type) {
+    case 'agentProfile': {
+      const parsed = profileSchema.safeParse(c.profile)
+      if (parsed.success) s.agent = parsed.data
+      return
+    }
     case 'timetable': {
       if (!tableIssue(c.table)) s.timetable = timetableSchema.parse(c.table)
       return

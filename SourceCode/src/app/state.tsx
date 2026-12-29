@@ -1,3 +1,5 @@
+import { planSchema, type HealthPlan } from '../domain/wellbeing'
+import { dayKey } from '../domain/time'
 import {
   createContext,
   useContext,
@@ -28,6 +30,7 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
     command.type === 'visibility' ||
     command.type === 'studyView' ||
     command.type === 'setSound' ||
+    command.type === 'agentProfile' ||
     (command.type === 'preferences' && command.patch.homeAvatarPosition)
   )
     return { current, undo: history.undo && reducer(history.undo, action) }
@@ -38,7 +41,15 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
 
 type ActivityConfirmation = Extract<Command, { type: 'confirmActivity' }>
 type RestSave = Extract<Command, { type: 'closeDay' | 'saveSleep' | 'saveDraft' }>
+type SportCommand = Extract<Command, { type: 'logSport' | 'logWalk' }>
 type Value = {
+  firstVisit: boolean
+  persistDay: (
+    expected: HealthPlan | undefined,
+    plan: HealthPlan | undefined,
+    undo?: boolean,
+  ) => boolean
+  saveSport: (command: SportCommand) => string | undefined
   saveRest: (command: RestSave) => string | undefined
   lastSavedMove?: string
   confirmSession: (command: ActivityConfirmation, feeling?: string) => boolean
@@ -84,7 +95,8 @@ export function useNow() {
 
 function load(services: Services) {
   try {
-    const snapshot = services.store.load() ?? initialState()
+    const stored = services.store.load()
+    const snapshot = stored ?? initialState()
     const reach = currentActivity(snapshot)
     if (reach?.kind === 'reach' && reach.status === 'active') {
       closeSpan(reach.runningSpans, snapshot.savedAt)
@@ -95,9 +107,9 @@ function load(services: Services) {
       delete snapshot.sound
     closeSpan(snapshot.studyViews, snapshot.savedAt)
     closeSpan(snapshot.studyAway, snapshot.savedAt)
-    return { snapshot, blocked: false }
+    return { snapshot, blocked: false, firstVisit: !stored }
   } catch {
-    return { snapshot: initialState(), blocked: true }
+    return { snapshot: initialState(), blocked: true, firstVisit: false }
   }
 }
 export function AppProvider({ services, children }: { services: Services; children: ReactNode }) {
@@ -144,6 +156,32 @@ export function AppProvider({ services, children }: { services: Services; childr
     dispatch(next)
 
     return true
+  }
+  function persistDay(
+    expected: HealthPlan | undefined,
+    plan: HealthPlan | undefined,
+    undo = false,
+  ) {
+    if (
+      boot.blocked ||
+      state.agent?.permission === 'suggest' ||
+      JSON.stringify(state.healthPlan) !== JSON.stringify(expected)
+    )
+      return false
+    const now = services.clock.now()
+    if (plan && (!planSchema.safeParse(plan).success || (!undo && plan.date !== dayKey(now))))
+      return false
+    // The timed plan is also the source for the timetable and foreground reminders.
+    // Commit these together. Undo changes this field alone, never health records.
+    return commitSnapshot({ ...state, healthPlan: plan, savedAt: now })
+  }
+  function saveSport(command: SportCommand) {
+    if (boot.blocked || state.agent?.permission === 'suggest') return
+    const stamp = { id: services.newId(), now: services.clock.now() }
+    const next = reducer(state, { command, stamp })
+    const id = 'a-' + stamp.id
+    if (next.activities[0]?.id !== id || !commitSnapshot(next)) return
+    return id
   }
   function saveRest(command: RestSave) {
     if (boot.blocked) return
@@ -222,7 +260,7 @@ export function AppProvider({ services, children }: { services: Services; childr
       const snapshot = initialState()
       persisted.current = snapshot
       dispatch(snapshot)
-      setBoot({ snapshot, blocked: false })
+      setBoot({ snapshot, blocked: false, firstVisit: true })
       setFailed(false)
       moveDraft.current = null
       setManual(null)
@@ -262,6 +300,9 @@ export function AppProvider({ services, children }: { services: Services; childr
         reachDraft,
         lastSavedMove,
         confirmSession,
+        firstVisit: boot.firstVisit,
+        saveSport,
+        persistDay,
         saveRest,
         moveDraft,
         state,

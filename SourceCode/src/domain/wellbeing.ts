@@ -36,6 +36,7 @@ export const planSchema = z
     goal: z.string().trim().min(1).max(60),
     budget: z.number().int().min(1).max(360),
     times: z.array(clock).optional(),
+    foregroundReminder: z.boolean().optional(),
     steps: stepsSchema,
     done: z.array(z.number().int().min(0).max(5)),
   })

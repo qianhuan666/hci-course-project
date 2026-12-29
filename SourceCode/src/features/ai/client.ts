@@ -79,6 +79,7 @@ export async function complete(
   messages: Message[],
   controller: AbortController,
   update?: (text: string) => void,
+  tools?: readonly object[],
 ) {
   if (!window.isSecureContext || !endpoint(config.url))
     throw new Error('请在安全页面使用 HTTPS 接口。')
@@ -95,7 +96,8 @@ export async function complete(
         model: config.model,
         messages,
         stream: !!update,
-        max_tokens: update ? 1200 : 32,
+        max_tokens: update ? 1200 : tools ? 512 : 32,
+        ...(tools ? { tools, tool_choice: 'auto', parallel_tool_calls: false } : {}),
         ...(config.url === deepSeek ? { thinking: { type: 'disabled' } } : {}),
       }),
       signal: controller.signal,
@@ -109,7 +111,21 @@ export async function complete(
     )
       return await readStream(response.body, update)
     const result = await response.json()
-    const text = result?.choices?.[0]?.message?.content
+    const message = result?.choices?.[0]?.message
+    if (tools) {
+      if (message?.tool_calls !== undefined) {
+        if (
+          !Array.isArray(message.tool_calls) ||
+          message.tool_calls.length !== 1 ||
+          message.tool_calls[0]?.type !== 'function'
+        )
+          throw new ServiceError('一次只能核对一项操作，请分开描述。')
+        return JSON.stringify({ call: message.tool_calls[0].function })
+      }
+      if (typeof message?.content === 'string' && message.content.trim())
+        return JSON.stringify({ answer: message.content.slice(0, 1600) })
+    }
+    const text = message?.content
     if (typeof text !== 'string' || !text.trim() || text.length > 12000)
       throw new ServiceError('响应不兼容，请使用 Chat Completions 接口。')
     return text

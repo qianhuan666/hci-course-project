@@ -1,3 +1,4 @@
+import { profileSchema } from './agent'
 import { timetableSchema } from './timetable'
 import { diaryEntry, fitSchema, planSchema } from './wellbeing'
 import { z } from 'zod'
@@ -172,6 +173,7 @@ const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const snapshotSchema = z
   .object({
     schemaVersion: z.literal(1),
+    agent: profileSchema.optional(),
     diary: z.array(diaryEntry).optional(),
     timetable: timetableSchema.optional(),
     healthPlan: planSchema.optional(),
@@ -233,6 +235,11 @@ export const snapshotSchema = z
       homeAdvicePause: z.union([instant, z.iso.date()]).optional(),
       studyNotifications: z.boolean().optional(),
       napAlarm: z.boolean().optional(),
+      activityNotifications: z.boolean().optional(),
+      planNotifications: z.boolean().optional(),
+      courseNotifications: z.boolean().optional(),
+      bedNotifications: z.boolean().optional(),
+      careNotifications: z.boolean().optional(),
     }),
     runtime: z.object({
       activeRef: z.object({ kind: z.enum(['study', 'activity']), id }).optional(),

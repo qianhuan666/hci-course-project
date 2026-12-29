@@ -1,0 +1,257 @@
+.layout,
+.grid,
+.box,
+.column,
+.block,
+.divider,
+.pair,
+.trio,
+.choices {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.layout,
+.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 20px;
+}
+.layout {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.box,
+.block,
+.nudge,
+.entry {
+  padding: 22px;
+  border: 1px solid var(--edge, var(--line));
+  background: var(--paper, var(--surface, #fff));
+  color: var(--ink);
+  border-radius: 22px;
+  overflow-wrap: anywhere;
+  scroll-margin: 16px;
+}
+.box h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.box details summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--main);
+}
+.box progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--main);
+}
+.box label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 14px;
+  min-width: 0;
+}
+.box select,
+.box input:not([type='checkbox']) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: var(--paper);
+  border: 1px solid var(--edge-hover);
+  border-radius: 12px;
+  font-size: 16px;
+  padding: 8px;
+  color: var(--ink);
+}
+.box .check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--main);
+  flex: none;
+}
+.divider {
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+.block {
+  border: 0;
+  border-radius: 15px;
+  background: var(--surface-low);
+  padding: 15px;
+  gap: 7px;
+}
+.pair,
+.choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.trio {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.choices button {
+  color: var(--main);
+  background: var(--soft);
+  border: 2px solid transparent;
+  padding: 9px 4px;
+}
+.choices button[aria-pressed='true'] {
+  border-color: var(--main);
+  background: var(--paper);
+}
+.entry,
+.bar,
+.nudge,
+.nudge > div,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.bar,
+.actions,
+.nudge {
+  flex-wrap: wrap;
+}
+.bar {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.entry {
+  padding: 13px 16px;
+  font-weight: 650;
+  font-size: 15px;
+  border-radius: 16px;
+  background: var(--soft);
+  color: var(--main);
+  border-color: transparent;
+}
+.entry span {
+  flex: 1;
+}
+.nudge {
+  padding: 14px 18px;
+  background: var(--soft, #e6f4e9);
+  border: 1px solid var(--edge, var(--line));
+  border-radius: 20px;
+}
+.nudge span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.nudge svg {
+  flex: none;
+  color: var(--main, var(--primary));
+}
+.nudge .actions {
+  gap: 4px;
+  justify-content: flex-start;
+}
+.actions button {
+  padding: 6px 11px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.actions button:not(:first-child) {
+  background: transparent;
+  color: var(--main, var(--primary));
+}
+.actions button:not(:first-child):hover {
+  background: var(--paper, #fff);
+}
+[data-theme='night'] .nudge {
+  background: var(--raised);
+}
+[data-theme='night'] .actions button:not(:first-child) {
+  color: var(--ink);
+}
+[data-theme='night'] .actions button:not(:first-child):hover {
+  background: var(--field);
+}
+@media (max-width: 1080px) {
+  .layout,
+  .grid {
+    gap: 14px;
+  }
+  .box {
+    padding: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .layout,
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .box {
+    padding: 15px;
+    gap: 12px;
+  }
+  .block {
+    padding: 12px;
+  }
+  .nudge {
+    padding: 12px;
+    gap: 6px;
+  }
+  .nudge b {
+    font-size: 15px;
+  }
+  .nudge small {
+    font-size: 13px;
+  }
+  .nudge .actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .actions button {
+    padding: 6px;
+    font-size: 13px;
+  }
+  .trio label {
+    font-size: 13px;
+  }
+  .bar a {
+    font-size: 14px;
+  }
+  .choices button {
+    font-size: 14px;
+  }
+  .pair {
+    gap: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .nudge .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trio label {
+    font-size: 12px;
+  }
+  .box input:not([type='checkbox']) {
+    padding: 6px;
+  }
+  .bar button {
+    padding-inline: 10px;
+  }
+}

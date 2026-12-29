@@ -1,3 +1,4 @@
+import { AgentProvider } from './AgentState'
 import {
   createContext,
   lazy,
@@ -18,10 +19,11 @@ import css from './Assistant.module.css'
 const Panel = lazy(() => import('./Panel'))
 export type ChatScene = 'today' | 'study' | 'move' | 'rest'
 export type Launch = {
+  steps?: import('../../domain/wellbeing').HealthAction[]
   scene?: ChatScene
   onFold?: () => void
   pausedCamera?: boolean
-  mode?: 'chat' | 'settings' | 'day' | 'week' | 'plan' | 'health' | 'listen'
+  mode?: 'agent' | 'chat' | 'settings' | 'day' | 'week' | 'plan' | 'health' | 'listen'
   period?: Period
   caption?: string
   task?: string
@@ -58,6 +60,7 @@ export function usePauseCameraForChat(pause: () => boolean) {
 }
 
 export function AssistantProvider({ children }: { children: ReactNode }) {
+  const [generation, resetWorkspace] = useState(0)
   const [session, setSession] = useState<Session>(empty)
   const [launch, open] = useState<Launch>()
   const cameras = useRef(new Set<() => boolean>())
@@ -78,23 +81,26 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           open({ ...next, pausedCamera })
         },
         reset: () => {
+          resetWorkspace((n) => n + 1)
           setSession(empty)
           open(undefined)
         },
         connected: !!session.config && !session.connectionFailed,
       }}
     >
-      {children}
-      {launch && (
-        <Suspense fallback={<div role="status">正在打开杉团…</div>}>
-          <Panel
-            launch={launch}
-            session={session}
-            update={setSession}
-            close={() => open(undefined)}
-          />
-        </Suspense>
-      )}
+      <AgentProvider config={session.config} key={generation}>
+        {children}
+        {launch && (
+          <Suspense fallback={<div role="status">正在打开杉团…</div>}>
+            <Panel
+              launch={launch}
+              session={session}
+              update={setSession}
+              close={() => open(undefined)}
+            />
+          </Suspense>
+        )}
+      </AgentProvider>
     </Assistant.Provider>
   )
 }

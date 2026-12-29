@@ -1,6 +1,7 @@
+import { AgentSettings } from '../ai/AgentControls'
 import { activityLimit } from '../../domain/selectors/conflicts'
 import { Ask, useAssistant } from '../ai/Assistant'
-import { isAndroid, ReminderSwitch } from '../../app/AndroidReminders'
+import { isAndroid, SystemSettings } from '../../app/AndroidReminders'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './Today.module.css'
@@ -235,6 +236,7 @@ export function SettingsPage() {
   const prefs = state.preferences
   return (
     <Page title="设置">
+      <AgentSettings />
       <section className="panel">
         <h2>AI 杉团</h2>
         <div>
@@ -308,16 +310,7 @@ export function SettingsPage() {
           在首页、学习、运动、休息页显示杉团
         </label>
       </section>
-      {isAndroid && (
-        <section className="panel">
-          <h2>安卓系统提醒</h2>
-          <ReminderSwitch type="study" />
-          <ReminderSwitch type="nap" />
-          <small>
-            系统勿扰、通道静音或强行停止应用会影响到点提醒。重启手机后请重新打开应用核对计时。
-          </small>
-        </section>
-      )}
+      <SystemSettings />
       <section className="panel">
         <h2>本机数据</h2>
         <p>

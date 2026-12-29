@@ -1,3 +1,4 @@
+import { ReminderSwitch } from '../../app/AndroidReminders'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
@@ -283,6 +284,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
       {allowed && indoor && kind !== 'other' && (
         <small>{kind === 'walk' ? '轻声走到室外再开始。' : '到室外跑道再开始计时。'}</small>
       )}
+      <ReminderSwitch type="activity" />
       <button className={prep.start} disabled={!allowed}>
         <Play size={18} fill="currentColor" />
         开始运动
