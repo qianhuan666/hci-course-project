@@ -24,6 +24,7 @@ export type Memory = z.infer<typeof memorySchema>
 export type MemoryInput = z.infer<typeof memoryInput>
 export const reactions = ['很合适', '有点紧张', '过于轻松', '不符合习惯'] as const
 export type Reaction = (typeof reactions)[number]
+// Preserve the effective opt-in of legacy profiles. Navigation no longer depends on mode.
 export const profileSchema = z
   .object({
     mode: z.enum(['manual', 'agent']).default('manual'),
@@ -47,6 +48,7 @@ export const profileSchema = z
   })
   .strict()
   .refine((p) => new Set(p.memories.map((m) => m.id)).size === p.memories.length)
+  .transform((p) => ({ ...p, care: p.care ?? p.mode === 'agent' }))
 export type Profile = z.infer<typeof profileSchema>
 export const defaultProfile = profileSchema.parse({})
 export function activeMemories(p: Profile, date: string) {

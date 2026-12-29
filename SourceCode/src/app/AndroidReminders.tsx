@@ -311,7 +311,7 @@ export function ReminderSwitch({
       ? '请先在休息页设置每日收尾时间。'
       : type === 'course' && !state.timetable?.courses.length
         ? '请先在课表中添加课程。'
-        : type === 'care' && !(state.agent?.care ?? state.agent?.mode === 'agent')
+        : type === 'care' && !state.agent?.care
           ? '请先开启上方的空档关怀建议。'
           : undefined
   const message =

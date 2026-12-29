@@ -4,6 +4,7 @@ const button = (p: Page, name: string) => p.getByRole('button', { name, exact: t
 const saved = (p: Page) =>
   p.evaluate(() => JSON.parse(localStorage.getItem('campus-health.snapshot') ?? '{}'))
 async function planner(page: Page) {
+  await button(page, '今日计划').click()
   await page.getByRole('link', { name: '杉团每日规划' }).click()
   await expect(page.getByLabel('今日目标')).toBeVisible()
 }
@@ -13,11 +14,9 @@ async function narrow(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-17T09:00:00+08:00'))
   await page.route('**/api.open-meteo.com/**', (r) => r.abort())
-  await page.goto('/#/today')
-  await page
-    .getByRole('region', { name: '首次选择' })
-    .getByRole('button', { name: /AI 管家模式/ })
-    .click()
+  await page.goto('/#/settings')
+  await page.getByLabel('空档关怀建议').check()
+  await page.getByRole('navigation').getByRole('link', { name: 'AI 杉团' }).click()
   await expect(page.getByRole('region', { name: '杉团关怀' })).toBeVisible()
 })
 test('从自然语言到时间轴，预览可编辑，保存失败可重试，支持顺延与撤销', async ({ page }) => {
@@ -66,7 +65,7 @@ test('从自然语言到时间轴，预览可编辑，保存失败可重试，�
 test('主动建议可以替换、推迟、核对，不自动计时且采纳后不重复出现', async ({ page }) => {
   const care = page.getByRole('region', { name: '杉团关怀' })
   await button(page, '换个建议').click()
-  await expect(care).toContainText('离屏短休')
+  await expect(care).toContainText('步行')
   await button(page, '稍后 10 分钟').click()
   await expect(care).toHaveCount(0)
   await page.clock.setFixedTime(new Date('2026-12-17T09:11:00+08:00'))
@@ -119,13 +118,8 @@ test('排期到点在应用内提醒，低权限禁止执行，手动模式也�
   await page.clock.setFixedTime(new Date('2026-12-17T09:06:00+08:00'))
   await expect(page.getByText(/日程到了/)).toBeVisible()
   await button(page, '今天别提醒').click()
-  await page.getByRole('navigation').getByRole('link', { name: '我的' }).click()
+  await page.goto('/#/settings')
   await page.getByLabel('杉团操作权限').selectOption('suggest')
-  await button(page, '切换交互模式').click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /自主管理/ })
-    .click()
   await page.goto('/#/health')
   await page.getByRole('link', { name: /杉团每日规划/ }).click()
   await button(page, '顺延待办').click()

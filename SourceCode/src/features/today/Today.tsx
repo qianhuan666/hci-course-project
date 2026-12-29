@@ -1,6 +1,5 @@
 import { DailyCare } from '../ai/DailyCare'
 import { ResumeAgent } from '../ai/AgentChat'
-import { Welcome } from '../ai/AgentControls'
 import { available } from '../../domain/timetable'
 import { Ask, useAssistant } from '../ai/Assistant'
 import { useMemo, useState, useEffect, useRef } from 'react'
@@ -347,7 +346,6 @@ export function Today() {
           )}
         </div>
       )}
-      <Welcome />
       <DailyCare home />
       <ResumeAgent />
       <FeedbackPrompt />

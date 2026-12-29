@@ -132,7 +132,7 @@ describe('系统通知队列', () => {
     const extra = () => additionalReminders(ctx.state, 'library', ctx.clock.now())
     ctx.send({ type: 'timetable', table })
     ctx.send({ type: 'healthPlan', plan: schedule })
-    ctx.send({ type: 'agentProfile', profile: { ...defaultProfile, mode: 'agent' } })
+    ctx.send({ type: 'agentProfile', profile: { ...defaultProfile, mode: 'agent', care: true } })
     ctx.send({ type: 'preferences', patch: { closeTime: '22:00' } })
     expect(extra()).toHaveLength(0)
     ctx.send({
@@ -207,7 +207,7 @@ describe('系统通知队列', () => {
         .filter((x) => x.kind === 'care')
         .map((x) => x.due),
     ).toEqual([at('15:40')])
-    expect(notificationTarget(ctx.state, 'care', 'care-' + at('15:40'), at('15:42'))).toBe('/today')
+    expect(notificationTarget(ctx.state, 'care', 'care-' + at('15:40'), at('15:42'))).toBe('/agent')
     expect(
       notificationTarget(ctx.state, 'care', 'care-' + at('15:40'), at('16:00')),
     ).toBeUndefined()

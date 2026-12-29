@@ -1,7 +1,6 @@
 import { activeMemories } from '../../domain/agent'
-import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeftRight, Check, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useApp, useNow } from '../../app/state'
 import { dayKey, timeOf } from '../../domain/time'
 import {
@@ -15,88 +14,12 @@ import { ConfirmButton } from '../../ui/common'
 import { useAgent } from './AgentState'
 import css from './Agent.module.css'
 
-export function ModeSwitch({ settings = false }: { settings?: boolean }) {
-  const { profile, patch, draft } = useAgent()
-  const ref = useRef<HTMLDialogElement>(null)
-  const navigate = useNavigate()
-  function choose(mode: Profile['mode']) {
-    ref.current?.close()
-    patch({ mode })
-    if (!settings) {
-      navigate('/today', { replace: true })
-      window.scrollTo(0, 0)
-    }
-  }
-  const agent = profile.mode === 'agent'
-  return (
-    <>
-      <button
-        className={css.switcher}
-        aria-label="切换交互模式"
-        onClick={() => ref.current?.showModal()}
-      >
-        <ArrowLeftRight size={16} />
-        {agent ? 'AI 管家模式' : '自主管理模式'}
-      </button>
-      <dialog ref={ref} className={css.switchDialog} aria-label="选择交互模式">
-        <h2>希望怎样使用杉团？</h2>
-        <p>两种模式共享本机记录与计时。切换不会改变授权。{draft ? '当前草稿会保留。' : ''}</p>
-        <button aria-pressed={agent} onClick={() => choose('agent')}>
-          <Sparkles />
-          <span>
-            <b>AI 管家模式</b>
-            <small>告诉杉团你的需求，先核对草稿再执行。</small>
-          </span>
-          {agent && <Check />}
-        </button>
-        <button aria-pressed={!agent} onClick={() => choose('manual')}>
-          <SlidersHorizontal />
-          <span>
-            <b>自主管理模式</b>
-            <small>用五栏和表单直接管理，需要时再问杉团。</small>
-          </span>
-          {!agent && <Check />}
-        </button>
-        <button className="secondary" onClick={() => ref.current?.close()}>
-          取消
-        </button>
-      </dialog>
-    </>
-  )
-}
-export function Welcome() {
-  const { firstVisit, state } = useApp()
-  const { patch } = useAgent()
-  if (!firstVisit || state.agent) return null
-  return (
-    <section className={css.welcome} aria-label="首次选择">
-      <b>你希望怎样使用杉团？</b>
-      <div>
-        <button
-          onClick={() => {
-            patch({ mode: 'agent' })
-            window.scrollTo(0, 0)
-          }}
-        >
-          AI 管家模式<small>说出需求，杉团起草</small>
-        </button>
-        <button onClick={() => patch({ mode: 'manual' })}>
-          自主管理模式<small>自己填写，按需提问</small>
-        </button>
-      </div>
-      <button className="secondary" onClick={() => patch({ mode: 'manual' })}>
-        跳过，保留当前布局
-      </button>
-    </section>
-  )
-}
 export function AgentSettings() {
   const { profile, patch } = useAgent()
   const now = useNow()
   return (
     <section className={'panel ' + css.preferences}>
       <h2>交互与权限</h2>
-      <ModeSwitch settings />
       <label>
         杉团操作权限
         <select
@@ -113,7 +36,7 @@ export function AgentSettings() {
       <label className={css.check}>
         <input
           type="checkbox"
-          checked={profile.care ?? profile.mode === 'agent'}
+          checked={!!profile.care}
           onChange={(e) => patch({ care: e.target.checked })}
         />
         空档关怀建议
@@ -131,7 +54,9 @@ export function AgentSettings() {
           ))}
         </select>
       </label>
-      <small>空闲时在首页显示，可单独开启杉团关怀通知。日程提醒按排期提示，免打扰时静默。</small>
+      <small>
+        在杉团页和首页按需显示，可单独开启杉团关怀通知。日程提醒按排期提示，免打扰时静默。
+      </small>
       {(profile.dismissed === dayKey(now) || (profile.deferUntil ?? 0) > now) && (
         <button
           className="secondary"

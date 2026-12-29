@@ -282,7 +282,9 @@ export function AgentChat({
               aria-label="告诉杉团"
               value={text}
               onChange={(e) => write(e.target.value)}
-              placeholder={draft ? '继续修改，例如“改成 30 分钟”' : '例如，刚打了半小时羽毛球'}
+              placeholder={
+                draft ? '继续修改，例如“改成 30 分钟”' : '说说你现在的感受，或告诉我想做什么'
+              }
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault()
@@ -296,7 +298,7 @@ export function AgentChat({
           </form>
           {!draft && !steps && (
             <div className={css.chips}>
-              {['学习 25 分钟', '查今天的记录', '下一节课', '刚打了半小时羽毛球'].map((q) => (
+              {['我有点累', '想活动一下', '心情不太好', '查今天的记录'].map((q) => (
                 <button key={q} onClick={() => submit(q)}>
                   {q}
                 </button>

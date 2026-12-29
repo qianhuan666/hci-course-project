@@ -1,7 +1,7 @@
 import { DailyCare } from '../features/ai/DailyCare'
-import { AgentHome, AgentMe, MemoryPage } from '../features/ai/AgentHome'
-import { Sparkles, UserRound } from 'lucide-react'
-import { AssistantProvider, useAssistant } from '../features/ai/Assistant'
+import { AgentHome, MemoryPage } from '../features/ai/AgentHome'
+import { Sparkles } from 'lucide-react'
+import { AssistantProvider } from '../features/ai/Assistant'
 import { AndroidReminders } from './AndroidReminders'
 import { useEffect, useLayoutEffect, useSyncExternalStore, lazy, Suspense } from 'react'
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
@@ -16,7 +16,6 @@ import {
   CalendarDays,
   ChartNoAxesColumn,
   NotebookPen,
-  MessageCircle,
   type LucideIcon,
 } from 'lucide-react'
 import { RestNotice, NapPage } from '../features/rest/Nap'
@@ -60,6 +59,7 @@ const RoutesPage = lazy(() => import('../features/move/RoutesPage'))
 const Reach = lazy(() => import('../features/move/Reach'))
 const defaults = createServices()
 type Entry = readonly [string, string, LucideIcon]
+const shantuan: Entry = ['/agent', 'AI 杉团', Sparkles]
 const today: Entry = ['/today', '今天', LayoutGrid]
 const health: Entry = ['/health', '健康中心', HeartPulse]
 const activities: Entry[] = [
@@ -68,7 +68,7 @@ const activities: Entry[] = [
   ['/rest', '休息', Moon],
 ]
 const desktopGroups: [string, Entry[]][] = [
-  ['日常', [today, ['/today/schedule', '日程课表', CalendarDays]]],
+  ['日常', [shantuan, today, ['/today/schedule', '日程课表', CalendarDays]]],
   ['健康活动', activities],
   [
     '健康管理',
@@ -79,7 +79,7 @@ const desktopGroups: [string, Entry[]][] = [
     ],
   ],
 ]
-const phoneEntries: Entry[] = [today, ...activities, ['/health', '健康', HeartPulse]]
+const phoneEntries: Entry[] = [shantuan, today, ...activities, ['/health', '健康', HeartPulse]]
 const phoneQuery = window.matchMedia?.('(max-width: 900px)')
 function listenWidth(update: () => void) {
   phoneQuery?.addEventListener('change', update)
@@ -115,43 +115,12 @@ function StudyVisibility() {
   }, [studyPage, send])
   return null
 }
-const managedEntries: Entry[] = [
-  ['/today', '杉团', Sparkles],
-  ['/today/schedule', '日程', CalendarDays],
-  ['/agent/me', '我的', UserRound],
-]
-const managedGroups: [string, Entry[]][] = [['管家', managedEntries], ...desktopGroups.slice(1)]
-function Home() {
-  return useApp().state.agent?.mode === 'agent' ? <AgentHome /> : <Today />
-}
 function Navigation() {
-  const managed = useApp().state.agent?.mode === 'agent'
   const { pathname } = useLocation()
-  const { open } = useAssistant()
   const phone = useSyncExternalStore(listenWidth, () => phoneQuery?.matches ?? false)
-  const section =
-    pathname === '/agent/day'
-      ? phone
-        ? '/today'
-        : '/today/schedule'
-      : pathname.startsWith('/agent/')
-        ? '/health'
-        : currentEntry(pathname, phone)
-  const active = !managed
-    ? section
-    : pathname === '/agent/day'
-      ? '/today/schedule'
-      : pathname === '/today/schedule'
-        ? pathname
-        : pathname.startsWith('/agent/') || (pathname === '/settings' && phone)
-          ? '/agent/me'
-          : phone
-            ? section === '/health' || pathname.startsWith('/records/')
-              ? '/agent/me'
-              : '/today'
-            : section
+  const active = pathname.startsWith('/agent/') ? '/agent' : currentEntry(pathname, phone)
   useLayoutEffect(() => {
-    if (pathname.startsWith('/agent/') || pathname === '/health' || pathname.startsWith('/today/'))
+    if (pathname.startsWith('/agent') || pathname === '/health' || pathname.startsWith('/today/'))
       window.scrollTo(0, 0)
   }, [pathname])
   const item = ([to, label, Icon]: Entry) => (
@@ -161,43 +130,27 @@ function Navigation() {
       aria-current={active === to ? 'page' : undefined}
       onClick={() => window.scrollTo(0, 0)}
     >
-      <Icon size={21} aria-hidden="true" />
+      {to === '/agent' ? (
+        <img src={mark} width="23" height="21" alt="" />
+      ) : (
+        <Icon size={21} aria-hidden="true" />
+      )}
       {label}
     </Link>
   )
   return (
     <nav aria-label="主导航">
       {phone ? (
-        (managed ? managedEntries : phoneEntries).map(item)
+        phoneEntries.map(item)
       ) : (
         <>
-          {(managed ? managedGroups : desktopGroups).map(([name, links]) => (
+          {desktopGroups.map(([name, links]) => (
             <div key={name} className={styles.group}>
               <small>{name}</small>
               {links.map(item)}
             </div>
           ))}
-          <div className={styles.utilities}>
-            <button
-              onClick={() =>
-                open({
-                  mode: 'chat',
-                  scene:
-                    active === '/study'
-                      ? 'study'
-                      : active === '/move'
-                        ? 'move'
-                        : active === '/rest'
-                          ? 'rest'
-                          : 'today',
-                })
-              }
-            >
-              <MessageCircle size={21} aria-hidden="true" />
-              AI 杉团
-            </button>
-            {item(['/settings', '设置', Settings])}
-          </div>
+          <div className={styles.utilities}>{item(['/settings', '设置', Settings])}</div>
         </>
       )}
     </nav>
@@ -231,8 +184,9 @@ export default function App({ services = defaults }) {
                   <SessionNotice />
                   <DailyCare />
                   <Routes>
-                    <Route path="/today" element={<Home />} />
-                    <Route path="/today/manual" element={<Today />} />
+                    <Route path="/today" element={<Today />} />
+                    <Route path="/today/manual" element={<Navigate to="/today" replace />} />
+                    <Route path="/agent" element={<AgentHome />} />
                     <Route
                       path="/agent/day"
                       element={
@@ -257,7 +211,7 @@ export default function App({ services = defaults }) {
                         </Suspense>
                       }
                     />
-                    <Route path="/agent/me" element={<AgentMe />} />
+                    <Route path="/agent/me" element={<Navigate to="/settings" replace />} />
                     <Route path="/agent/memory" element={<MemoryPage />} />
                     <Route
                       path="/health"

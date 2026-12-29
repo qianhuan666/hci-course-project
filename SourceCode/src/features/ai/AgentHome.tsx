@@ -2,9 +2,9 @@ import { DailyCare } from './DailyCare'
 import { PlannerLink } from './PlannerLink'
 import { useWeather } from '../../app/useWeather'
 import { weatherDescription } from '../../domain/weather'
-import { activeMemories } from '../../domain/agent'
+import { healthFacts } from '../../domain/guidance'
 import { Link } from 'react-router-dom'
-import { BookOpen, Footprints, Moon, CalendarDays, ChevronRight, Clock3, Leaf } from 'lucide-react'
+import { ChevronRight, Clock3, HeartPulse } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { activePath, currentStudy, currentActivity } from '../../domain/selectors'
 import { dayKey, timeOf } from '../../domain/time'
@@ -14,7 +14,7 @@ import { AvatarArt, labels } from '../../ui/common'
 import campus from '../../ui/Campus.module.css'
 import { useAssistant } from './Assistant'
 import { AgentChat } from './AgentChat'
-import { MemoryLibrary, AgentSettings } from './AgentControls'
+import { MemoryLibrary } from './AgentControls'
 import { useAgent } from './AgentState'
 import { localCards } from './summary'
 import css from './Agent.module.css'
@@ -32,31 +32,7 @@ function GardenWeather() {
 }
 
 const tabs = { chat: '对话', plan: '今日计划', memory: '记忆', review: '复盘' } as const
-const shortcuts = [
-  ['/study', '学习', BookOpen],
-  ['/move', '运动', Footprints],
-  ['/rest', '休息', Moon],
-] as const
-function Manual() {
-  return (
-    <section className={css.stack}>
-      <div className={css.line}>
-        <h2>手动操作</h2>
-        <Link to="/agent/me">全部功能</Link>
-      </div>
-      <div className={css.quick}>
-        {shortcuts.map(([to, label, Icon]) => (
-          <Link key={to} to={to}>
-            <Icon size={20} />
-            {label}
-          </Link>
-        ))}
-      </div>
-      <Link to="/today/manual">查看今日记录与手动补记 →</Link>
-    </section>
-  )
-}
-function Plan({ summary = false }: { summary?: boolean }) {
+function Plan() {
   const { state } = useApp()
   const { open } = useAssistant()
   const { steps } = useAgent()
@@ -73,24 +49,17 @@ function Plan({ summary = false }: { summary?: boolean }) {
           <b>
             {plan.goal} · 已勾选 {plan.done.length}/{plan.steps.length}
           </b>
-          {plan.steps.map((a, i) =>
-            !summary || i < 3 ? (
-              <div className={css.line} key={i}>
-                <span>
-                  {plan.done.includes(i) ? '✓ ' : ''}
-                  {plan.times?.[i]} {a.title}
-                </span>
-                <small>{a.minutes} 分钟</small>
-              </div>
-            ) : null,
-          )}
-          {summary && plan.steps.length > 3 && (
-            <small>还有 {plan.steps.length - 3} 段，打开计划查看。</small>
-          )}
+          {plan.steps.map((a, i) => (
+            <div className={css.line} key={i}>
+              <span>
+                {plan.done.includes(i) ? '✓ ' : ''}
+                {plan.times?.[i]} {a.title}
+              </span>
+              <small>{a.minutes} 分钟</small>
+            </div>
+          ))}
         </>
-      ) : (
-        <p>今天还没有计划。可以说“学习 25 分钟，再休息 5 分钟”。</p>
-      )}
+      ) : null}
       <button className="secondary" onClick={() => open({ mode: 'health', steps })}>
         {steps ? '核对分段计划' : plan ? '手动调整分段' : '手动制定分段计划'}
       </button>
@@ -129,70 +98,50 @@ function Review() {
 }
 export function AgentHome() {
   const { state, minutes } = useApp()
-  const { tab, select, profile, submit, draft, busy, sharing, steps } = useAgent()
+  const { tab, select, turns, text, draft } = useAgent()
   const { open } = useAssistant()
   const now = useNow()
   const date = dayKey(now)
-  const active = activeMemories(profile, date)
-  const hour = Number(timeOf(now).slice(0, 2))
-  const greeting = hour < 6 || hour >= 18 ? '晚上好' : hour < 12 ? '上午好' : '下午好'
+  const facts = healthFacts(state, now).slice(0, 2)
   const gap = available(state.timetable ?? emptyTable(date), now, minutes)
+  const lesson = gap.next
   const task = activePath(state)
   const activity = currentActivity(state)
   const title = activity ? activity.name || labels[activity.kind] : currentStudy(state)?.title
-  const lesson = gap.next
-  const pref = active.find(
-    (m) =>
-      (m.kind === 'study' || m.kind === 'movement') &&
-      !/不|别|避免|拒绝|讨厌|减少|暂停/.test(m.text),
-  )
-  const suggestion =
-    pref?.kind === 'study'
-      ? '学习 25 分钟'
-      : pref && /散步|步行/.test(pref.text)
-        ? '步行 10 分钟'
-        : undefined
+  const compact = !!turns.length || !!draft || !!text || tab !== 'chat'
   return (
     <div className={campus.page + ' ' + css.home}>
-      <CampusHeader title="AI 管家" now={now} />
-      <section className={css.hero}>
+      <CampusHeader title="AI 杉团" now={now} />
+      <section className={css.hero} data-compact={compact}>
         <div>
-          <GardenWeather />
-          <h2>{greeting}，我是杉团</h2>
+          {!compact && <GardenWeather />}
           {task ? (
             <Link to={task}>
-              <Clock3 size={16} /> 继续当前任务 · {title} <ChevronRight size={16} />
+              <Clock3 size={16} />
+              继续当前任务 · {title}
+              <ChevronRight size={16} />
             </Link>
-          ) : lesson && !gap.inClass ? (
-            <p>已预留 {state.timetable?.travel} 分钟路程</p>
           ) : (
-            <p>{gap.inClass ? '这节课 ' + timeOf(lesson!.end) + ' 结束' : '想先做点什么？'}</p>
+            <h2>
+              {compact ? '杉团在听' : facts.length ? '今天过得怎么样？' : '你现在感觉怎么样？'}
+            </h2>
           )}
-          <Link to="/today/schedule">
-            <CalendarDays size={16} />
-            {lesson
-              ? (gap.inClass ? '上课中' : dayKey(lesson.start) === date ? '下一节' : '明天') +
-                ' · ' +
-                lesson.course.title +
-                ' ' +
-                timeOf(lesson.start) +
-                (gap.inClass ? '' : ' · 可用 ' + gap.minutes + ' 分钟')
-              : '今明暂无后续课程' + (minutes ? ' · 可用 ' + minutes + ' 分钟' : '')}
-            <ChevronRight size={16} />
-          </Link>
+          {!compact && !task && <p>可以说说感受，也可以让我帮你做点什么。</p>}
+          {facts.length > 0 && (
+            <small className={css.summary}>
+              {facts.map((f) => f.label + ' ' + f.value).join(' · ')}
+            </small>
+          )}
         </div>
-        {state.preferences.showAvatar && (
+        {state.preferences.showAvatar && !compact && (
           <button
             className={css.avatar}
             aria-label="与杉团聊天"
-            onClick={() => {
-              select('chat')
-              requestAnimationFrame(() =>
-                document
-                  .querySelector<HTMLTextAreaElement>('textarea[aria-label="告诉杉团"]')
-                  ?.focus(),
-              )
-            }}
+            onClick={() =>
+              document
+                .querySelector<HTMLTextAreaElement>('textarea[aria-label="告诉杉团"]')
+                ?.focus()
+            }
           >
             <AvatarArt pose="idle" />
           </button>
@@ -219,79 +168,46 @@ export function AgentHome() {
           )}
         </section>
         <aside className={css.stack}>
+          <section className={css.box} aria-label="健康摘要">
+            <div className={css.line}>
+              <h2>
+                <HeartPulse size={18} /> 今日健康
+              </h2>
+              <Link to="/health">健康中心 →</Link>
+            </div>
+            {facts.length ? (
+              facts.map((f) => (
+                <div key={f.label}>
+                  <div className={css.line}>
+                    <b>{f.label}</b>
+                    <strong>{f.value}</strong>
+                  </div>
+                  <small>{f.detail}</small>
+                </div>
+              ))
+            ) : (
+              <p>今天还没有相关记录。可以直接和杉团聊聊。</p>
+            )}
+            <Link to="/agent/portrait">杉团眼中的我 →</Link>
+          </section>
           {tab !== 'plan' && (
-            <div className={css.box}>
-              <Plan summary />
-            </div>
+            <details className={css.box}>
+              <summary>日程与课表</summary>
+              {lesson && (
+                <Link to="/today/schedule">
+                  {gap.inClass ? '上课中' : '下一节'} · {lesson.course.title} {timeOf(lesson.start)}
+                  {!gap.inClass ? ' · 可用 ' + gap.minutes + ' 分钟' : ''}
+                </Link>
+              )}
+              <PlannerLink />
+              <Link to="/today/schedule">日程课表</Link>
+            </details>
           )}
-          {active.length > 0 && tab !== 'memory' && (
-            <div className={css.box}>
-              <div className={css.line}>
-                <b>
-                  <Leaf size={16} /> 本机偏好
-                </b>
-                <button className={css.link} onClick={() => select('memory')}>
-                  管理记忆
-                </button>
-              </div>
-              <p>{(pref ?? active[0])?.text}</p>
-              {suggestion &&
-                !task &&
-                !draft &&
-                !steps &&
-                !sharing &&
-                !busy &&
-                (gap.minutes ?? 25) >= (pref?.kind === 'study' ? 25 : 10) && (
-                  <button className="secondary" onClick={() => submit(suggestion)}>
-                    预览{suggestion}
-                  </button>
-                )}
-            </div>
-          )}
-          <div className={css.box}>
-            <Manual />
-          </div>
           <button className={css.link} onClick={() => open({ mode: 'listen' })}>
             只想聊聊？进入倾听模式
           </button>
         </aside>
       </div>
-    </div>
-  )
-}
-const tools = [
-  ['今天与历史记录', '/today/manual'],
-  ['学习', '/study'],
-  ['运动与补记', '/move'],
-  ['休息', '/rest'],
-  ['睡眠记录', '/sleep'],
-  ['每日规划', '/agent/day'],
-  ['每日复盘', '/agent/review'],
-  ['杉团眼中的我', '/agent/portrait'],
-  ['日程课表', '/today/schedule'],
-  ['健康中心', '/health'],
-  ['数据趋势', '/today/trends'],
-  ['情绪日记', '/today/mood'],
-  ['习惯与目标', '/today/habits'],
-  ['每周回顾', '/today/weekly'],
-  ['设置', '/settings'],
-] as const
-export function AgentMe() {
-  return (
-    <div className={campus.page}>
-      <CampusHeader title="我的" now={useNow()} />
-      <AgentSettings />
-      <section className={css.box}>
-        <h2>全部功能</h2>
-        <div className={css.tools}>
-          {tools.map(([label, to]) => (
-            <Link key={to} to={to}>
-              {label}
-              <ChevronRight size={16} />
-            </Link>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }

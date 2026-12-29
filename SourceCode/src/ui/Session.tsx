@@ -157,7 +157,7 @@ export function SessionNotice() {
   }
   if (
     !windDownDue(state, now) ||
-    (pathname === '/today' && state.agent?.mode !== 'agent') ||
+    pathname === '/today' ||
     pathname === '/wind-down' ||
     pathname === '/settings' ||
     pathname === '/sleep' ||

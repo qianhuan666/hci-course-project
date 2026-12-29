@@ -1,48 +1,49 @@
+import { initialState } from '../../src/domain/model'
 import { test, expect, type Page } from '@playwright/test'
 import { deepSeek } from '../../src/features/ai/client'
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true })
 const snapshot = (p: Page) =>
-  p.evaluate(() => JSON.parse(localStorage.getItem('campus-health.snapshot') ?? '{}'))
+  p.evaluate(
+    (empty) => JSON.parse(localStorage.getItem('campus-health.snapshot') ?? empty),
+    JSON.stringify(initialState()),
+  )
 async function say(p: Page, q: string) {
   await p.getByLabel('告诉杉团').fill(q)
   await button(p, '发送给杉团').click()
 }
-async function switchTo(p: Page, mode: string) {
-  await button(p, '切换交互模式').click()
-  await p
-    .getByRole('dialog')
-    .getByRole('button', { name: new RegExp(mode) })
-    .click()
+async function visit(p: Page, name: string) {
+  await p.getByRole('navigation').getByRole('link', { name, exact: true }).click()
 }
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-17T14:00:00+08:00'))
   await page.route('**/api.open-meteo.com/**', (r) => r.abort())
   await page.goto('/#/today')
-  await page
-    .getByRole('region', { name: '首次选择' })
-    .getByRole('button', { name: /AI 管家模式/ })
-    .click()
+  await expect(page.getByRole('button', { name: '切换交互模式' })).toHaveCount(0)
+  await visit(page, 'AI 杉团')
   await expect(page.getByLabel('告诉杉团')).toBeVisible()
 })
-test('草稿跨模式保留，补记只保存一次，能撤销', async ({ page, isMobile }) => {
+test('草稿跨页面保留，补记只保存一次，能撤销', async ({ page, isMobile }) => {
   if (isMobile)
     await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
-      '杉团',
-      '日程',
-      '我的',
+      'AI 杉团',
+      '今天',
+      '学习',
+      '运动',
+      '休息',
+      '健康',
     ])
   await say(page, '刚打了半小时羽毛球')
   await say(page, '改成40分钟')
   await expect(page.getByLabel('运动时长（分钟）')).toHaveValue('40')
   expect((await snapshot(page)).activities).toHaveLength(0)
-  await switchTo(page, '自主管理')
+  await visit(page, '今天')
   await button(page, '继续核对杉团草稿').click()
   await expect(page.getByLabel('运动时长（分钟）')).toHaveValue('40')
   await button(page, '确认补记').dblclick()
   await expect(page.getByText('已补记到运动记录。')).toBeVisible()
   expect((await snapshot(page)).activities).toMatchObject([{ name: '羽毛球', actualSec: 2400 }])
   await button(page, '关闭杉团').click()
-  await switchTo(page, 'AI 管家')
+  await visit(page, 'AI 杉团')
   await button(page, '撤销补记').click()
   await button(page, '确认撤销补记').click()
   await expect(page.getByText('已撤销补记。')).toBeVisible()
@@ -51,7 +52,7 @@ test('草稿跨模式保留，补记只保存一次，能撤销', async ({ page,
 test('记忆逐项确认、刷新持久化、暂停、编辑和删除', async ({ page }) => {
   await say(page, '我一般晚上学习效率高，不喜欢早起跑步，最近在准备期末考试')
   await expect(button(page, '确认记住')).toHaveCount(3)
-  expect((await snapshot(page)).agent.memories).toHaveLength(0)
+  expect((await snapshot(page)).agent?.memories ?? []).toHaveLength(0)
   await button(page, '确认记住').first().click()
   await button(page, '忽略').first().click()
   await button(page, '忽略').click()
@@ -69,9 +70,9 @@ test('记忆逐项确认、刷新持久化、暂停、编辑和删除', async ({
   await expect(page.getByText('记忆库 · 0')).toBeVisible()
 })
 test('本机多轮计时与仅建议权限，取消无写入', async ({ page }) => {
-  await page.getByRole('navigation').getByRole('link', { name: '我的' }).click()
+  await page.goto('/#/settings')
   await page.getByLabel('杉团操作权限').selectOption('suggest')
-  await page.getByRole('navigation').getByRole('link', { name: '杉团', exact: true }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'AI 杉团', exact: true }).click()
   await say(page, '我想学习')
   await say(page, '25分钟')
   await say(page, '改成 30 分钟')
@@ -132,7 +133,7 @@ test('320 像素夜间表单和工作区无横向溢出', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 690 })
   await page.clock.setFixedTime(new Date('2026-12-17T22:00:00+08:00'))
   await page.reload()
-  await button(page, '刚打了半小时羽毛球').click()
+  await say(page, '刚打了半小时羽毛球')
   for (const tab of ['对话', '今日计划', '记忆', '复盘']) {
     await button(page, tab).click()
     if (tab === '记忆') await button(page, '添加记忆').click()
@@ -144,7 +145,7 @@ test('管家补记后手动修改，健康中心与杉团同步', async ({ page,
   await say(page, '刚打了羽毛球')
   await say(page, '30分钟')
   await button(page, '确认补记').click()
-  await switchTo(page, '自主管理')
+  await visit(page, '今天')
   await button(page, '查看杉团补记').click()
   await page.getByRole('dialog').getByRole('link', { name: '查看或修改' }).click()
   await page.getByLabel('球类开始时间').fill('2026-12-17T13:38')
@@ -155,7 +156,7 @@ test('管家补记后手动修改，健康中心与杉团同步', async ({ page,
     .click()
   await expect(page.getByRole('link', { name: /2026-12-17 .*运动22分钟/ })).toBeVisible()
   await page.getByRole('navigation').getByRole('link', { name: '今天' }).click()
-  await switchTo(page, 'AI 管家')
+  await visit(page, 'AI 杉团')
   await expect(page.getByText('羽毛球 · 22 分钟')).toBeVisible()
   await expect(button(page, '撤销补记')).toHaveCount(0)
 })
@@ -165,8 +166,8 @@ test('计时暂停后切换不重建任务和提醒', async ({ page }) => {
   await button(page, '暂停学习').click()
   const before = await snapshot(page)
   await page.goto('/#/today')
-  await switchTo(page, '自主管理')
-  await switchTo(page, 'AI 管家')
+  await visit(page, '今天')
+  await visit(page, 'AI 杉团')
   const after = await snapshot(page)
   expect(after.studies).toEqual(before.studies)
   expect(after.reminders).toEqual(before.reminders)
@@ -199,6 +200,7 @@ test('课表预留路程，过长任务在确认前显示冲突', async ({ page 
     timetable,
   })
   await page.reload()
+  await page.getByText('日程与课表').click()
   await expect(
     page.getByRole('link', { name: /下一节 · 数据结构 14:35 · 可用 25 分钟/ }),
   ).toBeVisible()
@@ -213,16 +215,18 @@ test('已有用户升级后仍保留手动布局和原记录', async ({ page, is
   await say(page, '刚跑了10分钟')
   await button(page, '确认补记').click()
   const saved = await snapshot(page)
-  delete saved.agent
+  saved.agent = { mode: 'agent', permission: 'suggest' }
   await page.evaluate(
     (s) => localStorage.setItem('campus-health.snapshot', JSON.stringify(s)),
     saved,
   )
+  await page.goto('/#/today')
   await page.reload()
   await expect(page.getByRole('heading', { name: '今天', exact: true })).toBeVisible()
   await expect(page.getByRole('region', { name: '首次选择' })).toHaveCount(0)
   if (isMobile)
     await expect(page.getByRole('navigation').getByRole('link')).toHaveText([
+      'AI 杉团',
       '今天',
       '学习',
       '运动',
@@ -230,4 +234,7 @@ test('已有用户升级后仍保留手动布局和原记录', async ({ page, is
       '健康',
     ])
   expect((await snapshot(page)).activities).toEqual(saved.activities)
+  await page.goto('/#/settings')
+  await expect(page.getByLabel('空档关怀建议')).toBeChecked()
+  await expect(page.getByLabel('杉团操作权限')).toHaveValue('suggest')
 })

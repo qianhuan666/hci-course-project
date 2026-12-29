@@ -257,3 +257,20 @@
     top: 6px;
   }
 }
+
+.sidebar nav a img {
+  flex: none;
+  object-fit: contain;
+}
+@media (max-width: 900px) {
+  .sidebar nav a {
+    white-space: nowrap;
+    min-height: 48px;
+    justify-content: center;
+    font-size: clamp(11px, 3.3vw, 13px);
+    padding-inline: 0;
+  }
+  .sidebar nav a:first-child {
+    letter-spacing: -0.02em;
+  }
+}

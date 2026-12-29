@@ -7,11 +7,22 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api.open-meteo.com/**', (r) => r.abort())
   await page.goto('/#/today')
 })
-test('五栏和分组侧栏可互切，日程与健康子页保持正确高亮', async ({ page, isMobile }) => {
+test('六栏和分组侧栏可互切，日程与健康子页保持正确高亮', async ({ page, isMobile }) => {
   await expect(nav(page).getByRole('link')).toHaveText(
     isMobile
-      ? ['今天', '学习', '运动', '休息', '健康']
-      : ['今天', '日程课表', '学习', '运动', '休息', '健康中心', '数据趋势', '情绪日记', '设置'],
+      ? ['AI 杉团', '今天', '学习', '运动', '休息', '健康']
+      : [
+          'AI 杉团',
+          '今天',
+          '日程课表',
+          '学习',
+          '运动',
+          '休息',
+          '健康中心',
+          '数据趋势',
+          '情绪日记',
+          '设置',
+        ],
   )
   await expect(page.getByRole('link', { name: /每周健康回顾/ })).toHaveCount(0)
   await hub(page).click()
@@ -26,16 +37,16 @@ test('五栏和分组侧栏可互切，日程与健康子页保持正确高亮',
   await page.getByText('每周健康回顾', { exact: true }).click()
   await expect(page.getByText('返回健康中心')).toBeVisible()
   await page.setViewportSize({ width: 320, height: 640 })
-  await expect(nav(page).getByRole('link')).toHaveCount(5)
+  await expect(nav(page).getByRole('link')).toHaveCount(6)
   await expect(active(page)).toHaveText('健康')
   await hub(page).click()
   await expect(page.getByRole('region', { name: '健康档案' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
   await page.setViewportSize({ width: 1024, height: 500 })
   await expect(active(page)).toHaveText('健康中心')
-  await nav(page).getByRole('button', { name: 'AI 杉团' }).click()
-  await expect(page.getByRole('dialog', { name: 'AI 杉团' })).toBeVisible()
-  await page.getByRole('button', { name: '关闭杉团' }).click()
+  await nav(page).getByRole('link', { name: 'AI 杉团' }).click()
+  await expect(active(page)).toHaveText('AI 杉团')
+  await expect(page.getByLabel('告诉杉团')).toBeVisible()
   await nav(page).getByText('设置').click()
   await expect(page).toHaveURL(/#\/settings$/)
 })

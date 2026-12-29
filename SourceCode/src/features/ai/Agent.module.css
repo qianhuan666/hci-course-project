@@ -1,32 +1,20 @@
-.switcher,
 .link,
 .chips button,
 .tabs button,
-.avatar,
-.switchDialog button[aria-pressed] {
+.avatar {
   background: var(--soft, #e8f4ed);
   color: var(--main, #146952);
   padding: 8px 13px;
 }
-.switcher:hover,
 .link:hover,
 .chips button:hover,
-.tabs button:hover,
-.switchDialog button[aria-pressed]:hover {
+.tabs button:hover {
   background: var(--edge, #dce6df);
 }
-.switcher {
-  font-size: 14px;
-  white-space: nowrap;
-  border-radius: 24px;
-  border: 1px solid var(--edge, #dce6df);
-}
-.switchDialog[open],
 .preferences,
 .stack,
 .box,
 .form,
-.welcome,
 .exchange,
 .modal {
   display: grid;
@@ -36,62 +24,17 @@
   align-content: start;
   overflow-wrap: anywhere;
 }
-.switchDialog {
-  color: var(--ink);
-  background: var(--paper, white);
-}
-.switchDialog::backdrop {
-  background: #102c296b;
-}
-.switchDialog button[aria-pressed] {
-  padding: 14px;
-  justify-content: start;
-  gap: 12px;
-  text-align: left;
-  border: 2px solid transparent;
-}
-.switchDialog button svg {
-  flex-shrink: 0;
-}
-.switchDialog button[aria-pressed='true'] {
-  border-color: var(--main, #146952);
-}
-.switchDialog small,
-.welcome small {
-  display: block;
-  font-weight: 400;
-}
-.preferences .switcher {
-  justify-self: start;
-}
-.welcome,
 .box {
   padding: 22px;
   background: var(--paper);
   border: 1px solid var(--edge);
   border-radius: 22px;
 }
-.welcome {
-  gap: 10px;
-}
-.welcome > div,
 .pair,
 .tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-.welcome > div button {
-  display: block;
-  padding: 10px 4px;
-}
-.welcome small {
-  color: inherit;
-  font-size: 13px;
-}
-.welcome > div button + button {
-  background: var(--soft);
-  color: var(--main);
 }
 .line,
 .row,
@@ -356,17 +299,9 @@
 [data-theme='night'] .hero::before {
   opacity: 0.2;
 }
-[data-theme='night'] :is(.preferences select, .switchDialog) {
+[data-theme='night'] .preferences select {
   background: var(--surface);
   color: var(--ink);
-}
-[data-theme='night'] :is(.switcher, .switchDialog button[aria-pressed]) {
-  background: var(--raised);
-  color: var(--ink);
-  border-color: var(--line);
-}
-[data-theme='night'] .switchDialog button[aria-pressed='true'] {
-  border-color: #c1deff;
 }
 @media (max-width: 1050px) {
   .layout {
@@ -380,12 +315,6 @@
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .switcher:not(.preferences button) {
-    width: 40px;
-    padding: 0;
-    gap: 0;
-    font-size: 0;
-  }
   .hero {
     min-height: 132px;
     padding: 14px 18px;
@@ -397,7 +326,6 @@
 }
 @media (max-width: 600px) {
   .box,
-  .welcome,
   .form,
   .modal {
     padding: 13px;
@@ -492,5 +420,56 @@
   }
   .welcome small {
     font-size: 11px;
+  }
+}
+
+.home .hero[data-compact='true'] {
+  min-height: 0;
+  padding: 12px 20px;
+  border-radius: 16px;
+}
+.hero[data-compact='true'] > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+}
+.hero[data-compact='true'] h2 {
+  font-size: 16px;
+}
+.box h2 svg {
+  vertical-align: middle;
+  color: var(--main);
+}
+.home .box strong {
+  color: var(--main);
+}
+.home details.box {
+  display: block;
+}
+.home details.box[open] > :not(summary) {
+  display: flex;
+  margin-top: 14px;
+}
+.home details.box summary {
+  font-weight: 600;
+}
+@media (min-width: 901px) {
+  .home .layout {
+    grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr);
+  }
+  .hero .summary {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .home .compose {
+    position: sticky;
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    z-index: 2;
+    box-shadow: 0 5px 20px #18332812;
+  }
+  .home textarea {
+    scroll-margin-block: 100px;
   }
 }

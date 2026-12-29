@@ -1,12 +1,48 @@
 import type { Place, Snapshot } from './model'
 import { dayKey, timeOf } from './time'
 import { available, emptyTable, slots, midnight, DAY } from './timetable'
-import { activePath, dailySummary, isMove, prefersQuiet } from './selectors'
+import { activePath, dailySummary, isMove, prefersQuiet, studySeconds } from './selectors'
 import { goalsAt } from './selectors/progress'
 import { todayPlan, overlapsClass, recordedDuring } from './dayPlanner'
 import { activeMemories, defaultProfile } from './agent'
 import type { HealthAction } from './wellbeing'
 
+export function healthFacts(s: Snapshot, now: number) {
+  const summary = dailySummary(s, now)
+  const study = s.studies.find(
+    (v) => v.endedAt != null && v.endedAt <= now && dayKey(v.endedAt) === dayKey(now),
+  )
+  const facts: { label: string; value: string; detail: string }[] = []
+  if (summary.morning)
+    facts.push({
+      label: '晨间精力',
+      value: summary.morning.energy + ' / 5',
+      detail: '今天的晨间自评',
+    })
+  if (study?.endedAt)
+    facts.push({
+      label: '上次学习',
+      value: Math.floor(studySeconds(s, study, now) / 60) + ' 分钟',
+      detail: timeOf(study.endedAt) + ' 结束的学习计时',
+    })
+  if (summary.sleep.length)
+    facts.push({
+      label: '睡眠',
+      value:
+        Math.floor(summary.sleepSec / 3600) +
+        ' 小时 ' +
+        Math.floor((summary.sleepSec % 3600) / 60) +
+        ' 分',
+      detail: '今天醒来的睡眠记录合计',
+    })
+  if (summary.movement.length)
+    facts.push({
+      label: '活动',
+      value: Math.floor(summary.moveSec / 60) + ' 分钟',
+      detail: '今天已确认的运动记录',
+    })
+  return facts
+}
 export function careOffer(s: Snapshot, now: number, place?: Place, limit?: number) {
   const p = s.agent ?? defaultProfile
   const date = dayKey(now)
@@ -47,30 +83,16 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
     const remaining = Math.ceil((schedule[active]!.end - now) / 60000)
     actions.push({ ...a, minutes: Math.min(a.minutes, remaining) })
   } else {
-    if (
-      !(p.care ?? p.mode === 'agent') ||
-      timeOf(now) < '07:00' ||
-      timeOf(now) >= '22:30' ||
-      free < 5
-    )
-      return
-    if (gap.next && gap.minutes !== undefined && gap.minutes <= 90) {
-      reason = '下节课 ' + timeOf(gap.next.start) + '，预留路程后可用 ' + gap.minutes + ' 分钟'
-      key = date + '-lesson-' + gap.next.start
-    } else {
-      key = date + '-gap-' + Math.floor(Number(timeOf(now).slice(0, 2)) / 3)
-      reason = next
-        ? '距离下项安排还有 ' + Math.floor((next.start - now) / 60000) + ' 分钟'
-        : limit
-          ? '当前可用 ' + limit + ' 分钟'
-          : '这段时间没有课表安排'
-    }
-    const pace = p.memoryOn ? p.pace?.value : undefined
-    const minutes = Math.min(
-      pace === '有点紧张' ? 20 : pace === '过于轻松' ? 35 : 25,
-      Math.max(5, free - 5),
-    )
-    actions.push({ kind: 'study', title: '自主学习', minutes })
+    if (!p.care || timeOf(now) < '07:00' || timeOf(now) >= '22:30' || free < 5) return
+    key =
+      gap.next && gap.minutes !== undefined && gap.minutes <= 90
+        ? date + '-lesson-' + gap.next.start
+        : date + '-gap-' + Math.floor(Number(timeOf(now).slice(0, 2)) / 3)
+    const fact = healthFacts(s, now)[0]
+    reason = fact
+      ? fact.label + ' ' + fact.value + ' · 要不要歇一会儿？'
+      : '现在感觉怎么样？可以留几分钟给自己。'
+    actions.push({ kind: 'break', title: '离屏短休', minutes: 5 })
   }
   const window = active >= 0 ? Math.max(1, Math.floor((schedule[active]!.end - now) / 60000)) : free
   if (actions[0]?.kind !== 'break')

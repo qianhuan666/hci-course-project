@@ -25,7 +25,7 @@ export function DailyCare({ home = false }: { home?: boolean }) {
     visible && (home || state.healthPlan?.foregroundReminder)
       ? careOffer(state, now, place, minutes)
       : undefined
-  const managed = profile.mode === 'agent' && pathname === '/today'
+  const managed = pathname === '/agent'
   const enabled =
     visible &&
     offer &&
@@ -38,7 +38,7 @@ export function DailyCare({ home = false }: { home?: boolean }) {
     (home
       ? offer.scheduled || managed || !state.preferences.showHomeAdvice
       : offer.scheduled &&
-        !['/today', '/today/manual'].includes(pathname) &&
+        !['/today', '/agent'].includes(pathname) &&
         !pathname.startsWith('/agent/') &&
         !pathname.includes('mirror') &&
         !pathname.includes('stretch'))

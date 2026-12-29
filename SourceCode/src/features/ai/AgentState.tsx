@@ -30,8 +30,7 @@ function useWorkspace(config?: Config) {
   function patch(next: Partial<Profile>) {
     send({ type: 'agentProfile', profile: { ...profile, ...next } })
     if (next.memoryOn === false && draft?.type === 'memory') edit(undefined)
-    if (next.mode === 'agent' && (draft || steps)) select('chat')
-    if (next.mode || next.memoryOn !== undefined || next.permission) {
+    if (next.memoryOn !== undefined || next.permission) {
       stop()
       share(undefined)
     }
@@ -162,6 +161,18 @@ function useWorkspace(config?: Config) {
     if (/记住了什么|我的偏好|记忆库/.test(q) && !/^记住/.test(q)) {
       select('memory')
       write('')
+      return
+    }
+    if (/^(我有点累|心情不太好|想活动一下)$/.test(q)) {
+      respond(q, {
+        type: 'reply',
+        text:
+          q === '心情不太好'
+            ? '我在听。你想聊聊发生了什么，还是安静一会儿？'
+            : q === '想活动一下'
+              ? '想出去走走，还是在原地放松一下肩颈？'
+              : '需要离开屏幕休息几分钟吗？也可以先什么都不做。',
+      })
       return
     }
     const intent = interpret(q, now, draft)

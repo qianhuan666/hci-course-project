@@ -59,7 +59,9 @@ describe('杉团工具和草稿', () => {
   })
   it('旧记录默认自主管理，记忆只使用已确认、未过期且启用的条目', () => {
     expect(snapshotSchema.parse(initialState()).agent).toBeUndefined()
-    expect(defaultProfile.mode).toBe('manual')
+    expect(defaultProfile.care).toBe(false)
+    expect(profileSchema.parse({ mode: 'agent' }).care).toBe(true)
+    expect(profileSchema.parse({ mode: 'agent', care: false }).care).toBe(false)
     const candidates = extractMemories(
       '记住我一般晚上学习效率高，不喜欢早起跑步，最近在准备期末考试',
     )

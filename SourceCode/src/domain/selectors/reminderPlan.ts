@@ -269,7 +269,7 @@ export function notificationTarget(
       now < due + 10 * minute &&
       !activePath(state) &&
       state.agent?.dismissed !== dayKey(now)
-      ? '/today'
+      ? '/agent'
       : undefined
   }
   if (kind && !['study', 'break', 'nap', 'activity', 'turn'].includes(kind)) return

@@ -131,7 +131,8 @@ describe('主动关怀与画像', () => {
   it('按可用时长提示，遵守上课、免打扰、暂停、推迟和频率限制', () => {
     const s = fixture()
     const offer = careOffer(s, now)!
-    expect(offer.actions[0]?.minutes).toBe(15)
+    expect(offer.actions[0]).toMatchObject({ kind: 'break', minutes: 5 })
+    expect(offer.actions.some((a) => a.kind === 'study')).toBe(false)
     expect(careOffer(s, at('09:22'))).toBeUndefined()
     expect(careOffer(s, at('10:10'))).toBeUndefined()
     s.preferences.quietPlaces = ['library']
