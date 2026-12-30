@@ -18,8 +18,9 @@ const options = {
 export function SupportOptions({ need, close }: { need: Support; close?: () => void }) {
   const { state, minutes } = useApp()
   const now = useNow()
-  const { respond, append } = useAgent()
+  const { respond, append, quietSupport } = useAgent()
   const { open } = useAssistant()
+  const listen = () => open({ mode: 'listen', onQuiet: quietSupport })
   const path = activePath(state)
   const fromAgent = useLocation().pathname === '/agent'
   const gap = available(state.timetable ?? emptyTable(dayKey(now)), now, minutes)
@@ -43,7 +44,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
       )}
       <div className={css.row}>
         {chat ? (
-          <button onClick={() => open({ mode: 'listen' })}>我想聊聊</button>
+          <button onClick={listen}>我想聊聊</button>
         ) : (
           <>
             {need === 'shoulder' || need === 'move' ? (
@@ -73,7 +74,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
                 <Link to="/agent/day?recover=1" onClick={close}>
                   预览减量
                 </Link>
-                <button className="secondary" onClick={() => open({ mode: 'listen' })}>
+                <button className="secondary" onClick={listen}>
                   只聊聊
                 </button>
               </>
@@ -90,10 +91,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
             <Link to="/today/mood" state={{ fromAgent }} onClick={close}>
               写情绪日记
             </Link>
-            <button
-              className="secondary"
-              onClick={() => append('安静一会儿', '好，我会安静陪着你。想说时再来。')}
-            >
+            <button className="secondary" onClick={quietSupport}>
               安静一会儿
             </button>
           </>

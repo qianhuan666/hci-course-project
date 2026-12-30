@@ -22,6 +22,7 @@ export type Launch = {
   steps?: import('../../domain/wellbeing').HealthAction[]
   scene?: ChatScene
   onFold?: () => void
+  onQuiet?: () => void
   pausedCamera?: boolean
   mode?: 'agent' | 'chat' | 'settings' | 'day' | 'week' | 'plan' | 'health' | 'listen'
   period?: Period

@@ -480,7 +480,7 @@ export default function Panel({ launch, session, update, close }: Props) {
         </div>
       )}
       {view === 'listen' ? (
-        <Listen config={config} close={close} />
+        <Listen config={config} close={close} onQuiet={launch.onQuiet} />
       ) : view === 'health' ? (
         <Planner config={config} initial={actions} back={back} close={close} />
       ) : view === 'agent' ? (

@@ -63,7 +63,15 @@ function useReply(config?: Config) {
   }
   return { request, busy, error, stop, fail }
 }
-export function Listen({ config, close }: { config?: Config; close: () => void }) {
+export function Listen({
+  config,
+  close,
+  onQuiet,
+}: {
+  config?: Config
+  close: () => void
+  onQuiet?: () => void
+}) {
   const { state } = useApp()
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -136,6 +144,7 @@ export function Listen({ config, close }: { config?: Config; close: () => void }
             className={css.light}
             onClick={() => {
               stop()
+              onQuiet?.()
               close()
             }}
           >

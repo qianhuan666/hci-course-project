@@ -8,6 +8,7 @@ import { localCards } from './summary'
 import { complete, type Config } from './client'
 import {
   supportText,
+  quietReply,
   type Support,
   functions,
   decodeCall,
@@ -286,6 +287,7 @@ function useWorkspace(config?: Config) {
     submit,
     respond,
     append,
+    quietSupport: turns.at(-1)?.need ? () => append('安静一会儿', quietReply) : undefined,
     tab,
     select,
     record,

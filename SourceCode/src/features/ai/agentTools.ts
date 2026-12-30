@@ -20,6 +20,7 @@ export type Draft =
   | { type: 'timer'; value: HealthAction }
   | { type: 'memory'; value: MemoryInput[] }
 export type Support = 'rest' | 'shoulder' | 'move' | 'mood' | 'listen' | 'sleep' | 'eyes'
+export const quietReply = '好，我会安静陪着你。想说时再来。'
 export const supportText: Record<Support, string> = {
   rest: '听起来你有点累。可以先离开屏幕休息一会儿，也可以把这段时间留空。',
   shoulder: '肩颈有点紧吗？如果想动一动，可以试试肩颈放松，跟做时可以随时停下。',
@@ -37,7 +38,7 @@ function supportFor(q: string): Support | undefined {
   if (/眼睛|眼累|眼疲劳|用眼/.test(q)) return 'eyes'
   if (/没睡好|睡不好|睡眠不足|想午睡|想午休|没睡够/.test(q)) return 'sleep'
   if (/好累|累了|疲惫|有点累|很累|疲劳|困了|有点困|想休息/.test(q)) return 'rest'
-  if (/想活动|想走走|动一动|想散步/.test(q)) return 'move'
+  if (/想活动|动一动|想要?(?:出去|出门|去)?(?:走一?走|散散?步)/.test(q)) return 'move'
 }
 export type Intent =
   | { type: 'support'; need: Support }
@@ -172,7 +173,7 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
     .replace(/[。!]+$/, '')
   if (!q) return
   if (/安静一会|先别问|别追问|不用再问|想静静|别打扰/.test(q))
-    return { type: 'reply', text: '好，我会安静陪着你。想说时再来。' }
+    return { type: 'reply', text: quietReply }
   if (/^(取消|算了|取消操作|不要了)$/.test(q)) return { type: 'cancel' }
   const match = q.match(duration)
   const minutes = match ? amount(match[1]!) * (match[2] === '小时' ? 60 : 1) : 0

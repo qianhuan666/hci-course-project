@@ -89,3 +89,28 @@ it('感受只提供选择，明确的计时与排期保留优先级', () => {
   expect(interpret('帮我安排今天，昨晚没睡好', time)).toMatchObject({ type: 'daily' })
   expect(interpret('步行10分钟', time)).toMatchObject({ type: 'timer' })
 })
+
+it('散步的口语表达只给出建议，保留否定、计时和运动补记语义', () => {
+  const time = Date.now()
+  for (const q of [
+    '我想出去走走',
+    '想出去散步',
+    '想走走',
+    '我想散步',
+    '想去走一走',
+    '想出门散散步',
+    '我想要出去走走。',
+  ]) {
+    expect(interpret(q, time), q).toEqual({ type: 'support', need: 'move' })
+  }
+  expect(interpret('我不想出去散步', time)).toBeUndefined()
+  expect(interpret('我不想出去走走', time)).toBeUndefined()
+  expect(interpret('散步 15 分钟', time)).toMatchObject({
+    type: 'timer',
+    value: { kind: 'walk', minutes: 15 },
+  })
+  expect(interpret('我刚出去散步 15 分钟', time)).toMatchObject({
+    type: 'sport',
+    value: { kind: 'walk', minutes: 15 },
+  })
+})

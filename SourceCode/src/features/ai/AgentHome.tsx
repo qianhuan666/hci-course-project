@@ -100,7 +100,7 @@ function Review() {
 }
 export function AgentHome() {
   const { state, minutes } = useApp()
-  const { tab, select, turns, text, draft } = useAgent()
+  const { tab, select, turns, text, draft, quietSupport } = useAgent()
   const { open } = useAssistant()
   const now = useNow()
   const date = dayKey(now)
@@ -207,7 +207,12 @@ export function AgentHome() {
               <Link to="/today/schedule">日程课表</Link>
             </details>
           )}
-          <button className={css.link} onClick={() => open({ mode: 'listen' })}>
+          <button
+            className={css.link}
+            onClick={() =>
+              open({ mode: 'listen', onQuiet: tab === 'chat' ? quietSupport : undefined })
+            }
+          >
             只想聊聊？进入倾听模式
           </button>
         </aside>
