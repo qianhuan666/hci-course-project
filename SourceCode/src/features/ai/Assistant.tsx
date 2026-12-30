@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { ChevronRight } from 'lucide-react'
-import type { Config } from './client'
+import { complete, type Config } from './client'
 import type { Period, Scope } from './summary'
 import mark from '../../ui/mark.svg'
 import css from './Assistant.module.css'
@@ -51,6 +51,10 @@ const Assistant = createContext<{
   clearTurns: () => void
   reset: () => void
   connected: boolean
+  coach?: {
+    host: string
+    review: (summary: string, controller: AbortController) => Promise<string>
+  }
   registerCamera: (pause: () => boolean) => () => void
 }>({
   open: () => {},
@@ -94,6 +98,25 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
           setSession(empty)
           open(undefined)
         },
+        coach:
+          session.config && !session.connectionFailed
+            ? {
+                host: new URL(session.config.url).host,
+                review: (summary, controller) =>
+                  complete(
+                    session.config!,
+                    [
+                      {
+                        role: 'system',
+                        content:
+                          '你是杉团。仅按本次用户核对的运动统计，用两句中文总结体验，提供可选的休息建议。不要评判动作是否正确，不推断未记录的身体情况，不作医疗判断。',
+                      },
+                      { role: 'user', content: summary },
+                    ],
+                    controller,
+                  ),
+              }
+            : undefined,
         connected: !!session.config && !session.connectionFailed,
       }}
     >

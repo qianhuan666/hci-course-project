@@ -117,13 +117,20 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       end > now
     )
       return
-    // Only count complete breathing cycles or up to three 10/15-second stretch steps.
+    // Camera rounds finish on the third repetition, not a preset duration.
+    const completed = c.type === 'confirmStretch' ? c.completedSteps : undefined
     const seconds = elapsed(c.spans, now)
     const cycleMs = (seconds * 1000) / 5
     if (
       (c.type === 'confirmBreathing'
         ? ![5000, 7000, 9000].includes(cycleMs)
-        : ![10, 15, 20, 25, 30, 35, 40, 45].includes(elapsedMs(c.spans, now) / 1000)) ||
+        : completed !== undefined
+          ? !Number.isInteger(completed) ||
+            completed < 1 ||
+            completed > 3 ||
+            seconds < completed ||
+            seconds > 86400
+          : ![10, 15, 20, 25, 30, 35, 40, 45].includes(elapsedMs(c.spans, now) / 1000)) ||
       c.spans.some(
         (span, i) =>
           !Number.isSafeInteger(span.start) ||
@@ -155,7 +162,8 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       runningSpans: c.spans.map((span) => ({ ...span })),
       plannedSec: seconds,
       actualSec: seconds,
-      count: null,
+      count: completed ? completed * 3 : null,
+      countSource: completed ? 'pose' : undefined,
       source: 'timer',
       corrected: false,
     })

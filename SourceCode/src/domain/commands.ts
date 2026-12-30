@@ -50,6 +50,7 @@ export type MoveCommand =
   | { type: 'turnBack'; activityId: string }
   | {
       type: 'confirmStretch'
+      completedSteps?: number
       studyId?: string
       place?: Place
       posture: '坐姿' | '站姿'

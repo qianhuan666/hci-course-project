@@ -119,7 +119,9 @@ export async function openVision(){return {close(){},detect(){
     }, name)
   await camera.click()
   await expect(page.getByText('准备开合跳')).toBeVisible()
-  const skeleton = page.getByRole('region', { name: '自动动作识别' }).locator('svg:has(line)')
+  const skeleton = page
+    .getByRole('region', { name: '自动动作识别' })
+    .locator('svg:has(circle[data-focus-joint])')
   await expect(skeleton).toBeVisible()
   await expect(skeleton.locator('line')).toHaveCount(12)
   await pose('lost')

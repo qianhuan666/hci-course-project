@@ -210,6 +210,7 @@ export default function Posture({ close }: { close: () => void }) {
           </button>
         </div>
         <strong role="status">{title}</strong>
+        {live && !suppress && view?.cue && <p>{view.cue}</p>}
         {live ? (
           <>
             {view?.phase === 'lost' && (

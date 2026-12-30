@@ -3,6 +3,7 @@ export type Landmark = Point & { visibility?: number }
 export type Outline = { head: Point; left: Point; right: Point }
 export type PostureView = {
   phase: 'lost' | 'steadying' | 'ready' | 'watching' | 'changed'
+  cue?: string
   current?: Outline
   reference?: Outline
 }
@@ -46,6 +47,20 @@ function difference(current: Outline, reference: Outline, verticalScale: number)
   )
 }
 
+function explain(current: Outline, reference: Outline, aspect: number) {
+  const a = shape(current, aspect),
+    b = shape(reference, aspect)
+  const scale = a.width / b.width
+  if (Math.abs(scale - 1) >= 0.2)
+    return scale > 1
+      ? '镜头中的肩宽变大了，可能更靠近屏幕。若移动了设备，请重新校准。'
+      : '你可能离镜头更远了。若设备移动过，请重新校准。'
+  if (Math.abs(a.tilt - b.tilt) >= 0.18) return '双肩的相对高度有变化，看看是否偏向一侧。'
+  if (Math.abs(a.x - b.x) > 0.14) return '头部相对双肩偏向一侧了，可以换个舒服的姿势。'
+  if (a.y > b.y + 0.12) return '头部相对肩膀低了一些，可能在低头或向前靠。'
+  return '头肩位置与参考有变化，可查看取景或重新校准。'
+}
+
 // Only the reference and a short calibration window are kept in memory.
 // A missing frame interrupts both the calibration and the ten-second interval.
 export class PostureTracker {
@@ -53,12 +68,14 @@ export class PostureTracker {
   private samples: { outline: Outline; at: number }[] = []
   private changedAt?: number
   private last = -Infinity
+  private stillSince?: number
   private aspect?: number
 
   interrupt() {
     this.samples = []
     this.changedAt = undefined
     this.last = -Infinity
+    this.stillSince = undefined
   }
   reset() {
     this.interrupt()
@@ -104,9 +121,18 @@ export class PostureTracker {
       const stable = this.samples.length >= 4 && at - this.samples[0]!.at >= 1000
       return { phase: stable ? 'ready' : 'steadying', current }
     }
-    if (difference(current, reference, aspect) >= 0.2) this.changedAt ??= at
+    const delta = difference(current, reference, aspect)
+    if (delta >= 0.2) this.changedAt ??= at
     else this.changedAt = undefined
+    if (delta > 0.08) this.stillSince = undefined
+    else this.stillSince ??= at
     return {
+      cue:
+        this.changedAt !== undefined && at - this.changedAt >= changeSeconds * 1000
+          ? explain(current, reference, aspect)
+          : this.stillSince !== undefined && at - this.stillSince >= 20 * 60000
+            ? '头肩位置已保持约 20 分钟，想换个姿势吗？'
+            : undefined,
       phase:
         this.changedAt !== undefined && at - this.changedAt >= changeSeconds * 1000
           ? 'changed'

@@ -1,3 +1,4 @@
+import { Cadence } from '../../domain/coach'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../../app/state'
@@ -81,6 +82,7 @@ export function useRecognition(activity: Activity, active: boolean) {
     }
     setCount(value)
   }
+  const [cadence] = useState(() => new Cadence())
   const [frame, setFrame] = useState<Frame>()
   const [status, setStatus] = useState<'idle' | 'starting' | 'running' | 'error'>('idle')
   const [message, setMessage] = useState('')
@@ -88,20 +90,24 @@ export function useRecognition(activity: Activity, active: boolean) {
   const motion = useRef<PhoneMotionPort | null>(null)
   const pose = useRef<{ counter: ExercisePosePort; controller: AbortController } | null>(null)
 
-  const stop = useCallback((update = true) => {
-    const currentMotion = motion.current
-    motion.current = null
-    currentMotion?.stop()
-    const currentPose = pose.current
-    pose.current = null
-    currentPose?.controller.abort()
-    currentPose?.counter.stop()
-    if (update) {
-      setFrame(undefined)
-      setStatus('idle')
-      setMessage('')
-    }
-  }, [])
+  const stop = useCallback(
+    (update = true) => {
+      cadence.interrupt()
+      const currentMotion = motion.current
+      motion.current = null
+      currentMotion?.stop()
+      const currentPose = pose.current
+      pose.current = null
+      currentPose?.controller.abort()
+      currentPose?.counter.stop()
+      if (update) {
+        setFrame(undefined)
+        setStatus('idle')
+        setMessage('')
+      }
+    },
+    [cadence],
+  )
 
   usePauseCameraForChat(() => {
     if (!pose.current) return false
@@ -205,7 +211,10 @@ export function useRecognition(activity: Activity, active: boolean) {
       .start(
         controller.signal,
         (next) => {
-          if (!controller.signal.aborted) onCount(offset + next)
+          if (!controller.signal.aborted) {
+            if (next > 0) cadence.record(performance.now())
+            onCount(offset + next)
+          }
         },
         updateStatus,
         (points, pose) => {
@@ -242,6 +251,7 @@ export function useRecognition(activity: Activity, active: boolean) {
           : '准备开合跳'
   return {
     mode,
+    cadence,
     count,
     video,
     frame,

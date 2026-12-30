@@ -1,3 +1,4 @@
+import { CoachCue } from '../../ui/CoachCue'
 import { CameraGuide } from '../../ui/CameraGuide'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -299,6 +300,7 @@ export default function Reach() {
             <video ref={video} playsInline muted className={styles.video} aria-label="镜像预览" />
             {camera ? (
               <>
+                <CoachCue cue={prompt} count={count} />
                 <div className={styles.guide} />
                 {(!view || view.lost) && <CameraGuide lost />}
                 {view?.target !== undefined && (

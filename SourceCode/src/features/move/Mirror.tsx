@@ -1,3 +1,4 @@
+import { CoachCue } from '../../ui/CoachCue'
 import { missingPart, regions } from '../../domain/framing'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
@@ -20,12 +21,48 @@ function Limb({ arm }: { arm: Arm }) {
     </g>
   )
 }
+type Mode = '镜像' | '示范' | '陪练'
+const moves = [
+  { angle: 55, name: '双手放下' },
+  { angle: 0, name: '双臂展开' },
+  { angle: -60, name: '抬起双手' },
+  { angle: 0, name: '双臂展开' },
+]
+export function Buddy({ frame }: { frame: Pose }) {
+  return (
+    <div className={css.stage}>
+      <div className={css.body}>
+        <AvatarArt pose="move" />
+      </div>
+      <svg aria-label="杉团的手臂" viewBox="-64 0 348 250">
+        <Limb arm={frame.left} />
+        <Limb arm={frame.right} />
+      </svg>
+    </div>
+  )
+}
 export default function Mirror() {
   const { services } = useApp()
   const video = useRef<HTMLVideoElement>(null)
   const session = useRef<AbortController | null>(null)
+  const [mode, change] = useState<Mode>('镜像')
+  const [step, advance] = useState(0)
+  const [playing, play] = useState(false)
+  const since = useRef<number | undefined>(undefined)
   const [angle, adjust] = useState(25)
   const [pose, draw] = useState<Pose>()
+  const stepRef = useRef(0)
+  function next() {
+    since.current = undefined
+    stepRef.current++
+    advance(stepRef.current)
+  }
+  const target = moves[step % moves.length]!
+  useEffect(() => {
+    if (mode !== '示范' || !playing) return
+    const t = window.setInterval(next, 2400)
+    return () => window.clearInterval(t)
+  }, [mode, playing])
   const [status, set] = useState('手动体验 · 相机关闭')
   const stop = useCallback((msg: string) => {
     session.current?.abort()
@@ -74,9 +111,37 @@ export default function Mirror() {
       .postureCamera(el, 66)
       .start(
         controller.signal,
-        (points) => {
+        (points, at) => {
           if (controller.signal.aborted) return
           const next = mirrorPose(points, el.videoWidth / (el.videoHeight || 1))
+          if (mode === '陪练') {
+            const current = moves[stepRef.current % moves.length]!
+            const match =
+              next &&
+              [11, 12].every((i) => {
+                const d = points[i + 4]!.y - points[i]!.y
+                return current.angle < 0
+                  ? d < -0.08
+                  : current.angle > 0
+                    ? d > 0.09
+                    : Math.abs(d) < 0.08 && Math.abs(points[i + 4]!.x - points[i]!.x) > 0.1
+              })
+            if (!match) since.current = undefined
+            else since.current ??= at
+            if (since.current !== undefined && at - since.current > 650) {
+              since.current = undefined
+              stepRef.current++
+              advance(stepRef.current)
+            }
+            set(
+              !next
+                ? '请让双肩、双肘和手腕入镜'
+                : match
+                  ? '跟上了，保持片刻'
+                  : '请跟着杉团做 · ' + current.name,
+            )
+            return
+          }
           draw(next)
           set(
             next
@@ -89,32 +154,57 @@ export default function Mirror() {
       .catch(() => fail('unavailable'))
   }
   const live = !!session.current
-  const frame = pose ?? sample(live ? 55 : angle)
+  const frame = mode === '镜像' ? (pose ?? sample(live ? 55 : angle)) : sample(target.angle)
   return (
     <div className={campus.page}>
       <CampusHeader title="杉团分身" now={useNow()} />
       <Link to="/move">返回运动</Link>
       <div className={css.layout}>
         <section className={css.scene} aria-label="数字健康分身">
-          <div className={css.stage}>
-            <div className={css.body}>
-              <AvatarArt pose="move" />
-            </div>
-            <svg aria-label="杉团的手臂" viewBox="-64 0 348 250">
-              <Limb arm={frame.left} />
-              <Limb arm={frame.right} />
-            </svg>
-          </div>
+          <Buddy frame={frame} />
           <video ref={video} playsInline muted hidden={!live} aria-label="实时相机预览" />
-          <strong role="status">{status}</strong>
+          {live && mode === '陪练' && <CoachCue cue={target.name} count={step} />}
+          <strong role="status">{mode === '示范' ? target.name : status}</strong>
+          {mode === '陪练' && <b>已跟上 {step} 个动作</b>}
         </section>
         <section className={css.controls}>
           <h2>和杉团一起动一动</h2>
-          <p>面向相机，抬起双手或弯曲手肘。杉团会跟随你的手臂动作。</p>
+          <div className={css.modes} role="group" aria-label="分身模式">
+            {(['镜像', '示范', '陪练'] as const).map((value) => (
+              <button
+                key={value}
+                aria-pressed={mode === value}
+                onClick={() => {
+                  stop(value === '示范' ? '跟随示范练习' : '相机关闭 · 准备好再开始')
+                  change(value)
+                  stepRef.current = 0
+                  since.current = undefined
+                  advance(0)
+                  play(false)
+                }}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+          {mode === '示范' ? (
+            <p>无需相机。先放下双手，向两侧展开，再抬起、展开。</p>
+          ) : mode === '陪练' ? (
+            <p>跟随杉团保持当前动作片刻，识别到后自动换下一个动作。</p>
+          ) : (
+            <p>面向相机，抬起双手或弯曲手肘。杉团会跟随你的手臂动作。</p>
+          )}
           <small>
             相机仅用于本机姿态识别，不录制、不上传，也不自动生成运动记录。离开页面、切到后台或打开聊天都会关闭相机。
           </small>
-          {live ? (
+          {mode === '示范' ? (
+            <>
+              <button onClick={() => play(!playing)}>{playing ? '暂停示范' : '播放示范'}</button>
+              <button className="secondary" onClick={next}>
+                下一个动作
+              </button>
+            </>
+          ) : live ? (
             <button onClick={() => stop('手动体验 · 相机关闭')}>
               <CameraOff />
               关闭相机
@@ -123,18 +213,20 @@ export default function Mirror() {
             <>
               <button onClick={start}>
                 <Camera />
-                开启相机跟随
+                {mode === '镜像' ? '开启相机跟随' : '开启相机陪练'}
               </button>
-              <label>
-                手动体验 · 拖动调整双臂
-                <input
-                  type="range"
-                  min="-85"
-                  max="70"
-                  value={angle}
-                  onChange={(e) => adjust(Number(e.target.value))}
-                />
-              </label>
+              {mode === '镜像' && (
+                <label>
+                  手动体验 · 拖动调整双臂
+                  <input
+                    type="range"
+                    min="-85"
+                    max="70"
+                    value={angle}
+                    onChange={(e) => adjust(Number(e.target.value))}
+                  />
+                </label>
+              )}
             </>
           )}
           <Ask mode="chat" scene="move" label="问问杉团" />

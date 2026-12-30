@@ -1,3 +1,5 @@
+import { CoachCue } from '../../ui/CoachCue'
+import { CoachReview } from '../ai/CoachReview'
 import { CameraGuide } from '../../ui/CameraGuide'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -24,12 +26,13 @@ type Slice = { start: number; end: number }
 type Round = {
   index: number
   started: number | null
+  completed: number
   done: Slice[]
   current: Slice[]
   reps: number
 }
 const repsPerStep = 3
-const initial: Round = { index: 0, started: null, done: [], current: [], reps: 0 }
+const initial: Round = { completed: 0, index: 0, started: null, done: [], current: [], reps: 0 }
 function asStretchStep(index: number | undefined): StretchStep | undefined {
   if (index === undefined || index < 0 || index >= steps.length) return
   return index as StretchStep
@@ -166,10 +169,10 @@ export function Stretch() {
   const activeStep = asStretchStep(round?.index)
   const done = !!live && live.index === steps.length
   const index = live && !done ? live.index : preview
-  const running = !!live && cameraStatus === 'running' && live.started !== null
+  const running = !!live && cameraStatus === 'running'
   const posture = seated ? '坐姿' : '站姿'
   const back = session ? '/study/' + session.id : '/study'
-  const seconds = live ? elapsedMs(live.done, now) / 1000 : 0
+  const seconds = live ? Math.floor(elapsedMs(live.done, now) / 1000) : 0
   const frameWidth = video.current?.videoWidth || 640
   const frameHeight = video.current?.videoHeight || 480
   const stopRecognition = useCallback((update = true) => {
@@ -248,12 +251,19 @@ export function Stretch() {
               reps: 0,
               done,
               current: [],
-              started: index < steps.length ? at : null,
+              completed: current.completed + 1,
+              started: null,
             }
           })
         },
         (view) => {
           if (controller.signal.aborted) return
+          const at = clock.now()
+          setRound((r) => {
+            if (!r || r.index === steps.length) return r
+            if (!view.valid || view.countdown) return pause(r, at)
+            return r.started === null ? { ...r, started: at } : r
+          })
           setCountdown(view.countdown)
           setCue(view.hint ?? '')
           setTracked(view.tracked)
@@ -264,9 +274,6 @@ export function Stretch() {
           if (status === 'ready') {
             setCameraStatus('running')
             setMessage('识别中；每个动作完成 3 次后自动进入下一步。')
-            setRound((current) =>
-              current && current.started === null ? { ...current, started: clock.now() } : current,
-            )
           } else {
             recognition.current = null
             counter.stop()
@@ -305,6 +312,7 @@ export function Stretch() {
     if (!live || !done || !seconds) return
     const id = send({
       type: 'confirmStretch',
+      completedSteps: live.completed,
       studyId: session?.id,
       posture,
       place,
@@ -332,6 +340,18 @@ export function Stretch() {
                 <h2>本次跟做结束</h2>
                 <strong>{timerText(seconds)}</strong>
                 <p>{posture} · 仅统计完整跟做的步骤，跳过、暂停和中途停止的步骤不计入。</p>
+                {seconds > 0 && (
+                  <CoachReview
+                    action="肩颈放松"
+                    seconds={seconds}
+                    total={live.completed * 3}
+                    recognized={live.completed * 3}
+                  >
+                    <b>
+                      完成 {live.completed} 步 · 共 {live.completed * 3} 次
+                    </b>
+                  </CoachReview>
+                )}
                 {session && seconds > 0 && (
                   <p>
                     {state.runtime.openBreakId
@@ -391,6 +411,7 @@ export function Stretch() {
                     </small>
                   </div>
                   <div className={styles.camera} data-live={!!live}>
+                    {running && <CoachCue cue={cue} count={live?.reps} />}
                     <video ref={video} playsInline muted aria-label="肩颈动作识别取景画面" />
                     {live && cameraStatus === 'running' && (!trackingValid || countdown) ? (
                       <CameraGuide lost={!trackingValid} countdown={countdown} />
@@ -477,8 +498,7 @@ export function Stretch() {
                                 index: current.index + 1,
                                 reps: 0,
                                 current: [],
-                                started:
-                                  running && current.index + 1 < steps.length ? clock.now() : null,
+                                started: null,
                               }
                             : current,
                         )

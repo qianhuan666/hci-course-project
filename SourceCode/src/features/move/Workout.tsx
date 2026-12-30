@@ -1,3 +1,7 @@
+import { CoachCue } from '../../ui/CoachCue'
+import { CoachReview } from '../ai/CoachReview'
+import { Choices } from '../../ui/Feedback'
+import { pace } from '../../domain/coach'
 import { CameraGuide } from '../../ui/CameraGuide'
 import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState, useEffect, useRef } from 'react'
@@ -144,17 +148,21 @@ function Results({
   activity,
   now,
   count,
+  rhythm,
   back,
 }: {
   activity: Activity
   now: number
   count?: number
+  rhythm: string
   back: () => void
 }) {
   const { send, state, confirmSession, moveDraft } = useApp()
   const navigate = useNavigate()
   const seconds = elapsed(activity.runningSpans, now)
   const [value, setValue] = useState(String(Math.min(seconds, 86400)))
+  const [answer, adjust] = useState(count === undefined ? '' : String(count))
+  const [feeling, choose] = useState<string>()
   const [error, setError] = useState(false)
   const limit = activityLimit(state, activity)
   const actual = Number(value)
@@ -183,24 +191,31 @@ function Results({
           if (!valid) return
           const data = new FormData(event.currentTarget)
           const manual = data.get('count')
-          const saved = confirmSession({
-            type: 'confirmActivity',
-            activityId: activity.id,
-            seconds: actual,
-            source: 'timer',
-            corrected: seconds !== actual,
-            count: count ?? (manual ? Number(manual) : null),
-            countSource:
-              count !== undefined
-                ? steps
-                  ? 'sensor'
-                  : 'pose'
-                : manual
-                  ? data.get('countSource') === 'pose'
-                    ? 'pose'
-                    : 'manual'
-                  : undefined,
-          })
+          const saved = confirmSession(
+            {
+              type: 'confirmActivity',
+              activityId: activity.id,
+              seconds: actual,
+              source: 'timer',
+              corrected: seconds !== actual,
+              count:
+                count !== undefined && !steps
+                  ? Number(answer)
+                  : (count ?? (manual ? Number(manual) : null)),
+              countCorrected: count !== undefined && !steps && Number(answer) !== count,
+              countSource:
+                count !== undefined
+                  ? steps
+                    ? 'sensor'
+                    : 'pose'
+                  : manual
+                    ? data.get('countSource') === 'pose'
+                      ? 'pose'
+                      : 'manual'
+                    : undefined,
+            },
+            feeling,
+          )
           if (!saved) {
             setError(true)
             return
@@ -227,6 +242,30 @@ function Results({
             </div>
           )}
         </div>
+        {count !== undefined && !steps && (
+          <CoachReview
+            action={mode === 'squat' ? '深蹲' : '开合跳'}
+            recognized={count}
+            total={answer === '' ? null : Number(answer)}
+            seconds={valid ? actual : -1}
+            feeling={feeling}
+            rhythm={rhythm}
+          >
+            <label>
+              本人核对次数
+              <input
+                type="number"
+                required
+                min="0"
+                max="999999"
+                value={answer}
+                onChange={(e) => adjust(e.target.value)}
+              />
+            </label>
+            <span>练完感觉如何？可跳过</span>
+            <Choices after value={feeling} choose={(v) => choose(v === feeling ? undefined : v)} />
+          </CoachReview>
+        )}
         {mode && count === undefined && (
           <p>本次仅记录运动时长，未采集到{steps ? '步数' : '动作次数'}。</p>
         )}
@@ -325,7 +364,13 @@ export function Workout({ activity, now }: SessionProps) {
   if (review)
     return (
       <div className={campus.page} data-focus>
-        <Results activity={activity} count={count} now={now} back={() => setReview(false)} />
+        <Results
+          rhythm={pace(tracker.cadence.intervals)}
+          activity={activity}
+          count={count}
+          now={now}
+          back={() => setReview(false)}
+        />
       </div>
     )
   return (
@@ -380,6 +425,7 @@ export function Workout({ activity, now }: SessionProps) {
                   </span>
                 </div>
               )}
+              {showCamera && <CoachCue cue={message} count={count} />}
               {showCamera && <span className={css.live}>相机已开启</span>}
             </div>
           ) : (

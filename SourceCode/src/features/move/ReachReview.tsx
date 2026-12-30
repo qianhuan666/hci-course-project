@@ -1,3 +1,4 @@
+import { CoachReview } from '../ai/CoachReview'
 import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
@@ -91,6 +92,23 @@ export function ReachReview({
         />
       </label>
       {actual > limit && <p role="alert">请核对实际时长，最多可记 {limit} 秒。</p>}
+      {count !== undefined && activity.countSource !== 'sensor' && (
+        <CoachReview
+          action={plan ? '水杉林挑战' : '抬手触达'}
+          seconds={duration === '' || actual > limit ? -1 : actual}
+          recognized={count}
+          total={total}
+          feeling={after}
+        >
+          {plan ? (
+            <p>
+              交替触达 · 左手 {Math.ceil(count / 2)}，右手 {Math.floor(count / 2)}
+            </p>
+          ) : (
+            <Choices after value={after} choose={(v) => setAfter(v === after ? undefined : v)} />
+          )}
+        </CoachReview>
+      )}
       <label htmlFor="reach-count">动作次数</label>
       <div className={styles.stepper}>
         <button

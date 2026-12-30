@@ -72,3 +72,34 @@
     max-width: 360px;
   }
 }
+
+.modes {
+  display: flex;
+  gap: 6px;
+}
+.modes button {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 14px;
+}
+.modes button[aria-pressed='false'] {
+  background: var(--raised, #e7f5ec);
+  color: var(--ink);
+}
+.scene video {
+  top: auto;
+  bottom: 12px;
+}
+.scene:has(video:not([hidden])) {
+  padding-bottom: clamp(90px, 14vw, 140px);
+}
+.scene:has(video:not([hidden])) video {
+  width: 30%;
+  max-height: clamp(75px, 13vw, 125px);
+  object-fit: contain;
+  background: #122926;
+}
+[data-theme='night'] .scene {
+  background: linear-gradient(135deg, #253452, #354365);
+  color: var(--ink);
+}
