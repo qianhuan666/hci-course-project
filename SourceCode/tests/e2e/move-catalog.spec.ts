@@ -43,3 +43,70 @@ test('校园轻运动展示全部项目和提踵限制，无效链接仍可浏�
     'true',
   )
 })
+
+test('返回恢复筛选、位置和时长，指定项目优先', async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 684 })
+  await p.goto('/#/move')
+  const tabs = p.getByRole('group', { name: '运动分类' })
+  const squat = p.getByRole('button', { name: /深蹲.*视频计数/ })
+  await squat.click()
+  await p.getByLabel('计划时长（分钟）').fill('9')
+  await tabs.getByText('校园轻运动').click()
+  const filter = p.getByRole('group', { name: '动作场景' })
+  await filter.getByText('宿舍').click()
+  await expect(p.getByRole('link', { name: /坐姿抬臂/ })).toHaveCount(0)
+  const project = p.getByRole('link', { name: /原地踏步/ })
+  await project.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const top = await p.evaluate(() => scrollY)
+  expect(top).toBeGreaterThan(0)
+  await project.click()
+  await expect(p.getByRole('button', { name: '原地踏步', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await p.getByRole('link', { name: '返回运动' }).click()
+  await expect(filter.getByText('宿舍')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => p.evaluate(() => scrollY)).toBeCloseTo(top, 0)
+  await tabs.getByText('常规运动').click()
+  await expect(p.getByLabel('计划时长（分钟）')).toHaveValue('9')
+  await expect(squat).toHaveAttribute('aria-pressed', 'true')
+  await tabs.getByText('杉团陪练').click()
+  await p.getByRole('link', { name: /杉团分身/ }).click()
+  await expect(p).toHaveURL(/move\/mirror/)
+  await p.goBack()
+  await expect(tabs.getByRole('button', { name: /杉团陪练/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await p.goto('/#/move?exercise=jumping-jack')
+  await expect(p.getByRole('button', { name: /开合跳.*视频计数/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+test('无传感器时显示仅计时，横竖屏均可见分类', async ({ page: p }) => {
+  await p.addInitScript(() =>
+    Object.defineProperty(window, 'DeviceMotionEvent', { configurable: true, value: undefined }),
+  )
+  await p.goto('/#/move')
+  const tabs = p.getByRole('group', { name: '运动分类' })
+  await expect(
+    p.getByRole('group', { name: '运动方式' }).getByRole('button', { name: /步行/ }),
+  ).toContainText('仅计时')
+  for (const [width, height] of [
+    [320, 568],
+    [844, 390],
+    [768, 1024],
+    [1280, 720],
+  ] as const) {
+    await p.setViewportSize({ width, height })
+    await p.evaluate(() => window.scrollTo(0, 0))
+    await expect(tabs).toBeInViewport({ ratio: 1 })
+    for (const name of ['常规运动', '校园轻运动', '趣味体感', '杉团陪练']) {
+      await tabs.getByRole('button', { name: new RegExp(name) }).click()
+      expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      )
+    }
+  }
+})

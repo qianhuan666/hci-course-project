@@ -297,3 +297,102 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.filters button {
+  flex: auto;
+  padding: 6px 10px;
+  min-height: 44px;
+  border: 1px solid var(--edge);
+  background: var(--surface-low);
+  font-size: 14px;
+  color: var(--ink);
+  box-shadow: none;
+}
+.filters button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--main);
+  border-color: var(--main);
+}
+.scene h3 small {
+  font-size: 12px;
+  font-weight: 500;
+  margin-inline-start: 6px;
+}
+.panel header a {
+  min-width: 0;
+}
+@media (max-width: 540px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .filters button {
+    grid-column: span 2;
+    font-size: 13px;
+    padding-inline: 4px;
+  }
+  .filters button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .panel {
+    gap: 6px;
+  }
+  .panel p {
+    font-size: 13px;
+  }
+  .tiles a {
+    font-size: 14px;
+  }
+  .art {
+    height: clamp(65px, 18vw, 80px);
+  }
+  .art > div {
+    max-width: 62px;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tabs button {
+    min-height: 54px;
+    padding: 6px;
+    font-size: 14px;
+  }
+  .tabs button i {
+    width: 30px;
+  }
+  .tabs small {
+    margin: 0;
+  }
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .art {
+    height: 72px;
+  }
+  .art > div {
+    max-width: 60px;
+  }
+}
+@media (max-height: 460px) and (max-width: 630px) {
+  .tabs button i {
+    display: none;
+  }
+  .tabs button {
+    justify-content: center;
+  }
+  .tabs button > svg {
+    margin: 0;
+    width: 13px;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

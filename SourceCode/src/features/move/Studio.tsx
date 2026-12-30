@@ -494,6 +494,12 @@ export default function Studio() {
                 {id === 'heel'
                   ? '此动作提供示范与计时，脚尖不易看清，暂不计次。'
                   : '相机可选，仅在本机识别，不录音、不上传画面。'}
+                {id !== 'heel' &&
+                  (id === 'bend' || id === 'fruit'
+                    ? '请让肩膀和髋部入镜。'
+                    : fullBody(id)
+                      ? '请留出迈步空间，确保髋、膝和脚踝入镜。'
+                      : '请让肩、肘和手腕都入镜。')}
                 {currentStudy(state) && '开始后会暂停学习。'}
               </small>
               <BeforeFeeling value={before} onChange={feel} />

@@ -19,6 +19,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { lessons, routines, type Routine } from '../../domain/studio'
+import { phoneSteps } from './MoveSession'
 import { AvatarArt } from '../../ui/common'
 import css from './MoveCatalog.module.css'
 
@@ -127,7 +128,15 @@ function GameArt({ id }: { id: Game }) {
   )
 }
 
-export function Catalog({ category }: { category: Exclude<Category, 'regular'> }) {
+export function Catalog({
+  category,
+  scene: filter,
+  setScene,
+}: {
+  category: Exclude<Category, 'regular'>
+  scene: string
+  setScene: (scene: string) => void
+}) {
   const title = categories.find(([key]) => key === category)![1]
   return (
     <section className={css.panel} aria-label={title}>
@@ -141,37 +150,49 @@ export function Catalog({ category }: { category: Exclude<Category, 'regular'> }
       </header>
       {category === 'campus' ? (
         <>
-          {scenes.map((scene) => (
-            <section key={scene} className={css.scene}>
-              <h3>{scene}</h3>
-              <div className={css.lessons}>
-                {campusIds
-                  .filter((k) => lessons[k][1] === scene)
-                  .map((id) => (
-                    <Link key={id} to={'/move/studio?routine=' + id}>
-                      {lessons[id][0]}
-                      <small>
-                        {id === 'heel' ? (
-                          <>
-                            <Timer />
-                            示范 · 仅计时
-                          </>
-                        ) : (
-                          <>
-                            <Camera />
-                            相机计次
-                          </>
-                        )}
-                      </small>
-                    </Link>
-                  ))}
-              </div>
-            </section>
-          ))}
+          <div className={css.filters} role="group" aria-label="动作场景">
+            {['全部', ...scenes].map((s) => (
+              <button type="button" key={s} aria-pressed={filter === s} onClick={() => setScene(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
+          {scenes
+            .filter((s) => filter === '全部' || s === filter)
+            .map((scene) => (
+              <section key={scene} className={css.scene}>
+                <h3>
+                  {scene}{' '}
+                  <small>{campusIds.filter((id) => lessons[id][1] === scene).length} 个动作</small>
+                </h3>
+                <div className={css.lessons}>
+                  {campusIds
+                    .filter((k) => lessons[k][1] === scene)
+                    .map((id) => (
+                      <Link key={id} to={'/move/studio?routine=' + id}>
+                        {lessons[id][0]}
+                        <small>
+                          {id === 'heel' ? (
+                            <>
+                              <Timer />
+                              示范 · 仅计时
+                            </>
+                          ) : (
+                            <>
+                              <Camera />
+                              相机计次
+                            </>
+                          )}
+                        </small>
+                      </Link>
+                    ))}
+                </div>
+              </section>
+            ))}
         </>
       ) : category === 'games' ? (
         <>
-          <p>选一个游戏先看示范。互动需要相机，也可仅计时。</p>
+          <p>互动需相机，可先看示范或仅计时。</p>
           <div className={css.tiles}>
             {gameIds.map((id) => (
               <Link key={id} to={'/move/studio?routine=' + id}>
@@ -191,7 +212,7 @@ export function Catalog({ category }: { category: Exclude<Category, 'regular'> }
                 <Icon size={28} />
                 <b>{name}</b>
                 <small>{description}</small>
-                <em>{method}</em>
+                <em>{path === '/move/reach' && !phoneSteps() ? '相机或仅计时' : method}</em>
               </Link>
             ))}
           </div>

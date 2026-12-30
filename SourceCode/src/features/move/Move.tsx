@@ -1,5 +1,5 @@
 import { ReminderSwitch } from '../../app/AndroidReminders'
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
@@ -29,6 +29,7 @@ import { ConflictLink } from '../../ui/ConflictLink'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
 import { ConfirmButton, labels, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
+import { useMoveSession, phoneSteps, type ExerciseId } from './MoveSession'
 import { WeeklyGoal } from './WeeklyGoal'
 import { Lake } from './Lake'
 import { Categories, Catalog, type Category } from './MoveCatalog'
@@ -38,7 +39,7 @@ import styles from './Move.module.css'
 import { BeforeFeeling, SwitchNote } from '../../ui/Feedback'
 
 export type Sport = 'walk' | 'run' | 'ball' | 'other'
-type ExerciseId = 'walk' | 'run' | 'squat' | 'jumping-jack'
+
 type ExerciseKind = 'walk' | 'run' | 'other'
 const exercises: { id: ExerciseId; label: string; kind: ExerciseKind; method: string }[] = [
   { id: 'walk', label: '步行', kind: 'walk', method: '手机计步' },
@@ -55,7 +56,7 @@ function exerciseForKind(kind: string | undefined): ExerciseId {
 function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const { place, state } = useApp()
   const launch = useLaunch()
-  const [picked, setPicked] = useState<ExerciseId>()
+  const session = useMoveSession()
   const location = useLocation()
   const [before, setBefore] = useState<string | undefined>(location.state?.before)
   const requestedExercise = new URLSearchParams(location.search).get('exercise')
@@ -66,13 +67,15 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
     requestedExercise === 'jumping-jack'
       ? requestedExercise
       : undefined
-  useEffect(() => {
-    setPicked(presetExercise)
-  }, [location.search, presetExercise])
   const next = pendingSwitch(state, place, useNow())
   const suggested = location.state?.place === place ? location.state : undefined
-  const [minutes, setMinutes] = useState(String(suggested?.minutes ?? 5))
-  const [custom, setCustom] = useState(![3, 5, 10].includes(Number(minutes)))
+  const saved = suggested || presetExercise ? undefined : session.current.setup
+  const [picked, setPicked] = useState<ExerciseId | undefined>(presetExercise ?? saved?.picked)
+  const [minutes, setMinutes] = useState(saved?.minutes ?? String(suggested?.minutes ?? 5))
+  const [custom, setCustom] = useState(saved?.custom ?? ![3, 5, 10].includes(Number(minutes)))
+  useLayoutEffect(() => {
+    session.current.setup = { picked, minutes, custom }
+  }, [session, picked, minutes, custom])
   const exerciseId =
     picked ??
     presetExercise ??
@@ -127,7 +130,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
             <SportIcon kind={item.id} />
             <span>
               {item.label}
-              <small>{item.method}</small>
+              <small>{item.kind !== 'other' && !phoneSteps() ? '仅计时' : item.method}</small>
             </span>
             {exerciseId === item.id && (
               <i>
@@ -489,10 +492,31 @@ function TodayMoves({ now }: { now: number }) {
 }
 
 export function Move() {
+  return <MoveHome key={useLocation().key} />
+}
+function MoveHome() {
   const { state, place } = useApp()
   const now = useNow()
-  const origin = useLocation().state
-  const [category, select] = useState<Category>('regular')
+  const location = useLocation()
+  const origin = location.state
+  const session = useMoveSession()
+  const directed = !!origin?.suggestedKind || new URLSearchParams(location.search).has('exercise')
+  const [category, select] = useState<Category>(
+    directed ? 'regular' : (session.current.category ?? 'regular'),
+  )
+  const [scene, setScene] = useState(session.current.scene ?? '全部')
+  useLayoutEffect(() => {
+    const memory = session.current
+    if (!directed && memory.top !== undefined)
+      window.scrollTo({ top: memory.top, behavior: 'instant' })
+    return () => {
+      memory.top = window.scrollY
+    }
+  }, [session, directed])
+  useLayoutEffect(() => {
+    session.current.category = category
+    session.current.scene = scene
+  }, [session, category, scene])
   const [editing, setEditing] = useState(false)
   const [log, setLog] = useState(origin?.panel === 'trends' || origin?.panel === 'report')
   const active = currentActivity(state)
@@ -521,11 +545,11 @@ export function Move() {
             ) : (
               <>
                 <div hidden={category !== 'regular'}>
-                  <Setup quiet={quiet} onWalk={() => setLog(true)} />
+                  <Setup key={location.search} quiet={quiet} onWalk={() => setLog(true)} />
                 </div>
                 {category !== 'regular' && (
                   <div className={prep.setup}>
-                    <Catalog category={category} />
+                    <Catalog category={category} scene={scene} setScene={setScene} />
                     <Shortcuts onWalk={() => setLog(true)} />
                   </div>
                 )}

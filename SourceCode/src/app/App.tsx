@@ -26,6 +26,7 @@ import { Today, Records, SettingsPage } from '../features/today'
 import { UndoNotice } from '../features/today/Overview'
 import { WorkoutSaved } from '../features/move/Workout'
 import { Study } from '../features/study'
+import { MoveSession } from '../features/move/MoveSession'
 import { Move, ActivityPage } from '../features/move'
 import { Breathing } from '../features/rest/Breathing'
 import { Rhythm } from '../features/rest/Rhythm'
@@ -246,14 +247,6 @@ export default function App({ services = defaults }) {
                       }
                     />
                     <Route
-                      path="/move/mirror"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开分身…</p>}>
-                          <Mirror />
-                        </Suspense>
-                      }
-                    />
-                    <Route
                       path="/today/mood"
                       element={
                         <Suspense fallback={<p role="status">正在打开日历…</p>}>
@@ -310,39 +303,49 @@ export default function App({ services = defaults }) {
                         </Suspense>
                       }
                     />
-                    <Route path="/move" element={<Move />} />
-                    <Route
-                      path="/move/studio"
-                      element={
-                        <Suspense fallback={<p>正在打开体感练习室…</p>}>
-                          <Studio />
-                        </Suspense>
-                      }
-                    />
-                    <Route
-                      path="/move/reach"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开抬手触达…</p>}>
-                          <Reach />
-                        </Suspense>
-                      }
-                    />
-                    <Route
-                      path="/move/review"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开回顾…</p>}>
-                          <Review />
-                        </Suspense>
-                      }
-                    />
-                    <Route
-                      path="/move/routes"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开校园路线…</p>}>
-                          <RoutesPage />
-                        </Suspense>
-                      }
-                    />
+                    <Route element={<MoveSession />}>
+                      <Route
+                        path="/move/mirror"
+                        element={
+                          <Suspense fallback={<p role="status">正在打开分身…</p>}>
+                            <Mirror />
+                          </Suspense>
+                        }
+                      />
+                      <Route path="/move" element={<Move />} />
+                      <Route
+                        path="/move/studio"
+                        element={
+                          <Suspense fallback={<p>正在打开体感练习室…</p>}>
+                            <Studio />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="/move/reach"
+                        element={
+                          <Suspense fallback={<p role="status">正在打开抬手触达…</p>}>
+                            <Reach />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="/move/review"
+                        element={
+                          <Suspense fallback={<p role="status">正在打开回顾…</p>}>
+                            <Review />
+                          </Suspense>
+                        }
+                      />
+                      <Route
+                        path="/move/routes"
+                        element={
+                          <Suspense fallback={<p role="status">正在打开校园路线…</p>}>
+                            <RoutesPage />
+                          </Suspense>
+                        }
+                      />
+                    </Route>
                     <Route path="/move/:id" element={<ActivityPage key="move" mode="move" />} />
                     <Route path="/break/:id" element={<ActivityPage key="break" mode="break" />} />
                     <Route path="/nap/:id" element={<NapPage />} />
