@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from './state'
 import type { WeatherSnapshot } from '../domain/weather'
 export function useWeather(onWeather?: (value: WeatherSnapshot | undefined) => void) {
-  const { services } = useApp()
+  const { services, campusWeather } = useApp()
   const [weather, setWeather] = useState<WeatherSnapshot>()
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -13,6 +13,7 @@ export function useWeather(onWeather?: (value: WeatherSnapshot | undefined) => v
     controller.current = request
     const timeout = window.setTimeout(() => {
       request.abort()
+      campusWeather.current = undefined
       setLoading(false)
       setFailed(true)
       onWeather?.(undefined)
@@ -21,12 +22,14 @@ export function useWeather(onWeather?: (value: WeatherSnapshot | undefined) => v
     try {
       const current = await services.weather(request.signal)
       if (!request.signal.aborted) {
+        campusWeather.current = current
         setWeather(current)
         onWeather?.(current)
         setFailed(false)
       }
     } catch {
       if (!request.signal.aborted) {
+        campusWeather.current = undefined
         setFailed(true)
         onWeather?.(undefined)
       }
@@ -35,7 +38,7 @@ export function useWeather(onWeather?: (value: WeatherSnapshot | undefined) => v
       if (controller.current === request) controller.current = undefined
       if (!request.signal.aborted) setLoading(false)
     }
-  }, [services, onWeather])
+  }, [services, onWeather, campusWeather])
 
   useEffect(() => {
     void refresh()

@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Moon, Footprints, BookOpen, ArrowLeft, ChevronRight, type LucideIcon } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useApp, useNow } from '../../app/state'
@@ -162,7 +162,7 @@ function CoachGrowth({ summary }: { summary: ReturnType<typeof coachGrowth> }) {
   const { rows, adjustments, breaks, weekly, shoulders, days } = summary
   const full = shoulders.filter(({ activity: a }) => a.count !== null && a.count >= 9).length
   return (
-    <section className={base.card} aria-label="杉团成长记">
+    <section className={base.card} id="coach-growth" aria-label="杉团成长记">
       <div className={css.bar}>
         <h2>杉团成长记</h2>
         <Link to="/move/studio">去体感练习室</Link>
@@ -252,14 +252,32 @@ export default function Report() {
   const feedback = prior ? previous : current
   const answered = feedback.recovery.reduce((sum, g) => sum + g.answered, 0)
   const from = params.get('from')
-  const back = from === 'agent' ? '/agent' : from === 'review' ? '/agent/review' : '/health'
+  useEffect(() => {
+    if (from === 'move' && !origin?.action)
+      document.getElementById('coach-growth')?.scrollIntoView({ block: 'center' })
+  }, [from, origin?.action])
+  const back =
+    from === 'move'
+      ? '/move'
+      : from === 'agent'
+        ? '/agent'
+        : from === 'review'
+          ? '/agent/review'
+          : '/health'
   return (
     <div className={campus.page}>
       <CampusHeader title="健康成长报告" now={now} />
       <div className={css.bar}>
         <Link to={back}>
           <ArrowLeft size={16} />
-          返回{from === 'agent' ? ' AI 杉团' : from === 'review' ? '每日复盘' : '健康中心'}
+          返回
+          {from === 'move'
+            ? '运动'
+            : from === 'agent'
+              ? ' AI 杉团'
+              : from === 'review'
+                ? '每日复盘'
+                : '健康中心'}
         </Link>
         <div className={css.range} role="group" aria-label="报告周期">
           {([7, 30] as const).map((n) => (

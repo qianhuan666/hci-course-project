@@ -69,7 +69,16 @@ export function Categories({
           data-type={key}
           type="button"
           aria-pressed={key === selected}
-          onClick={() => select(key)}
+          onClick={(event) => {
+            if (selected === key) return
+            select(key)
+            const tabs = event.currentTarget.parentElement
+            if (tabs && window.matchMedia('(max-width: 900px), (max-height: 740px)').matches) {
+              requestAnimationFrame(() => {
+                if (tabs.isConnected) tabs.scrollIntoView({ block: 'start', behavior: 'instant' })
+              })
+            }
+          }}
         >
           <i>
             <Icon size={24} />

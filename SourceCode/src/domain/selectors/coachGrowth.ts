@@ -16,11 +16,14 @@ export function coached(a: Activity) {
   )
 }
 export function practiceDays(activities: Activity[]) {
+  return practiceDates(activities).size
+}
+export function practiceDates(activities: Activity[]) {
   return new Set(
     activities
       .filter((a) => coached(a) && a.actualSec)
       .map((a) => dayKey(a.endedAt ?? a.createdAt)),
-  ).size
+  )
 }
 export function coachGrowth(
   s: Snapshot,

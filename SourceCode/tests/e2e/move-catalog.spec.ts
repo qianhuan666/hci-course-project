@@ -46,7 +46,7 @@ test('校园轻运动展示全部项目和提踵限制，无效链接仍可浏�
 
 test('返回恢复筛选、位置和时长，指定项目优先', async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 684 })
-  await p.goto('/#/move')
+  await p.goto('/#/move?exercise=run')
   const tabs = p.getByRole('group', { name: '运动分类' })
   const squat = p.getByRole('button', { name: /深蹲.*视频计数/ })
   await squat.click()
@@ -109,4 +109,32 @@ test('无传感器时显示仅计时，横竖屏均可见分类', async ({ page:
       )
     }
   }
+})
+
+test('杉团推荐离线也能用，成长报告和项目返回保留分类与关闭选择', async ({ page: p }) => {
+  await fakeCamera(p)
+  await p.goto('/#/move')
+  await p.getByLabel('选择场景').selectOption('library')
+  const card = p.getByRole('region', { name: '杉团今日推荐' })
+  await expect(card).toContainText('坐姿抬臂')
+  await p.getByRole('button', { name: /趣味体感/ }).click()
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }),
+  )
+  await card.getByRole('link', { name: '查看推荐项目' }).click()
+  await expect(p.getByRole('button', { name: '坐姿抬臂', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(p.locator('html')).not.toHaveAttribute('data-calls')
+  await p.getByRole('link', { name: '返回运动' }).click()
+  await card.getByRole('button', { name: '本次不再推荐' }).click()
+  await expect(card).toHaveCount(0)
+  await p.getByRole('link', { name: /杉团成长记/ }).click()
+  await expect(p.getByRole('region', { name: '杉团成长记' })).toBeInViewport()
+  await p.getByRole('link', { name: '返回运动' }).click()
+  await expect(
+    p.getByRole('group', { name: '运动分类' }).getByRole('button', { name: /趣味体感/ }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(card).toHaveCount(0)
 })

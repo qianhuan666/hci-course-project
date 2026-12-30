@@ -254,14 +254,6 @@ export default function App({ services = defaults }) {
                         </Suspense>
                       }
                     />
-                    <Route
-                      path="/today/report"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开报告…</p>}>
-                          <Report />
-                        </Suspense>
-                      }
-                    />
                     <Route path="/today/trends" element={<Trends />} />
                     <Route
                       path="/today/habits"
@@ -304,6 +296,15 @@ export default function App({ services = defaults }) {
                       }
                     />
                     <Route element={<MoveSession />}>
+                      <Route
+                        path="/today/report"
+                        element={
+                          <Suspense fallback={<p role="status">正在打开报告…</p>}>
+                            <Report />
+                          </Suspense>
+                        }
+                      />
+
                       <Route
                         path="/move/mirror"
                         element={

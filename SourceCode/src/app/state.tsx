@@ -43,6 +43,7 @@ type ActivityConfirmation = Extract<Command, { type: 'confirmActivity' }>
 type RestSave = Extract<Command, { type: 'closeDay' | 'saveSleep' | 'saveDraft' }>
 type SportCommand = Extract<Command, { type: 'logSport' | 'logWalk' }>
 type Value = {
+  campusWeather: { current: import('../domain/weather').WeatherSnapshot | undefined }
   firstVisit: boolean
   persistDay: (
     expected: HealthPlan | undefined,
@@ -114,6 +115,7 @@ function load(services: Services) {
 }
 export function AppProvider({ services, children }: { services: Services; children: ReactNode }) {
   // Keep unconfirmed totals across in-app navigation, outside the persisted snapshot.
+  const campusWeather = useRef<Value['campusWeather']['current']>(undefined)
   const moveDraft = useRef<Value['moveDraft']['current']>(null)
   const reachDraft = useRef<{ id: string; count: number } | null>(null)
   const [boot, setBoot] = useState(() => load(services))
@@ -297,6 +299,7 @@ export function AppProvider({ services, children }: { services: Services; childr
   return (
     <AppContext.Provider
       value={{
+        campusWeather,
         reachDraft,
         lastSavedMove,
         confirmSession,

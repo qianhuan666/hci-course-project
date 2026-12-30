@@ -30,6 +30,7 @@ import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
 import { ConfirmButton, labels, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { useMoveSession, phoneSteps, type ExerciseId } from './MoveSession'
+import { Suggestion, GrowthLink } from './MoveCompanion'
 import { WeeklyGoal } from './WeeklyGoal'
 import { Lake } from './Lake'
 import { Categories, Catalog, type Category } from './MoveCatalog'
@@ -53,7 +54,15 @@ function exerciseForKind(kind: string | undefined): ExerciseId {
   return 'walk'
 }
 
-function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
+function Setup({
+  onWalk,
+  quiet,
+  directed,
+}: {
+  onWalk?: () => void
+  quiet: boolean
+  directed: boolean
+}) {
   const { place, state } = useApp()
   const launch = useLaunch()
   const session = useMoveSession()
@@ -69,8 +78,8 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
       : undefined
   const next = pendingSwitch(state, place, useNow())
   const suggested = location.state?.place === place ? location.state : undefined
-  const saved = suggested || presetExercise ? undefined : session.current.setup
-  const [picked, setPicked] = useState<ExerciseId | undefined>(presetExercise ?? saved?.picked)
+  const saved = directed ? undefined : session.current.setup
+  const [picked, setPicked] = useState<ExerciseId | undefined>(saved?.picked ?? presetExercise)
   const [minutes, setMinutes] = useState(saved?.minutes ?? String(suggested?.minutes ?? 5))
   const [custom, setCustom] = useState(saved?.custom ?? ![3, 5, 10].includes(Number(minutes)))
   useLayoutEffect(() => {
@@ -289,7 +298,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
         <Play size={18} fill="currentColor" />
         开始运动
       </button>
-      <Shortcuts before={before} onWalk={onWalk} />
+      {onWalk && <Shortcuts before={before} onWalk={onWalk} />}
       {currentStudy(state) && <p>运动期间不计学习时长，结束后回到原任务。</p>}
     </form>
   )
@@ -500,19 +509,24 @@ function MoveHome() {
   const location = useLocation()
   const origin = location.state
   const session = useMoveSession()
-  const directed = !!origin?.suggestedKind || new URLSearchParams(location.search).has('exercise')
+  const [directed] = useState(
+    () =>
+      session.current.entry !== location.key &&
+      (!!origin?.suggestedKind || new URLSearchParams(location.search).has('exercise')),
+  )
   const [category, select] = useState<Category>(
     directed ? 'regular' : (session.current.category ?? 'regular'),
   )
   const [scene, setScene] = useState(session.current.scene ?? '全部')
   useLayoutEffect(() => {
     const memory = session.current
+    memory.entry = location.key
     if (!directed && memory.top !== undefined)
       window.scrollTo({ top: memory.top, behavior: 'instant' })
     return () => {
       memory.top = window.scrollY
     }
-  }, [session, directed])
+  }, [session, directed, location.key])
   useLayoutEffect(() => {
     session.current.category = category
     session.current.scene = scene
@@ -545,7 +559,12 @@ function MoveHome() {
             ) : (
               <>
                 <div hidden={category !== 'regular'}>
-                  <Setup key={location.search} quiet={quiet} onWalk={() => setLog(true)} />
+                  <Setup
+                    key={location.search}
+                    quiet={quiet}
+                    directed={directed}
+                    onWalk={category === 'regular' ? () => setLog(true) : undefined}
+                  />
                 </div>
                 {category !== 'regular' && (
                   <div className={prep.setup}>
@@ -557,7 +576,9 @@ function MoveHome() {
             )}
             {!log && (
               <aside className={prep.side}>
+                <Suggestion now={now} games={category === 'games'} />
                 <WeeklyGoal now={now} edit={editing} setEdit={setEditing} />
+                <GrowthLink now={now} />
               </aside>
             )}
           </div>

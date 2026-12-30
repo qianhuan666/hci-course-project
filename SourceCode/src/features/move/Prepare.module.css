@@ -702,3 +702,12 @@
   font-size: 12px;
   display: block;
 }
+
+@container (max-width:879.99px) {
+  .columns .side {
+    display: contents;
+  }
+  .columns {
+    gap: 12px;
+  }
+}

@@ -1,3 +1,6 @@
+.tabs {
+  scroll-margin-top: 8px;
+}
 .tabs,
 .tiles,
 .lessons {

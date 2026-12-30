@@ -124,7 +124,7 @@ export async function openVision(){return {detect(){return pose(document.documen
   await page.getByRole('button', { name: '开启视频计数' }).click()
   const recognition = page.getByRole('region', { name: '自动动作识别' })
   await expect(page.locator('html')).toHaveAttribute('data-calls', '1')
-  const skeleton = recognition.locator('svg:has(line)')
+  const skeleton = recognition.locator('svg:has(circle[data-focus-joint])')
   await expect(skeleton).toBeVisible()
   await expect(skeleton.locator('line')).toHaveCount(12)
   await expect(recognition).toContainText('准备下蹲')

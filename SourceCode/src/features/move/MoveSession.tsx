@@ -5,6 +5,7 @@ import type { Category } from './MoveCatalog'
 export type ExerciseId = 'walk' | 'run' | 'squat' | 'jumping-jack'
 type SetupDraft = { picked?: ExerciseId; minutes: string; custom: boolean }
 type Session = {
+  entry?: string
   category?: Category
   scene?: string
   setup?: SetupDraft

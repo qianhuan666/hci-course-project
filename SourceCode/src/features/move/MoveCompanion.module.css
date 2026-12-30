@@ -1,0 +1,160 @@
+.growth,
+.suggestion {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  background: var(--paper);
+  padding: 16px clamp(14px, 2vw, 24px);
+  display: grid;
+  gap: 10px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.suggestion {
+  background: linear-gradient(125deg, var(--paper) 12%, var(--soft));
+  padding-block: 10px;
+  gap: 4px;
+}
+.bar,
+.links,
+.links a,
+.suggestion button {
+  display: flex;
+  align-items: center;
+}
+.bar {
+  justify-content: space-between;
+  gap: 4px;
+}
+.bar h2 {
+  font-size: 18px;
+}
+.bar svg {
+  color: var(--main);
+  flex: none;
+}
+.suggestion button {
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin-inline-end: -8px;
+  border-radius: 50%;
+}
+.suggestion button:hover {
+  background: var(--surface-low);
+}
+.text {
+  display: grid;
+  gap: 3px;
+}
+.text b {
+  font-size: 19px;
+  color: var(--main);
+}
+.links {
+  gap: 12px;
+  justify-content: flex-end;
+}
+.links a {
+  min-height: 44px;
+  color: var(--main);
+  font-size: 15px;
+  font-weight: 650;
+  gap: 4px;
+}
+.growth:hover,
+.links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.growth span {
+  font-size: 15px;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  background: var(--surface-low);
+  border-radius: 15px;
+  padding: 10px 2px;
+}
+.week div {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.week div[data-lit='true'] {
+  font-weight: 700;
+  color: var(--main);
+}
+.week div[data-lit='true'] svg {
+  fill: var(--main);
+  stroke: var(--paper);
+}
+@container (max-width:879.99px) {
+  .suggestion {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 16px;
+  }
+  .suggestion .bar {
+    display: contents;
+  }
+  .suggestion h2 {
+    font-size: 14px;
+  }
+  .suggestion .bar button {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .text b {
+    font-size: 15px;
+  }
+  .text small {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .links {
+    gap: 6px;
+  }
+  .links a {
+    font-size: 14px;
+  }
+  .links svg {
+    display: none;
+  }
+}
+@container (max-width:540px) {
+  .suggestion {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    row-gap: 2px;
+  }
+  .suggestion h2 {
+    display: none;
+  }
+  .suggestion .bar button {
+    grid-column: 3;
+  }
+  .text b:before {
+    content: '杉团推荐 · ';
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .text small {
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-height: 760px) {
+  @container (max-width:879.99px) {
+    .suggestion {
+      order: -1;
+    }
+  }
+}
