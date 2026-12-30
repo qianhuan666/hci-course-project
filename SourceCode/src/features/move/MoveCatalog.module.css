@@ -1,0 +1,299 @@
+.tabs,
+.tiles,
+.lessons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.tabs button {
+  --tone: #9e411e;
+  --tint: #ffe5d5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 78px;
+  padding: 12px 16px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 19px;
+  color: var(--ink);
+  text-align: left;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  justify-content: flex-start;
+}
+.tabs button[data-type='campus'] {
+  --tone: #265a91;
+  --tint: #ddecff;
+}
+.tabs button[data-type='games'] {
+  --tone: #6750a0;
+  --tint: #efe7ff;
+}
+.tabs button[data-type='coach'] {
+  --tone: #1c6545;
+  --tint: #ddf4dd;
+}
+.tabs button i {
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  width: 44px;
+  aspect-ratio: 1;
+  background: var(--tint);
+  color: var(--tone);
+  flex: none;
+}
+.tabs button > svg {
+  margin-left: auto;
+  color: var(--tone);
+  flex: none;
+}
+.tabs small,
+.tiles small,
+.lessons small {
+  display: block;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--tone);
+  border-color: var(--tone);
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.tabs button[aria-pressed='true'] i {
+  background: var(--paper);
+}
+.tabs button[aria-pressed='true'] small {
+  color: inherit;
+}
+[data-theme='night'] .tabs button {
+  --tone: #ffcca8;
+  --tint: #5c403e;
+}
+[data-theme='night'] .tabs button[data-type='campus'] {
+  --tone: #b9ddff;
+  --tint: #304c6d;
+}
+[data-theme='night'] .tabs button[data-type='games'] {
+  --tone: #ddd4ff;
+  --tint: #4b4480;
+}
+[data-theme='night'] .tabs button[data-type='coach'] {
+  --tone: #aff4ce;
+  --tint: #215553;
+}
+.panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-right: 0;
+}
+.panel header a {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: var(--main);
+  font-weight: 600;
+  min-height: 44px;
+}
+.panel h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.scene + .scene {
+  border-top: 1px solid var(--edge);
+  padding-top: 10px;
+}
+.lessons {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.tiles a,
+.lessons a {
+  border-radius: 16px;
+  display: block;
+  min-width: 0;
+  padding: 14px;
+  line-height: 1.45;
+  font-size: 16px;
+  font-weight: 650;
+  background: var(--surface-low);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.tiles a > svg {
+  color: var(--main);
+  display: block;
+  margin-bottom: 10px;
+}
+.tiles em {
+  font-style: normal;
+  display: inline-block;
+  font-size: 12px;
+  color: var(--main);
+  margin-top: 10px;
+}
+.lessons small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lessons small svg {
+  width: 15px;
+  height: 15px;
+}
+.art {
+  height: clamp(84px, 10vw, 122px);
+  position: relative;
+  margin: -14px -14px 12px;
+  overflow: hidden;
+  color: #4f956b;
+  background: linear-gradient(#ceeadc, #fff5ca);
+}
+.art[data-game='fruit'] {
+  color: #758d49;
+  background: linear-gradient(#f7ddb0, #fff3cb);
+}
+.art[data-game='copy'] {
+  color: #6292b5;
+  background: linear-gradient(#cfeaff, #e5f2f5);
+}
+.art[data-game='beat'] {
+  color: #9071b1;
+  background: linear-gradient(#ded8ff, #ffe2d6);
+}
+[data-theme='night'] .art {
+  filter: brightness(0.79) saturate(0.92);
+}
+.art > svg,
+.art > div {
+  position: absolute;
+}
+.art > svg:first-child {
+  height: 100%;
+  width: 100%;
+  inset: 0;
+}
+.art > div {
+  width: 42%;
+  max-width: 96px;
+  left: 49%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+}
+.art > div svg {
+  width: 100%;
+  display: block;
+}
+.art > svg:nth-last-child(2) {
+  left: 22%;
+  top: 25%;
+  fill: #fff3b6;
+}
+.art > svg:last-child {
+  right: 17%;
+  top: 57%;
+  fill: #fff3b6;
+}
+@media (hover: hover) {
+  .tiles a:hover,
+  .lessons a:hover,
+  .tabs button:hover {
+    border-color: var(--main);
+  }
+}
+@media (max-width: 1100px) {
+  .tabs button {
+    padding: 10px;
+    gap: 7px;
+    font-size: 15px;
+  }
+  .tabs button i {
+    width: 36px;
+  }
+  .tabs button i svg {
+    width: 21px;
+  }
+}
+@media (max-width: 750px), (min-width: 901px) and (max-width: 980px) {
+  .tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tabs button {
+    min-height: 64px;
+    border-radius: 16px;
+  }
+  .lessons,
+  .tiles {
+    gap: 7px;
+  }
+  .lessons a {
+    padding: 11px 7px;
+    font-size: 14px;
+  }
+  .lessons small {
+    font-size: 12px;
+  }
+  .tiles a {
+    font-size: 15px;
+    padding: 10px;
+  }
+  .art {
+    margin: -10px -10px 9px;
+  }
+  .tiles small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 420px) {
+  .tabs button {
+    padding: 8px;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .tabs small {
+    font-size: 12px;
+  }
+  .tabs button > svg {
+    width: 13px;
+  }
+  .lessons small svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .tabs button i {
+    width: 29px;
+    border-radius: 10px;
+  }
+  .tabs button i svg {
+    width: 18px;
+  }
+  .tabs button {
+    padding: 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .lessons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

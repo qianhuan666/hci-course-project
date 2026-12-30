@@ -3,10 +3,6 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
-  ScanLine,
-  Hand,
-  PlayCircle,
-  Trees,
   MapPinned,
   Check,
   ChevronRight,
@@ -31,10 +27,11 @@ import {
 import { timeConflict } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
-import { AvatarSlot, ConfirmButton, labels, Ongoing } from '../../ui/common'
+import { ConfirmButton, labels, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { WeeklyGoal } from './WeeklyGoal'
 import { Lake } from './Lake'
+import { Categories, Catalog, type Category } from './MoveCatalog'
 import { SportIcon } from './SportIcon'
 import prep from './Prepare.module.css'
 import styles from './Move.module.css'
@@ -289,27 +286,33 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
         <Play size={18} fill="currentColor" />
         开始运动
       </button>
-      <div className={prep.shortcuts}>
-        <Link to="/move/routes" state={{ ...location.state, before }}>
-          <MapPinned size={18} />
-          <span>校园步行</span>
-        </Link>
-        <button type="button" onClick={onWalk}>
-          <History size={18} />
-          <span>
-            刚刚走过<small>补记运动</small>
-          </span>
-        </button>
-        <Link to="/move/review">
-          <ChartColumn size={18} />
-          <span>运动回顾</span>
-        </Link>
-      </div>
+      <Shortcuts before={before} onWalk={onWalk} />
       {currentStudy(state) && <p>运动期间不计学习时长，结束后回到原任务。</p>}
     </form>
   )
 }
 
+function Shortcuts({ before, onWalk }: { before?: string; onWalk: () => void }) {
+  const location = useLocation()
+  return (
+    <div className={prep.shortcuts}>
+      <Link to="/move/routes" state={{ ...location.state, before }}>
+        <MapPinned size={18} />
+        <span>校园步行</span>
+      </Link>
+      <button type="button" onClick={onWalk}>
+        <History size={18} />
+        <span>
+          刚刚走过<small>补记运动</small>
+        </span>
+      </button>
+      <Link to="/move/review">
+        <ChartColumn size={18} />
+        <span>运动回顾</span>
+      </Link>
+    </div>
+  )
+}
 function WalkForm({ now, back }: { now: number; back: () => void }) {
   const { state, send, place } = useApp()
   const navigate = useNavigate()
@@ -485,56 +488,11 @@ function TodayMoves({ now }: { now: number }) {
   )
 }
 
-function MotionPractice() {
-  return (
-    <section className={prep.practice} aria-label="趣味体感">
-      <div>
-        <div className={prep.practiceTitle}>
-          <span>
-            <h2>趣味体感</h2>
-            <small>看示范无需开启摄像头</small>
-          </span>
-          <AvatarSlot decorative pose="move" />
-        </div>
-      </div>
-      <Link to="/move/studio">
-        <Play />
-        <span>
-          体感练习室<small>校园动作与挑战</small>
-        </span>
-      </Link>
-      <Link to="/move/mirror">
-        <ScanLine />
-        <span>
-          杉团分身<small>实时模仿</small>
-        </span>
-      </Link>
-      <Link to="/move/reach?mode=lesson">
-        <PlayCircle />{' '}
-        <span>
-          动作示范<small>分步跟练</small>
-        </span>
-      </Link>
-      <Link to="/move/reach">
-        <Hand />{' '}
-        <span>
-          抬手触达<small>单手计数</small>
-        </span>
-      </Link>
-      <Link to="/move/reach?mode=challenge">
-        <Trees />{' '}
-        <span>
-          水杉林挑战<small>左右交替</small>
-        </span>
-      </Link>
-    </section>
-  )
-}
-
 export function Move() {
   const { state, place } = useApp()
   const now = useNow()
   const origin = useLocation().state
+  const [category, select] = useState<Category>('regular')
   const [editing, setEditing] = useState(false)
   const [log, setLog] = useState(origin?.panel === 'trends' || origin?.panel === 'report')
   const active = currentActivity(state)
@@ -554,16 +512,28 @@ export function Move() {
         <Ongoing />
       ) : (
         <>
+          {!log && (
+            <Categories selected={category} select={select} regularCount={exercises.length} />
+          )}
           <div className={prep.columns}>
             {log ? (
               <WalkForm now={now} back={() => setLog(false)} />
             ) : (
-              <Setup quiet={quiet} onWalk={() => setLog(true)} />
+              <>
+                <div hidden={category !== 'regular'}>
+                  <Setup quiet={quiet} onWalk={() => setLog(true)} />
+                </div>
+                {category !== 'regular' && (
+                  <div className={prep.setup}>
+                    <Catalog category={category} />
+                    <Shortcuts onWalk={() => setLog(true)} />
+                  </div>
+                )}
+              </>
             )}
             {!log && (
               <aside className={prep.side}>
                 <WeeklyGoal now={now} edit={editing} setEdit={setEditing} />
-                <MotionPractice />
               </aside>
             )}
           </div>

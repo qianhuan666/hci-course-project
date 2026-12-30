@@ -66,6 +66,7 @@ test('不同屏幕下切换场景、节拍和仅计时，无相机请求', async
   await fakeCamera(p)
   const b = (name: string) => p.getByRole('button', { name, exact: true })
   await p.goto('/#/move')
+  await p.getByRole('button', { name: /校园轻运动/ }).click()
   await p.getByRole('link', { name: /体感练习室/ }).click()
   await b('宿舍').click()
   await b('站姿提踵').click()

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Camera,
@@ -150,7 +150,10 @@ export default function Studio() {
   const { open } = useAssistant()
   const now = useNow()
   const activity = currentActivity(state)
-  const [chosen, pick] = useState<Routine>('lift')
+  const [params] = useSearchParams()
+  const [chosen, pick] = useState<Routine>(
+    () => routines.find((k) => k === params.get('routine')) ?? 'lift',
+  )
   const id = activity?.campus ?? chosen
   const [name, group, tip] = lessons[id]
   const options = routines.filter((k) => lessons[k][1] === group)

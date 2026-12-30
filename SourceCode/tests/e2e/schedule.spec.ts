@@ -97,6 +97,7 @@ test('中文截图本地识别后可校对，确认前没有保存', async ({ pa
 test('杉团分身拒绝授权后支持手动体验，补记球类进入时间轴', async ({ page }) => {
   await fakeCamera(page, 'denied')
   await page.goto('/#/move')
+  await page.getByRole('button', { name: /杉团陪练/ }).click()
   await page.getByText('杉团分身').click()
   await button(page, '开启相机跟随').click()
   await expect(page.getByText(/可使用手动体验/)).toBeVisible()

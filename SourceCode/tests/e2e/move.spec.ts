@@ -163,16 +163,17 @@ test('补记步行，防止重复保存，窄屏不溢出', async ({ page }) => 
 test('运动首页可独立进入示范、抬手计数和水杉林挑战，进入时不申请摄像头', async ({ page }) => {
   await fakeCamera(page)
   await page.reload()
-  const practice = page.getByRole('region', { name: '趣味体感' })
+  const practice = page.getByRole('region', { name: '杉团陪练' })
   for (const [title, screen] of [
     ['动作示范', page.getByRole('region', { name: '动作示范' })],
     ['抬手触达', page.getByRole('button', { name: '开启体感', exact: true })],
     ['水杉林挑战', page.getByRole('group', { name: '水杉叶进度' })],
   ] as const) {
+    await page.getByRole('button', { name: /杉团陪练/ }).click()
     await practice.getByRole('link', { name: new RegExp(title) }).click()
     await expect(screen).toBeVisible()
     await expect(page.locator('html')).not.toHaveAttribute('data-calls')
     await page.getByRole('link', { name: '返回运动' }).click()
-    await expect(practice).toBeVisible()
+    await expect(page.getByRole('group', { name: '运动分类' })).toBeVisible()
   }
 })
