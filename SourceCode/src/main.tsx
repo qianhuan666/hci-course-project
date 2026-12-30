@@ -9,6 +9,8 @@ if (import.meta.env.MODE === 'android') {
       const dialog = modal.item(modal.length - 1)
       if (dialog) {
         if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close()
+      } else if (!document.dispatchEvent(new Event('exitAppFullscreen', { cancelable: true }))) {
+        return
       } else if (document.fullscreenElement) {
         void document.exitFullscreen()
       } else if (canGoBack) {

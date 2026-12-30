@@ -421,6 +421,15 @@
   }
 }
 
+@media (max-height: 680px) {
+  /* Keep the start action above the Android alarm settings on short screens. */
+  .nap > div:has(> label > input[type='checkbox']) {
+    order: 1;
+  }
+  .nap > button:last-child {
+    grid-column: 1/-1;
+  }
+}
 @media (max-height: 610px) and (orientation: portrait) {
   .setup .nap > div:first-child label {
     font-size: 0;

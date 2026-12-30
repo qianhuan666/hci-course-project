@@ -24,6 +24,10 @@ async function mockAndroid(page: Page, grant: boolean) {
       Capacitor: {
         PluginHeaders: [
           {
+            name: 'SystemBars',
+            methods: ['hide', 'show'].map((name) => ({ name, rtype: 'promise' })),
+          },
+          {
             name: 'CampusReminders',
             methods: ['requestNotices', 'sync', 'settings', 'addListener', 'removeListener'].map(
               (name) => ({ name, rtype: name === 'addListener' ? 'callback' : 'promise' }),
@@ -52,6 +56,64 @@ async function mockAndroid(page: Page, grant: boolean) {
 const calls = (page: Page) => page.evaluate(() => (window as unknown as Device).calls)
 const latest = async (page: Page) =>
   (await calls(page)).filter((c) => c.method === 'sync').at(-1)?.data
+
+test('安卓专注全屏控制系统栏，返回、退出专注都恢复系统栏并保留计时', async ({ page }) => {
+  await mockAndroid(page, true)
+  await page.addInitScript(() =>
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false }),
+  )
+  await page.setViewportSize({ width: 844, height: 390 })
+  await page.goto('/#/study')
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const bars = async () =>
+    (await calls(page)).map((c) => c.method).filter((m) => m === 'hide' || m === 'show')
+  await button('开始学习').click()
+  await button('全屏').click()
+  await expect.poll(bars).toEqual(['hide'])
+  await page.clock.fastForward(61000)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect.poll(async () => (await bars()).length).toBeGreaterThan(1)
+  await expect(button('退出全屏')).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('exitAppFullscreen', { cancelable: true })),
+    ),
+  ).toBe(false)
+  await expect.poll(async () => (await bars()).at(-1)).toBe('show')
+  await button('全屏').click()
+  await button('退出全屏').click()
+  await expect.poll(async () => (await bars()).slice(-2)).toEqual(['hide', 'show'])
+  await button('全屏').click()
+  await expect.poll(async () => (await bars()).at(-1)).toBe('hide')
+  await button('退出专注').click()
+  await expect.poll(async () => (await bars()).at(-1)).toBe('show')
+  await button('进入专注').click()
+  await expect(page.getByRole('timer')).toHaveText(/^00:01:/)
+  await expect(button('全屏')).toBeVisible()
+})
+
+test('安卓短屏午休提醒不把开始按钮挤到底栏下面', async ({ page }) => {
+  await mockAndroid(page, true)
+  await page.goto('/#/rest')
+  await expect(page.getByLabel('锁屏午休闹钟')).toBeVisible()
+  const start = page.getByRole('button', { name: '开始午休' })
+  for (const [width, height] of [
+    [320, 568],
+    [568, 320],
+    [844, 390],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(() =>
+        start.evaluate((el) => {
+          const rect = el.getBoundingClientRect()
+          return el.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2))
+        }),
+      )
+      .toBe(true)
+  }
+})
 
 test('安卓拒绝通知后不开启闹钟，并可进入系统通知设置', async ({ page }) => {
   await mockAndroid(page, false)

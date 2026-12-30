@@ -32,11 +32,17 @@ test('午休切换屏幕尺寸、退出沉浸不重置计时，保存失败后�
     await p.setViewportSize({ width, height })
     const start = btn(p, '开始午休')
     await expect(start).toBeVisible()
-    const exposed = await start.evaluate((el) => {
-      const rect = el.getBoundingClientRect()
-      return el.contains(document.elementFromPoint(rect.left + 14, rect.bottom - 2))
-    })
-    expect(exposed, width + '×' + height).toBe(true)
+    // The navigation swaps its desktop groups for mobile links after the resize event.
+    await expect
+      .poll(
+        () =>
+          start.evaluate((el) => {
+            const rect = el.getBoundingClientRect()
+            return el.contains(document.elementFromPoint(rect.left + 14, rect.bottom - 2))
+          }),
+        { message: width + '×' + height },
+      )
+      .toBe(true)
   }
   await btn(p, '开始午休').click()
   await p.clock.fastForward(120000)
