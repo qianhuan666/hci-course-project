@@ -169,6 +169,7 @@ export function contextualAdvice(
   const closed = state.windDowns.some((w) => dayKey(w.closedAt) === dayKey(now))
   const tense =
     answer === '有点紧张' ||
+    answer === '情绪低落' ||
     (!answer && state.stress.some((r) => r.shared && dayKey(r.createdAt) === dayKey(now)))
   const fit = recentFit(state, place, now)
   function pick() {

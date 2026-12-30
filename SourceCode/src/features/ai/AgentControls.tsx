@@ -42,6 +42,21 @@ export function AgentSettings() {
         />
         空档关怀建议
       </label>
+      {profile.care && (
+        <>
+          <label className={css.check}>
+            <input
+              type="checkbox"
+              checked={!!profile.emotionalCare}
+              onChange={(e) => patch({ emotionalCare: e.target.checked })}
+            />
+            优先提供情绪关怀
+          </label>
+          <small>
+            仅在本机结合今日自评、已同意展示的学习压力和考试周设置，优先提供倾听。日记和压力来源不发送给模型，也不显示在锁屏。
+          </small>
+        </>
+      )}
       <label>
         关怀最小间隔
         <select

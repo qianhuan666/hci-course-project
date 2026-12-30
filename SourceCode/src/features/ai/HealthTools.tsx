@@ -1,6 +1,6 @@
 import { useAgent } from './AgentState'
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp, useNow } from '../../app/state'
 import { dayKey } from '../../domain/time'
 import {
@@ -66,6 +66,7 @@ function useReply(config?: Config) {
 export function Listen({ config, close }: { config?: Config; close: () => void }) {
   const { state } = useApp()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [message, write] = useState('')
   const [reply, show] = useState('')
   const { request, busy, error, stop } = useReply(config)
@@ -113,10 +114,32 @@ export function Listen({ config, close }: { config?: Config; close: () => void }
             className={css.light}
             onClick={() => {
               close()
-              navigate('/rest?panel=breath')
+              navigate('/rest/breathe', {
+                state: { fromAgent: pathname === '/agent', fromMood: pathname === '/today/mood' },
+              })
             }}
           >
             呼吸放松
+          </button>
+        </div>
+        <div className={css.actions}>
+          <button
+            className={css.light}
+            onClick={() => {
+              close()
+              navigate('/today/mood', { state: { fromAgent: pathname === '/agent' } })
+            }}
+          >
+            写情绪日记
+          </button>
+          <button
+            className={css.light}
+            onClick={() => {
+              stop()
+              close()
+            }}
+          >
+            安静一会儿
           </button>
         </div>
         {local && (

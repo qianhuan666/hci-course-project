@@ -1,6 +1,6 @@
 import { carePreferences } from '../../domain/carePreferences'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useNow, useApp } from '../../app/state'
 import { useAgent } from './AgentState'
 import { useAssistant } from './Assistant'
@@ -21,6 +21,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
   const { respond, append } = useAgent()
   const { open } = useAssistant()
   const path = activePath(state)
+  const fromAgent = useLocation().pathname === '/agent'
   const gap = available(state.timetable ?? emptyTable(dayKey(now)), now, minutes)
   const [other, swap] = useState(false)
   const keys: (keyof typeof options)[] =
@@ -84,10 +85,28 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
             )}
           </>
         )}
-        {need === 'mood' && (
-          <Link to="/today/mood" onClick={close}>
-            写情绪日记
-          </Link>
+        {chat && (
+          <>
+            <Link to="/today/mood" state={{ fromAgent }} onClick={close}>
+              写情绪日记
+            </Link>
+            <button
+              className="secondary"
+              onClick={() => append('安静一会儿', '好，我会安静陪着你。想说时再来。')}
+            >
+              安静一会儿
+            </button>
+          </>
+        )}
+        {need === 'mood' && !path && (
+          <>
+            <Link to="/rest/breathe" state={{ fromAgent }} onClick={close}>
+              呼吸放松
+            </Link>
+            <Link to="/agent/day?recover=1" onClick={close}>
+              预览减量
+            </Link>
+          </>
         )}
         <button
           className={css.link}
@@ -96,6 +115,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
           暂时不用
         </button>
       </div>
+      {chat && <small>日记需自行保存。倾听页只在你选择发送时分享该段文字。</small>}
       {!chat && pref.enabled && pref.reason && <small>{pref.reason}</small>}
       {!chat && (
         <small>

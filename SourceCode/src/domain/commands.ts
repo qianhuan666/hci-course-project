@@ -58,7 +58,7 @@ export type MoveCommand =
     }
   | {
       type: 'confirmBreathing'
-      studyId: string
+      studyId?: string
       spans: { start: number; end: number }[]
       place?: Place
       before?: string

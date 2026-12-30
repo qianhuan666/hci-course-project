@@ -192,7 +192,8 @@ export function additionalReminders(
       const gap = table && available(table, due)
       if (gap && (gap.inClass || (gap.minutes ?? 60) < 5)) continue
       const offer = careOffer(state, due, place)
-      if (offer && state.agent?.lastPrompt?.key === offer.key) continue
+      if (offer?.scene === 'support' || (offer && state.agent?.lastPrompt?.key === offer.key))
+        continue
       if (offer?.scheduled || (!offer && !(p.showHomeAdvice && p.homeAdvicePause === due))) continue
       if (
         list.some(

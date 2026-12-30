@@ -59,8 +59,7 @@ export function DailyCare({ home = false }: { home?: boolean }) {
     now - last.at > 10 * 60000
   )
     return null
-  const index = option.key === key ? option.index % offer.actions.length : 0
-  const action = offer.actions[index]!
+
   const response = (choice: 'accept' | 'later' | 'dismiss') =>
     offer.scheduled ? {} : recordCare(profile, choice, now)
   function dismiss(today = false) {
@@ -71,6 +70,40 @@ export function DailyCare({ home = false }: { home?: boolean }) {
         dismissed: today ? dayKey(now) : undefined,
       })
   }
+  if (offer.scene === 'support')
+    return (
+      <section className={css.nudge} aria-label="杉团关怀">
+        <div className={css.caption}>
+          <b>{offer.reason}</b>
+          <details>
+            <summary>为什么这样建议？</summary>
+            <small>{offer.basis}</small>
+          </details>
+        </div>
+        <div className={css.shortcuts}>
+          <button
+            onClick={() => {
+              dismiss()
+              open({ mode: 'listen' })
+            }}
+          >
+            我想聊聊
+          </button>
+          <Link to="/today/mood" state={{ fromAgent: managed }} onClick={() => dismiss()}>
+            写情绪日记
+          </Link>
+          <Link to="/agent/day?recover=1" onClick={() => dismiss()}>
+            预览减量
+          </Link>
+          <button onClick={() => patch({ lastPrompt: { ...last, handled: true } })}>
+            安静一会儿
+          </button>
+          <button onClick={() => dismiss(true)}>今天别提醒</button>
+        </div>
+      </section>
+    )
+  const index = option.key === key ? option.index % offer.actions.length : 0
+  const action = offer.actions[index]!
   return (
     <section className={css.nudge} aria-label="杉团关怀">
       <div>

@@ -124,3 +124,24 @@
     border-radius: 10px;
   }
 }
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.week button {
+  display: grid;
+  justify-items: center;
+  padding: 5px 0;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--ink);
+  font-size: clamp(11px, 3vw, 14px);
+  border: 1px solid transparent;
+  min-height: 54px;
+}
+.week button[aria-pressed='true'] {
+  border-color: var(--main);
+  color: var(--main);
+}

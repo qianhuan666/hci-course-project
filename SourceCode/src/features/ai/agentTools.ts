@@ -31,7 +31,8 @@ export const supportText: Record<Support, string> = {
 }
 function supportFor(q: string): Support | undefined {
   if (/只想聊|只想坐|想安静|想静静|不舒服|不想做|不想动/.test(q)) return 'listen'
-  if (/压力大|压力有点|心情|紧张|焦虑|难过|低落|心烦/.test(q)) return 'mood'
+  if (/压力(?:有点|好|很|太|挺|特别)?大|有点压力|心情|紧张|焦虑|难过|低落|心烦|烦躁/.test(q))
+    return 'mood'
   if (/肩膀|肩颈|脖子|颈部/.test(q)) return 'shoulder'
   if (/眼睛|眼累|眼疲劳|用眼/.test(q)) return 'eyes'
   if (/没睡好|睡不好|睡眠不足|想午睡|想午休|没睡够/.test(q)) return 'sleep'
@@ -170,6 +171,8 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
     .replace(/\s+/g, '')
     .replace(/[。!]+$/, '')
   if (!q) return
+  if (/安静一会|先别问|别追问|不用再问|想静静|别打扰/.test(q))
+    return { type: 'reply', text: '好，我会安静陪着你。想说时再来。' }
   if (/^(取消|算了|取消操作|不要了)$/.test(q)) return { type: 'cancel' }
   const match = q.match(duration)
   const minutes = match ? amount(match[1]!) * (match[2] === '小时' ? 60 : 1) : 0
@@ -200,6 +203,8 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
     )
       return { type: 'daily', page: 'new' }
   }
+  if (supportFor(q) === 'mood' && !/记住|记录|补记|开始|查询|查看|不紧张|没有压力|不焦虑/.test(q))
+    return { type: 'support', need: 'mood' }
   if (/下一节|下节课|查课表|看课表|空闲|空档|有空|多久上课/.test(q)) return { type: 'schedule' }
   if (/只想聊|只想坐|想安静|想静静|不想做|不想动/.test(q))
     return { type: 'support', need: 'listen' }

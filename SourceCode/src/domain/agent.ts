@@ -31,6 +31,7 @@ export const profileSchema = z
     permission: z.enum(['suggest', 'confirm']).default('confirm'),
     memoryOn: z.boolean().default(true),
     care: z.boolean().optional(),
+    emotionalCare: z.boolean().optional(),
     adaptCare: z.boolean().optional(),
     careResponses: z
       .array(

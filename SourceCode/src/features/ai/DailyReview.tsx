@@ -21,9 +21,12 @@ export function DailyReview() {
   const { state, send } = useApp()
   const now = useNow()
   const date = dayKey(now)
-  const after = state.checkIns.filter(
-    (c) => c.phase === 'after' && c.answer && dayKey(c.recordedAt) === date,
-  )
+  const after = state.activities.flatMap((a) => {
+    if (a.status !== 'confirmed' || dayKey(a.endedAt ?? a.createdAt) !== date) return []
+    const rows = state.checkIns.filter((c) => c.activityId === a.id && c.answer)
+    const result = rows.find((c) => c.phase === 'after')
+    return result ? [{ a, result, before: rows.find((c) => c.phase === 'before') }] : []
+  })
   const feeling = state.checkIns.find((c) => c.phase === 'daily' && dayKey(c.recordedAt) === date)
   const { plan, rows, matched, timer, extra } = reviewDay(state, now)
   const { profile, patch } = useAgent()
@@ -66,16 +69,12 @@ export function DailyReview() {
                 </button>
               </div>
             )}
-            {after.map((c) => {
-              const a = state.activities.find(
-                (a) => a.id === c.activityId && a.status === 'confirmed',
-              )
-              return a ? (
-                <p key={c.id}>
-                  {labels[a.kind]}后 · {c.answer}
-                </p>
-              ) : null
-            })}
+            {after.map(({ a, result, before }) => (
+              <p key={a.id}>
+                {before?.answer && <span>开始前 · {before.answer} → </span>}
+                {labels[a.kind]}后 · {result.answer}
+              </p>
+            ))}
             {!after.length && <small>活动后留下的感受会显示在这里。</small>}
           </section>
           <CareInsights />

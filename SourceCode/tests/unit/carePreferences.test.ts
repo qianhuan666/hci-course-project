@@ -101,3 +101,29 @@ describe('本机关怀个性化', () => {
     expect(careTiming(p, at('14:30') + 7 * DAY).interval).toBe(60)
   })
 })
+
+it('情绪关怀单独授权，只提供本机选择，不生成系统提醒', () => {
+  const ctx = scenario()
+  ctx.send({ type: 'preferences', patch: { careNotifications: true } })
+  ctx.send({ type: 'checkIn', phase: 'daily', answer: '有点紧张' })
+  for (const emotionalCare of [false, true, false]) {
+    ctx.send({ type: 'agentProfile', profile: profileSchema.parse({ care: true, emotionalCare }) })
+    const offer = careOffer(ctx.state, at('15:00'))
+    expect(offer?.scene === 'support').toBe(emotionalCare)
+    expect(offer?.actions.length === 0).toBe(emotionalCare)
+    expect(
+      additionalReminders(ctx.state, undefined, at('15:00')).some((x) => x.kind === 'care'),
+    ).toBe(!emotionalCare)
+  }
+})
+it('独立呼吸练习只确认一次，不产生学习间歇', () => {
+  const ctx = scenario()
+  for (let i = 0; i < 2; i++)
+    ctx.send({
+      type: 'confirmBreathing',
+      spans: [{ start: at('14:00') - 35000, end: at('14:00') }],
+    })
+  expect(ctx.state.activities).toHaveLength(1)
+  expect(ctx.state.breaks).toHaveLength(0)
+  expect(ctx.state.checkIns).toHaveLength(0)
+})

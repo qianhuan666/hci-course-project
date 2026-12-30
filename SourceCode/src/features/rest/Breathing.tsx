@@ -7,7 +7,7 @@ import { AvatarSlot } from '../../ui/common'
 import { Wind, ArrowLeft, Volume2 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, prefersQuiet } from '../../domain/selectors'
-import { BeforeFeeling } from '../../ui/Feedback'
+import { ActivityFeedback, BeforeFeeling } from '../../ui/Feedback'
 import { CampusHeader } from '../../ui/Campus'
 import { Ongoing } from '../../ui/common'
 import { enableChime, playChime } from '../../ui/Session'
@@ -34,7 +34,15 @@ export function Breathing({
   const origin = useLocation().state
   const study = currentStudy(state)
   const fromStudy = study && origin?.studyId === study.id
-  const back = fromStudy ? '/study/' + study.id : origin?.windDown ? '/wind-down' : '/rest'
+  const source = origin?.fromAgent ? '/agent' : origin?.fromMood ? '/today/mood' : undefined
+  const [savedId, markSaved] = useState<string>()
+  const saved = state.activities.find((a) => a.id === savedId)
+  const [hidden, hide] = useState(false)
+  const back = fromStudy
+    ? '/study/' + study.id
+    : origin?.windDown
+      ? '/wind-down'
+      : (source ?? '/rest')
   const running = state.runtime.activeRef?.kind === 'study'
   const quiet =
     !!onReturn || prefersQuiet(state, place, now) || (state.windDowns[0]?.quietUntil ?? 0) > now
@@ -87,6 +95,8 @@ export function Breathing({
     if (sound) enableChime()
     if (running && study) send({ type: 'pauseStudy', studyId: study.id })
     if (trial) setBefore(undefined)
+    markSaved(undefined)
+    hide(false)
     setRound({ start: clock.now(), completed, trial })
   }
   const label = !round
@@ -218,7 +228,39 @@ export function Breathing({
           )}
           <section className={styles.controls}>
             {inline && done && <strong role="status">{label}</strong>}
-            {study && done && round?.trial && <BeforeFeeling value={before} onChange={setBefore} />}
+            {!onReturn && done && round?.trial && (
+              <BeforeFeeling value={before} onChange={setBefore} />
+            )}
+            {!study &&
+              !onReturn &&
+              done &&
+              !round?.trial &&
+              (!savedId ? (
+                <>
+                  <p>完成 5 个周期，共 {duration * 5} 秒。可以直接返回，或保存后选填感受。</p>
+                  <button
+                    onClick={() => {
+                      const id = send({
+                        type: 'confirmBreathing',
+                        spans: completedSpans(),
+                        place,
+                        before,
+                      })
+                      markSaved('a-' + id)
+                    }}
+                  >
+                    记录本次呼吸练习
+                  </button>
+                </>
+              ) : saved ? (
+                hidden ? (
+                  <small>已记录本次练习</small>
+                ) : (
+                  <ActivityFeedback activity={saved} dismiss={() => hide(true)} />
+                )
+              ) : (
+                <p role="alert">未能保存，请检查是否已有重叠记录。</p>
+              ))}
             {study && done && !round?.trial && (
               <>
                 <p>
@@ -295,7 +337,15 @@ export function Breathing({
       ) : (
         <Link to={back}>
           <ArrowLeft size={16} />{' '}
-          {fromStudy ? '返回学习' : back === '/rest' ? '返回休息' : '返回睡前收尾'}
+          {fromStudy
+            ? '返回学习'
+            : source === '/agent'
+              ? '返回 AI 杉团'
+              : source
+                ? '返回情绪日历'
+                : back === '/rest'
+                  ? '返回休息'
+                  : '返回睡前收尾'}
         </Link>
       )}
     </div>

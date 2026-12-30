@@ -1,6 +1,6 @@
 import { HealthBack } from './HealthBack'
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { Heart, ChevronLeft, ChevronRight, LockKeyhole } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { dayKey, campusTime, timeOf } from '../../domain/time'
@@ -148,6 +148,7 @@ export default function Mood() {
   const { open } = useAssistant()
   const now = useNow(),
     today = dayKey(now)
+  const fromAgent = useLocation().state?.fromAgent
   const [date, setDate] = useState(today)
   const [dirty, markDirty] = useState(false)
   function select(day: string) {
@@ -170,7 +171,18 @@ export default function Mood() {
   return (
     <div className={campus.page}>
       <CampusHeader title="情绪日历" now={now} />
-      <HealthBack />
+      {fromAgent ? (
+        <Link
+          to="/agent"
+          onClick={(e) => {
+            if (dirty && !window.confirm('日记还未保存，放弃修改并返回吗？')) e.preventDefault()
+          }}
+        >
+          返回 AI 杉团
+        </Link>
+      ) : (
+        <HealthBack />
+      )}
       <div className={m.layout}>
         <div className={css.stack}>
           <section className={css.hero} aria-label="月历">
@@ -240,6 +252,25 @@ export default function Mood() {
             <p>
               记录 {weekly.entries.length} 天，上周 {previous.entries.length} 天。
             </p>
+            <div className={m.week} aria-label="每日心情">
+              {Array.from({ length: 7 }, (_, i) => {
+                const key = dayKey(start + i * dayMs),
+                  mood = entries.get(key)?.mood
+                return (
+                  <button
+                    key={key}
+                    disabled={key > today}
+                    aria-pressed={date === key}
+                    aria-label={'查看本周' + '一二三四五六日'[i] + '的日记，' + (mood ?? '未记录')}
+                    onClick={() => select(key)}
+                  >
+                    <small>{key.slice(8)}</small>
+                    <span>{mood ?? '—'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <small>按日记日期展示，空白日不推测心情。</small>
             {weekly.entries.length > 0 && (
               <p>{weekly.moods.map((v) => v.label + ' ' + v.count + ' 天').join(' · ')}</p>
             )}
@@ -268,7 +299,9 @@ export default function Mood() {
             </h2>
             <div className="row">
               <button onClick={() => open({ mode: 'listen' })}>听我说说</button>
-              <Link to="/rest?panel=breath">呼吸放松</Link>
+              <Link to="/rest/breathe" state={{ fromMood: true }}>
+                呼吸放松
+              </Link>
             </div>
             <label className={m.check}>
               <input

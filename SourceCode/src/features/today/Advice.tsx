@@ -1,3 +1,4 @@
+import { useAssistant } from '../ai/Assistant'
 import { available } from '../../domain/timetable'
 import { contextualAdvice, carePriority } from '../../domain/selectors/health'
 import type { WeatherSnapshot } from '../../domain/weather'
@@ -87,6 +88,7 @@ type Kind = Suggestion['kind']
 export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof dailySummary> }) {
   const answer = summary.feedback?.answer
   const { state, place, choosePlace, send, minutes, chooseMinutes, choice, setChoice } = useApp()
+  const { open } = useAssistant()
   const launch = useLaunch()
   const navigate = useNavigate()
   const [shown, setShown] = useState(false)
@@ -225,7 +227,11 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
                 )}
               {showAdvice && !hidden && tense && !override && kind === 'break' && (
                 <small className={styles.logHint}>
-                  想安静一会儿？<Link to="/rest?panel=breath">呼吸放松</Link>
+                  <button className={styles.reason} onClick={() => open({ mode: 'listen' })}>
+                    我想聊聊
+                  </button>{' '}
+                  <Link to="/rest?panel=breath">呼吸放松</Link>{' '}
+                  <Link to="/agent/day?recover=1">预览减量</Link>
                 </small>
               )}
               {showAdvice && !hidden && missing && kind === 'walk' && (

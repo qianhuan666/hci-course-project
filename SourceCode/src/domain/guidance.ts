@@ -6,7 +6,7 @@ import { activePath, dailySummary, isMove, prefersQuiet, studySeconds } from './
 import { goalsAt } from './selectors/progress'
 import { todayPlan, overlapsClass, recordedDuring } from './dayPlanner'
 import { activeMemories, defaultProfile } from './agent'
-import type { HealthAction } from './wellbeing'
+import { examActive, type HealthAction } from './wellbeing'
 
 export function healthFacts(s: Snapshot, now: number) {
   const summary = dailySummary(s, now)
@@ -79,7 +79,7 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
   const actions: HealthAction[] = []
   let reason: string, key: string
   let basis = ''
-  let scene: 'morning' | 'tired' | 'study' | 'movement' | undefined
+  let scene: 'morning' | 'tired' | 'study' | 'movement' | 'support' | undefined
   if (plan && active >= 0) {
     const a = plan.steps[active]!
     if (
@@ -102,6 +102,12 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
     const fact = healthFacts(s, now)[0]
     const pref = carePreferences(s, now)
     const summary = dailySummary(s, now)
+    const sharedStress = s.stress.find(
+      (r) => r.shared && dayKey(r.createdAt) === date && r.createdAt <= now,
+    )
+    const mood = summary.feedback?.answer === '有点紧张' || summary.feedback?.answer === '情绪低落'
+    const support =
+      p.emotionalCare && (mood || (!summary.feedback && (sharedStress || examActive(s, now))))
     const low =
       summary.feedback?.answer === '身体疲惫' ||
       summary.feedback?.answer === '眼睛累' ||
@@ -131,29 +137,39 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
       !s.activities.some(
         (a) => a.status === 'confirmed' && isMove(a) && (a.endedAt ?? a.createdAt) > now - 3 * DAY,
       )
-    scene = low
-      ? 'tired'
-      : summary.feedback
-        ? undefined
-        : study
-          ? 'study'
-          : timeOf(now) < '11:00' && !summary.morning
-            ? 'morning'
-            : noMove
-              ? 'movement'
-              : undefined
+    scene = support
+      ? 'support'
+      : low
+        ? 'tired'
+        : summary.feedback
+          ? undefined
+          : study
+            ? 'study'
+            : timeOf(now) < '11:00' && !summary.morning
+              ? 'morning'
+              : noMove
+                ? 'movement'
+                : undefined
     const move = summary.feedback?.answer === '想动一动' && !pref.skipWalk
     const walk = !low && !pref.skipWalk
     if (!pref.skipBreak) actions.push({ kind: 'break', title: '离屏短休', minutes: 5 })
     if (walk) actions.push({ kind: 'walk', title: '步行', minutes: Math.min(free, 10) })
-    if (!actions.length) return
+    if (!actions.length && !support) return
     if ((move || (pref.walkFirst && scene !== 'study')) && actions.length > 1) actions.reverse()
     reason = fact ? fact.label + ' ' + fact.value : '现在感觉怎么样？可以留几分钟给自己。'
     basis =
       low || move
         ? (fact?.detail ?? '本人自评') + '，优先参考你今天的感受。'
         : pref.reason || '当前有可用时间，建议可随时拒绝。'
-    if (scene === 'morning') {
+    if (scene === 'support') {
+      actions.length = 0
+      reason = '想说说今天的事吗？也可以安静一会儿。'
+      basis = mood
+        ? timeOf(summary.feedback!.recordedAt) + ' · 今天的本人自评'
+        : sharedStress
+          ? timeOf(sharedStress.createdAt) + ' · 你选择展示的学习压力记录'
+          : '你开启了考试周关怀。'
+    } else if (scene === 'morning') {
       reason = '昨晚休息得怎么样？今天精力如何？'
       basis = '今天还没有晨间自评，可以只答一项，也可以跳过。'
     } else if (scene === 'study' && study?.endedAt) {
@@ -167,7 +183,7 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
       reason = '这几天有散步或运动吗？'
       basis = '近三天没有已确认的运动记录，实际活动以你为准。'
     }
-    if (scene && scene !== 'tired' && pref.reason) basis += ' ' + pref.reason
+    if (scene && scene !== 'tired' && scene !== 'support' && pref.reason) basis += ' ' + pref.reason
     if (pref.slowed) basis += ' 连续两次推迟或关闭，关怀间隔已延长至 ' + pref.interval + ' 分钟。'
   }
   const window = active >= 0 ? Math.max(1, Math.floor((schedule[active]!.end - now) / 60000)) : free
