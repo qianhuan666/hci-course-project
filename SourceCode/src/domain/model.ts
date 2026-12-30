@@ -138,6 +138,7 @@ const morning = z.object({
   date: z.iso.date(),
   quality: score.optional(),
   energy: score.optional(),
+  energyAt: instant.optional(),
 })
 export type Morning = z.infer<typeof morning>
 const suggestion = z.object({

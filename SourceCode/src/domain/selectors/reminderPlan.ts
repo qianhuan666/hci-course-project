@@ -141,8 +141,7 @@ export function additionalReminders(
         continue
       if (
         state.agent?.lastPrompt?.key ===
-          plan.date + '-plan-' + plan.times[i] + '-' + plan.steps[i]!.kind &&
-        state.agent.lastPrompt.handled
+        plan.date + '-plan-' + plan.times[i] + '-' + plan.steps[i]!.kind
       )
         continue
       add('plan', due, Math.min(slot.end, due + 10 * minute), 'plan-' + slot.start)

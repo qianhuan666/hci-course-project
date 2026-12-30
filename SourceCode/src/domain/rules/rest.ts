@@ -40,12 +40,15 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     if (c.score === null) {
       if (!row) return
       delete row[c.field]
+      if (c.field === 'energy') delete row.energyAt
       if (c.field === 'energy' && s.preferences.morningAdviceDate === c.date)
         delete s.preferences.morningAdviceDate
       if (!row.quality && !row.energy) s.mornings = s.mornings.filter((r) => r !== row)
     } else if (Number.isInteger(c.score) && c.score >= 1 && c.score <= 5) {
-      if (row) row[c.field] = c.score
-      else s.mornings.push({ date: c.date, [c.field]: c.score })
+      const entry = row ?? { date: c.date }
+      entry[c.field] = c.score
+      if (c.field === 'energy') entry.energyAt = stamp.now
+      if (!row) s.mornings.push(entry)
     }
     return
   }

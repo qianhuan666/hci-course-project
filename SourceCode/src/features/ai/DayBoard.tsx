@@ -1,6 +1,6 @@
 import { rhythms, withRhythm } from '../../domain/dayPlanner'
 import { ReminderSwitch, isAndroid } from '../../app/AndroidReminders'
-import { useRef, useState } from 'react'
+import { useRef, useState, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle2 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
@@ -35,6 +35,7 @@ function Board({ now }: { now: number }) {
   const { state, services, persistDay } = useApp()
   const { dayRequest, preview, setPreview, receipt, setReceipt, profile } = useAgent()
   const [params] = useSearchParams()
+  const recover = params.has('recover')
   const q = params.has('chat') ? (dayRequest?.q ?? '') : ''
   const date = dayKey(now)
   const prior = todayPlan(state, now)
@@ -42,6 +43,7 @@ function Board({ now }: { now: number }) {
   const [shift, choose] = useState(
     !!prior &&
       (!!preview?.shift ||
+        (recover && !preview) ||
         params.has('shift') ||
         (params.has('chat') && dayRequest?.page === 'shift') ||
         !!prior.done.length ||
@@ -53,9 +55,19 @@ function Board({ now }: { now: number }) {
     if (prior) initial.start = timeOf(now)
     const m = /(?:延长|延期|推迟|顺延)(?:了)?\s*(\d+|半)\s*(?:个)?(小时|分钟)/.exec(q)
     if (m) initial.delay = (m[1] === '半' ? 0.5 : Number(m[1])) * (m[2] === '小时' ? 60 : 1)
+    if (recover)
+      return prior
+        ? { ...initial, delay: 0, maxDuration: 20, remind: !!prior.foregroundReminder }
+        : withRhythm(initial, '恢复日')
     return initial
   })
-  const [message, report] = useState('')
+  const [initialPreview] = useState(() =>
+    recover && !preview ? buildDay(state, now, input, shift, weather) : undefined,
+  )
+  useEffect(() => {
+    if (initialPreview?.preview) setPreview(initialPreview.preview)
+  }, [initialPreview, setPreview])
+  const [message, report] = useState(initialPreview?.issue ?? '')
   const [retry, mark] = useState(false)
   const [undoFailed, failUndo] = useState(false)
   const ref = useRef<HTMLElement>(null)
@@ -128,6 +140,17 @@ function Board({ now }: { now: number }) {
       <div className={css.layout}>
         <section className={css.box}>
           <h2>今天想完成什么？</h2>
+          {recover && (
+            <p>
+              减量预览 ·{' '}
+              {initialPreview
+                ? prior
+                  ? '保留已完成项，待办每项最多 20 分钟。'
+                  : '按恢复日生成轻量安排。'
+                : '已保留原有草稿，可修改后重新生成。'}
+              确认前不会改变日程。
+            </p>
+          )}
           {q && <p>你的要求 · {q}</p>}
           {prior && (
             <>

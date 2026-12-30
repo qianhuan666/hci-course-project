@@ -67,6 +67,16 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
                 换一个
               </button>
             )}
+            {need === 'rest' && !path && (
+              <>
+                <Link to="/agent/day?recover=1" onClick={close}>
+                  预览减量
+                </Link>
+                <button className="secondary" onClick={() => open({ mode: 'listen' })}>
+                  只聊聊
+                </button>
+              </>
+            )}
             {need === 'sleep' && (
               <Link to="/sleep" onClick={close}>
                 补记睡眠

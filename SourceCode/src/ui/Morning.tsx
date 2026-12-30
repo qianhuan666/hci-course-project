@@ -80,7 +80,7 @@ export function MorningCard({ date, compact = false }: { date: string; compact?:
       </div>
       {entry?.energy &&
         date === dayKey(services.clock.now()) &&
-        state.preferences.showHomeAdvice && (
+        (state.preferences.showHomeAdvice || state.agent?.care) && (
           <label className="row">
             <input
               type="checkbox"
@@ -99,7 +99,7 @@ export function MorningCard({ date, compact = false }: { date: string; compact?:
   )
   if (compact)
     return (
-      <details className={styles.fold}>
+      <details id="morning-check" className={styles.fold}>
         <summary>
           <Sunrise size={18} />
           <span>晨间自评{entry && <small>{morningText(entry)}</small>}</span>

@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, HeartPulse } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../app/state'
 import { healthFacts, type Day } from '../../domain/selectors/health'
-import { timerText } from '../../domain/time'
+import { timeOf, timerText } from '../../domain/time'
 import { morningText } from '../../ui/Morning'
 import styles from './HealthOverview.module.css'
 
@@ -54,8 +54,41 @@ export function HealthOverview({
         ],
       ] as const)
     : []
+  const energy = summary.morning?.energy
   return (
     <div className={styles.wrap}>
+      <div className={styles.line}>
+        <button
+          className={styles.toggle}
+          onClick={() => {
+            const target = document.querySelector<HTMLDetailsElement>('#morning-check')
+            if (target) {
+              target.open = true
+              target.querySelector('summary')?.focus()
+              target.scrollIntoView({ block: 'center' })
+            }
+          }}
+        >
+          晨间精力 <b>{energy ? energy + ' / 5' : '未记录'}</b>
+        </button>
+        <button
+          className={styles.toggle}
+          aria-label={summary.feedback ? '修改今日感受' : '说说感受'}
+          aria-describedby="current-feeling"
+          onClick={() => {
+            const target = document.getElementById('daily-feeling')
+            target?.querySelector('button')?.focus()
+            target?.scrollIntoView({ block: 'center' })
+          }}
+        >
+          <span id="current-feeling">
+            {summary.feedback
+              ? timeOf(summary.feedback.recordedAt) + ' · ' + summary.feedback.answer
+              : '说说感受'}
+          </span>
+          <ChevronRight size={14} />
+        </button>
+      </div>
       <button className={styles.toggle} aria-expanded={open} onClick={() => toggle(!open)}>
         <HeartPulse size={17} />
         健康概览
@@ -63,6 +96,9 @@ export function HealthOverview({
       </button>
       {open && (
         <section className={styles.rows} aria-label="健康概览">
+          {summary.morning?.energyAt && (
+            <small>晨间精力 · 本人填写于 {timeOf(summary.morning.energyAt)}</small>
+          )}
           {rows.map(([label, value, path]) => {
             const child = (
               <>

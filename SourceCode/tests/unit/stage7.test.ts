@@ -18,7 +18,7 @@ it('R08 只答一项，独立修改与清除，不覆盖日常自评', () => {
   ctx.send({ type: 'checkIn', phase: 'daily', answer: '眼睛累' })
   ctx.send(energy)
   const today = () => dailySummary(ctx.state, at('14:00'))
-  expect(today().morning).toEqual({ date, energy: 4 })
+  expect(today().morning).toEqual({ date, energy: 4, energyAt: ctx.clock.now() })
   expect(today().sleep).toHaveLength(0)
   ctx.send({ ...energy, field: 'quality', score: 2 })
   ctx.send({ ...energy, score: 3 })
@@ -55,7 +55,7 @@ it('R08 跨日修改作息不移动感受，拒绝未来日期、错误日期与
     asleepAt: at('23:00'),
     awakeAt: campusTime('2026-12-18T07:10'),
   })
-  expect(ctx.state.mornings).toEqual([{ date, energy: 4 }])
+  expect(ctx.state.mornings).toEqual([{ date, energy: 4, energyAt: at('14:00') }])
   expect(dailySummary(ctx.state, ctx.clock.now()).morning).toBeUndefined()
   expect(dailySummary(ctx.state, at('14:00')).sleep).toHaveLength(0)
 })

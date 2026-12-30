@@ -52,6 +52,7 @@ export const profileSchema = z
         key: z.string().max(200),
         at: z.number().int().nonnegative(),
         handled: z.boolean(),
+        surface: z.string().max(40).optional(),
       })
       .optional(),
     reaction: z.object({ date: z.iso.date(), value: z.enum(reactions) }).optional(),

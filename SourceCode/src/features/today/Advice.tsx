@@ -147,13 +147,30 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
   const showAdvice = budget !== 0 && !priority && !recent && state.preferences.showHomeAdvice
   const prompt = priority ?? (showAdvice ? prompts[kind] : undefined)
   const hidden = showAdvice && postponed
+  const status = answer
+    ? answer === '身体疲惫' || answer === '眼睛累'
+      ? '想轻松一点吗？'
+      : '今天感觉' + answer
+    : summary.morning?.energy
+      ? '晨间精力 ' + summary.morning.energy + ' / 5'
+      : summary.sleep.length
+        ? '昨晚睡了' +
+          Math.floor(summary.sleepSec / 3600) +
+          '小时' +
+          Math.floor((summary.sleepSec % 3600) / 60) +
+          '分'
+        : summary.breakCount
+          ? '已确认 ' + summary.breakCount + ' 次学习间歇'
+          : summary.moveSec
+            ? '今天已活动 ' + timerText(summary.moveSec)
+            : '你现在感觉怎么样？'
   const title = hidden
     ? dismissed
       ? '按自己的节奏来'
       : '稍后再提醒你'
     : showAdvice && next && !override
       ? '这次，换个方式吧'
-      : (prompt?.title ?? greeting + '，今天怎么样？')
+      : (prompt?.title ?? greeting + '，' + status)
   const view = selectAvatarView(state, now)
   const night = view.muted || view.activity === 'nap' || hour >= 20 || hour < 6
   const record = (choice: Suggestion['choice']) => send({ type: 'suggestion', kind, place, choice })
@@ -198,6 +215,14 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
                   ? '今天已收起建议，可随时恢复。'
                   : timeOf(Number(pause)) + ' 后重新推荐。'
                 : prompt.message}
+              {showAdvice &&
+                !hidden &&
+                !override &&
+                (answer === '身体疲惫' || answer === '眼睛累') && (
+                  <small className={styles.logHint}>
+                    <Link to="/agent/day?recover=1">预览减量</Link>
+                  </small>
+                )}
               {showAdvice && !hidden && tense && !override && kind === 'break' && (
                 <small className={styles.logHint}>
                   想安静一会儿？<Link to="/rest?panel=breath">呼吸放松</Link>
@@ -205,10 +230,11 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
               )}
               {showAdvice && !hidden && missing && kind === 'walk' && (
                 <small className={styles.logHint}>
-                  近三天没有运动记录。
+                  这几天有散步或运动吗？
                   <Link to="/move" state={{ panel: 'trends' }}>
                     补记步行
-                  </Link>
+                  </Link>{' '}
+                  <Link to="/move/routes">校园路线</Link>
                 </small>
               )}
             </p>

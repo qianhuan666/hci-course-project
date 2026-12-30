@@ -269,3 +269,20 @@
 .nudge details small {
   display: block;
 }
+
+.nudge .shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.nudge .shortcuts :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  padding: 4px 0;
+  min-height: 42px;
+  color: var(--main);
+  background: transparent;
+  font-weight: 600;
+}

@@ -321,6 +321,17 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
 }
 
 export function Today() {
+  const { search } = useLocation()
+  useEffect(() => {
+    if (new URLSearchParams(search).has('morning')) {
+      const target = document.querySelector<HTMLDetailsElement>('#morning-check')
+      if (target) {
+        target.open = true
+        target.querySelector('summary')?.focus()
+        target.scrollIntoView({ block: 'center' })
+      }
+    }
+  }, [search])
   const header = useRef<HTMLElement>(null)
   const { open } = useAssistant()
   const [folded, fold] = useState(false)

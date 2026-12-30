@@ -1,7 +1,7 @@
 import { recordCare } from '../../domain/carePreferences'
 import { useEffect, useState } from 'react'
 import { BellRing } from 'lucide-react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useApp, useNow } from '../../app/state'
 import { dayKey } from '../../domain/time'
 import { careOffer } from '../../domain/guidance'
@@ -45,11 +45,20 @@ export function DailyCare({ home = false }: { home?: boolean }) {
         !pathname.includes('stretch'))
   const key = enabled ? offer.key : undefined
   const last = profile.lastPrompt
+  const surface = managed ? 'agent' : pathname === '/today' ? 'today' : 'task'
   useEffect(() => {
     if (key && last?.key !== key && !document.querySelector('dialog[open]'))
-      patch({ lastPrompt: { key, at: now, handled: false }, deferUntil: undefined })
-  }, [key, last, now, patch])
-  if (!enabled || !offer || !key || last?.key !== key || now - last.at > 10 * 60000) return null
+      patch({ lastPrompt: { key, at: now, handled: false, surface }, deferUntil: undefined })
+  }, [key, last, now, patch, surface])
+  if (
+    !enabled ||
+    !offer ||
+    !key ||
+    last?.key !== key ||
+    (last.surface && last.surface !== surface) ||
+    now - last.at > 10 * 60000
+  )
+    return null
   const index = option.key === key ? option.index % offer.actions.length : 0
   const action = offer.actions[index]!
   const response = (choice: 'accept' | 'later' | 'dismiss') =>
@@ -76,6 +85,53 @@ export function DailyCare({ home = false }: { home?: boolean }) {
               <summary>为什么这样建议？</summary>
               <small>{offer.basis}</small>
             </details>
+          )}
+          {offer.scene && (
+            <div className={css.shortcuts}>
+              {offer.scene === 'morning' && (
+                <>
+                  <Link to="/today?morning=1" onClick={() => dismiss()}>
+                    晨间自评
+                  </Link>
+                  <Link to="/sleep" onClick={() => dismiss()}>
+                    补记睡眠
+                  </Link>
+                </>
+              )}
+              {offer.scene === 'study' && (
+                <Link to="/study/stretch" onClick={() => dismiss()}>
+                  肩颈放松
+                </Link>
+              )}
+              {offer.scene === 'tired' && (
+                <>
+                  <Link to="/agent/day?recover=1" onClick={() => dismiss()}>
+                    预览减量
+                  </Link>
+                  <button
+                    onClick={() => {
+                      dismiss()
+                      open({ mode: 'listen' })
+                    }}
+                  >
+                    只聊聊
+                  </button>
+                </>
+              )}
+              {offer.scene === 'movement' && (
+                <>
+                  <Link to="/move" state={{ panel: 'trends' }} onClick={() => dismiss()}>
+                    补记运动
+                  </Link>
+                  <Link to="/move/routes" onClick={() => dismiss()}>
+                    校园路线
+                  </Link>
+                </>
+              )}
+              <button onClick={() => patch({ lastPrompt: { ...last, handled: true } })}>
+                {offer.scene === 'tired' ? '保持原计划' : '跳过这次'}
+              </button>
+            </div>
           )}
         </div>
       </div>

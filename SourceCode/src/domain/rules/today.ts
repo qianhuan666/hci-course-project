@@ -72,7 +72,7 @@ export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
       s.quietTrials = s.quietTrials.filter((t) => !c.patch.quietPlaces!.includes(t.place))
     Object.assign(s.preferences, c.patch)
     if (!s.preferences.showHomeAdvice) {
-      delete s.preferences.morningAdviceDate
+      if (!s.agent?.care || c.patch.showHomeAdvice === false) delete s.preferences.morningAdviceDate
       delete s.preferences.homeAdvicePause
       delete s.preferences.keepStudyIntervalDate
     }

@@ -20,11 +20,12 @@ export function healthFacts(s: Snapshot, now: number) {
       value: summary.feedback.answer,
       detail: timeOf(summary.feedback.recordedAt) + ' 本人自评',
     })
-  if (summary.morning)
+  if (summary.morning?.energy && s.preferences.morningAdviceDate === dayKey(now))
     facts.push({
       label: '晨间精力',
       value: summary.morning.energy + ' / 5',
-      detail: '今天的晨间自评',
+      detail:
+        (summary.morning.energyAt ? timeOf(summary.morning.energyAt) + ' ' : '') + '今天的晨间自评',
     })
   if (study?.endedAt)
     facts.push({
@@ -42,10 +43,11 @@ export function healthFacts(s: Snapshot, now: number) {
         ' 分',
       detail: '今天醒来的睡眠记录合计',
     })
-  if (summary.movement.length)
+  if (summary.movement.some((a) => a.actualSec !== null))
     facts.push({
       label: '活动',
-      value: Math.floor(summary.moveSec / 60) + ' 分钟',
+      value:
+        summary.moveSec < 60 ? summary.moveSec + ' 秒' : Math.floor(summary.moveSec / 60) + ' 分钟',
       detail: '今天已确认的运动记录',
     })
   return facts
@@ -77,6 +79,7 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
   const actions: HealthAction[] = []
   let reason: string, key: string
   let basis = ''
+  let scene: 'morning' | 'tired' | 'study' | 'movement' | undefined
   if (plan && active >= 0) {
     const a = plan.steps[active]!
     if (
@@ -102,18 +105,69 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
     const low =
       summary.feedback?.answer === '身体疲惫' ||
       summary.feedback?.answer === '眼睛累' ||
-      (!summary.feedback && (summary.morning?.energy ?? 5) <= 2)
+      (!summary.feedback &&
+        s.preferences.morningAdviceDate === date &&
+        (summary.morning?.energy ?? 5) <= 2)
+    const study = s.studies.find(
+      (r) =>
+        r.endedAt &&
+        r.endedAt <= now &&
+        now - r.endedAt <= 30 * 60000 &&
+        studySeconds(s, r, now) >= 40 * 60,
+    )
+    if (
+      summary.activities.some(
+        (a) =>
+          a.endedAt &&
+          now - a.endedAt < 10 * 60000 &&
+          a.endedAt >= (summary.feedback?.recordedAt ?? 0),
+      )
+    )
+      return
+    const noMove =
+      s.activities.some(
+        (a) => a.status === 'confirmed' && (a.endedAt ?? a.createdAt) <= now - 3 * DAY,
+      ) &&
+      !s.activities.some(
+        (a) => a.status === 'confirmed' && isMove(a) && (a.endedAt ?? a.createdAt) > now - 3 * DAY,
+      )
+    scene = low
+      ? 'tired'
+      : summary.feedback
+        ? undefined
+        : study
+          ? 'study'
+          : timeOf(now) < '11:00' && !summary.morning
+            ? 'morning'
+            : noMove
+              ? 'movement'
+              : undefined
     const move = summary.feedback?.answer === '想动一动' && !pref.skipWalk
     const walk = !low && !pref.skipWalk
     if (!pref.skipBreak) actions.push({ kind: 'break', title: '离屏短休', minutes: 5 })
     if (walk) actions.push({ kind: 'walk', title: '步行', minutes: Math.min(free, 10) })
     if (!actions.length) return
-    if ((move || pref.walkFirst) && actions.length > 1) actions.reverse()
+    if ((move || (pref.walkFirst && scene !== 'study')) && actions.length > 1) actions.reverse()
     reason = fact ? fact.label + ' ' + fact.value : '现在感觉怎么样？可以留几分钟给自己。'
     basis =
       low || move
         ? (fact?.detail ?? '本人自评') + '，优先参考你今天的感受。'
         : pref.reason || '当前有可用时间，建议可随时拒绝。'
+    if (scene === 'morning') {
+      reason = '昨晚休息得怎么样？今天精力如何？'
+      basis = '今天还没有晨间自评，可以只答一项，也可以跳过。'
+    } else if (scene === 'study' && study?.endedAt) {
+      reason = '刚结束一段学习，想离开屏幕一会儿吗？'
+      basis =
+        timeOf(study.endedAt) +
+        ' 结束学习计时，共 ' +
+        Math.floor(studySeconds(s, study, now) / 60) +
+        ' 分钟。'
+    } else if (scene === 'movement') {
+      reason = '这几天有散步或运动吗？'
+      basis = '近三天没有已确认的运动记录，实际活动以你为准。'
+    }
+    if (scene && scene !== 'tired' && pref.reason) basis += ' ' + pref.reason
     if (pref.slowed) basis += ' 连续两次推迟或关闭，关怀间隔已延长至 ' + pref.interval + ' 分钟。'
   }
   const window = active >= 0 ? Math.max(1, Math.floor((schedule[active]!.end - now) / 60000)) : free
@@ -130,7 +184,7 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
       !last && p.deferUntil !== undefined && now >= p.deferUntil && now - p.deferUntil < 10 * 60000
     if (!requested && last?.key !== key && now - previous < timing.interval * 60000) return
   }
-  return { reason, basis, actions, key, scheduled: active >= 0 }
+  return { reason, basis, scene, actions, key, scheduled: active >= 0 }
 }
 export function observations(s: Snapshot, now: number) {
   const end = dayKey(now),
