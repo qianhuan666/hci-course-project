@@ -7,7 +7,8 @@ import { dayKey, timeOf } from '../../domain/time'
 import { midnight, DAY } from '../../domain/timetable'
 import { CampusHeader } from '../../ui/Campus'
 import { FeedbackPrompt } from '../../ui/Feedback'
-import { labels } from '../../ui/common'
+import { coachGrowth, coached } from '../../domain/selectors/coachGrowth'
+import { labels, ConfirmButton } from '../../ui/common'
 import campus from '../../ui/Campus.module.css'
 import base from './Growth.module.css'
 import css from './Report.module.css'
@@ -155,6 +156,83 @@ function Comparison({
     </section>
   )
 }
+function CoachGrowth({ summary }: { summary: ReturnType<typeof coachGrowth> }) {
+  const { send } = useApp()
+  const { search } = useLocation()
+  const { rows, adjustments, breaks, weekly, shoulders, days } = summary
+  const full = shoulders.filter(({ activity: a }) => a.count !== null && a.count >= 9).length
+  return (
+    <section className={base.card} aria-label="杉团成长记">
+      <div className={css.bar}>
+        <h2>杉团成长记</h2>
+        <Link to="/move/studio">去体感练习室</Link>
+      </div>
+      <b>{days ? '本期陪练 ' + days + ' 天' : '本期暂无陪练记录'}</b>
+      <small>按已确认且有时长的练习日期累计，同一天只记一次。休息不会清零。</small>
+      <div className={css.groups}>
+        <span>近 7 天活动 · {weekly ? weekly + ' 次' : '暂无记录'}</span>
+        <span>间歇主动放松 · {breaks ? breaks + ' 次' : '暂无记录'}</span>
+        <span>
+          肩颈跟练 ·{' '}
+          {shoulders.length
+            ? shoulders.length +
+              ' 次' +
+              (shoulders.some((r) => r.activity.count !== null)
+                ? '，完成三步 ' + full + ' 次'
+                : '，未记录次数')
+            : '暂无记录'}
+        </span>
+        <span>
+          坐姿提醒后自报调整 · {adjustments.length ? adjustments.length + ' 次' : '暂无记录'}
+        </span>
+      </div>
+      {!!rows.length && (
+        <details className={css.sources}>
+          <summary>查看活动与陪练明细</summary>
+          <small>
+            不含离屏短休和午休。同一学习间歇内的多次活动合计为一次主动放松。次数以本人确认为准。
+          </small>
+          {rows.map(({ activity: a, at, before, after }) => (
+            <article key={a.id}>
+              <span>
+                {stamp(at)} · {a.name && a.kind === 'other' ? a.name : labels[a.kind]}
+                {a.breakId ? ' · 学习间歇' : ''}
+                {coached(a) &&
+                  (a.count === null
+                    ? ' · 未识别或仅计时'
+                    : a.kind === 'stretch'
+                      ? ' · 确认完成 ' + a.count / 3 + ' / 3 步'
+                      : ' · 确认 ' + a.count + ' 次')}
+                <br />
+                {before ?? '未填开始感受'} → {after ?? '未填结束感受'}
+              </span>
+              <Link state={{ panel: 'report', search }} to={'/records/' + encodeURIComponent(a.id)}>
+                核对记录
+              </Link>
+            </article>
+          ))}
+        </details>
+      )}
+      {!!adjustments.length && (
+        <details className={css.sources}>
+          <summary>查看坐姿调整记录</summary>
+          {adjustments.map(({ study, at }) => (
+            <article key={study.id + '-' + at}>
+              <span>
+                {stamp(at)} · {study.title}
+              </span>
+              <ConfirmButton
+                label="删除调整记录"
+                message="删除本次自报调整？不影响学习计时。"
+                confirm={() => send({ type: 'adjustment', studyId: study.id, remove: at })}
+              />
+            </article>
+          ))}
+        </details>
+      )}
+    </section>
+  )
+}
 export default function Report() {
   const { state } = useApp()
   const now = useNow()
@@ -163,7 +241,13 @@ export default function Report() {
   const days = params.get('days') === '30' ? 30 : 7
   const report = growthReport(state, now, days)
   const { current, previous } = report
-  const hasData = current.sleep.days + current.breaks.days + current.recovery.length > 0
+  const summary = coachGrowth(state, current, now)
+  const hasData =
+    current.sleep.days +
+      current.breaks.days +
+      current.recovery.length +
+      summary.adjustments.length >
+    0
   const prior = params.get('feedback') === 'previous'
   const feedback = prior ? previous : current
   const answered = feedback.recovery.reduce((sum, g) => sum + g.answered, 0)
@@ -214,7 +298,10 @@ export default function Report() {
                 days +
                 ' 天记录了 ' +
                 current.recovery.reduce((n, g) => n + g.rows.length, 0) +
-                ' 次活动'}
+                ' 次活动' +
+                (summary.adjustments.length
+                  ? '，自报坐姿调整 ' + summary.adjustments.length + ' 次'
+                  : '')}
         </strong>
         <div className={css.bar}>
           <span>
@@ -253,6 +340,7 @@ export default function Report() {
           />
         ))}
       </div>
+      <CoachGrowth summary={summary} />
       <section className={base.card} aria-label="活动后的感受">
         <div className={css.bar}>
           <h2>哪些活动后，我感觉好些了？</h2>

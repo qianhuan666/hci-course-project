@@ -10,6 +10,17 @@ import { meta, pause, finish, schedule, touch } from './shared'
 // Mutations are confined to the reducer's private draft.
 export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
   const { now } = stamp
+  if (c.type === 'adjustment') {
+    const row = s.studies.find((x) => x.id === c.studyId)
+    if (!row) return
+    if (c.remove !== undefined) row.adjustments = row.adjustments?.filter((at) => at !== c.remove)
+    else if (currentStudy(s)?.id === row.id && now - (row.adjustments?.at(-1) ?? 0) > 10000)
+      (row.adjustments ??= []).push(now)
+    else return
+    if (!row.adjustments?.length) delete row.adjustments
+    touch(row, now)
+    return
+  }
   if (c.type === 'logReading') {
     if (readingIssue(s, c.start, c.end, now, c.recordId)) return
     if (c.recordId !== undefined) {

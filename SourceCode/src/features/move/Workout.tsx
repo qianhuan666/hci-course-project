@@ -1,3 +1,4 @@
+import { lessons } from '../../domain/studio'
 import { CoachCue } from '../../ui/CoachCue'
 import { CoachReview } from '../ai/CoachReview'
 import { Choices } from '../../ui/Feedback'
@@ -144,7 +145,7 @@ function title(a: Activity) {
 function percent(seconds: number, activity: Activity) {
   return activity.plannedSec ? Math.min(100, Math.floor((seconds * 100) / activity.plannedSec)) : 0
 }
-function Results({
+export function Results({
   activity,
   now,
   count,
@@ -244,7 +245,9 @@ function Results({
         </div>
         {count !== undefined && !steps && (
           <CoachReview
-            action={mode === 'squat' ? '深蹲' : '开合跳'}
+            action={
+              activity.campus ? lessons[activity.campus][0] : mode === 'squat' ? '深蹲' : '开合跳'
+            }
             recognized={count}
             total={answer === '' ? null : Number(answer)}
             seconds={valid ? actual : -1}
@@ -266,7 +269,7 @@ function Results({
             <Choices after value={feeling} choose={(v) => choose(v === feeling ? undefined : v)} />
           </CoachReview>
         )}
-        {mode && count === undefined && (
+        {(mode || activity.campus) && count === undefined && (
           <p>本次仅记录运动时长，未采集到{steps ? '步数' : '动作次数'}。</p>
         )}
         {activity.plannedSec !== null && (
@@ -299,7 +302,7 @@ function Results({
               onChange={(e) => setValue(e.target.value)}
             />
           </label>
-          {!mode && <CountField activityId={activity.id} />}
+          {!mode && count === undefined && <CountField activityId={activity.id} />}
         </details>
         {!valid && (
           <p role="alert">

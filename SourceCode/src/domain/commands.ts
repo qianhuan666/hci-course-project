@@ -15,6 +15,7 @@ import type {
 } from './model'
 
 export type StudyCommand =
+  | { type: 'adjustment'; studyId: string; remove?: number }
   | { type: 'logReading'; start: number; end: number; recordId?: string }
   | { type: 'deleteReading' | 'deleteStress'; id: string }
   | { type: 'shareStress'; id: string; shared: boolean }
@@ -78,6 +79,7 @@ export type MoveCommand =
   | { type: 'logWalk'; start: number; end: number; place?: Place; mergeId?: string }
   | {
       type: 'startActivity'
+      campus?: Activity['campus']
       kind: TimedKind
       countSource?: Activity['countSource']
       challenge?: Activity['challenge']

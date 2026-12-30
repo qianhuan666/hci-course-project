@@ -20,6 +20,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'break' }) {
   const study = currentStudy(state)
   const [settle, setSettle] = useState(false)
   const [returned, setReturned] = useRestReturn(activity)
+  if (activity?.campus) return <Navigate replace to="/move/studio" />
   if (activity?.kind === 'reach') return <Navigate replace to="/move/reach" />
   if (!activity || activity.id !== id || (isMove(activity) ? 'move' : activity.kind) !== mode)
     return <Missing to="/today" />

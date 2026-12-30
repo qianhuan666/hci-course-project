@@ -19,6 +19,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'fit':
       careRule(draft, c, stamp)
       break
+    case 'adjustment':
     case 'logReading':
     case 'deleteReading':
     case 'logStress':

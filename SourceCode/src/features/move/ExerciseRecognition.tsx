@@ -33,7 +33,15 @@ const bones = [
   [26, 28],
 ] as const
 const joints = [...new Set(bones.flat())]
-export function Skeleton({ frame, mode }: { frame: Frame; mode: VideoExercise }) {
+export function Skeleton({
+  frame,
+  mode,
+  required,
+}: {
+  frame: Frame
+  mode?: VideoExercise
+  required?: readonly number[]
+}) {
   const { points, width, height } = frame
   const valid = (p: Landmark | undefined) =>
     p && (p.visibility ?? 0) >= 0.55 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
@@ -57,7 +65,7 @@ export function Skeleton({ frame, mode }: { frame: Frame; mode: VideoExercise })
           valid(points[i]) && (
             <circle
               key={i}
-              data-focus-joint={regions[mode].some((j) => j === i)}
+              data-focus-joint={(required ?? regions[mode!]).some((j) => j === i)}
               cx={points[i]!.x * width}
               cy={points[i]!.y * height}
               r={width * 0.009}

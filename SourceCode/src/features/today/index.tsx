@@ -55,12 +55,14 @@ function RecordDetail({ id }: { id?: string }) {
           const data = new FormData(e.currentTarget)
           send({
             type: 'editActivity',
-            ...(isMove(a)
-              ? {
-                  name: String(data.get('name') ?? ''),
-                  count: data.get('count') ? Number(data.get('count')) : null,
-                }
-              : {}),
+            ...(a.kind === 'stretch'
+              ? { count: data.get('steps') ? Number(data.get('steps')) * 3 : null }
+              : isMove(a)
+                ? {
+                    name: String(data.get('name') ?? ''),
+                    count: data.get('count') ? Number(data.get('count')) : null,
+                  }
+                : {}),
             activityId: a.id,
             period,
             seconds: period ? (period.end - period.start) / 1000 : Number(data.get('seconds')),
@@ -99,6 +101,18 @@ function RecordDetail({ id }: { id?: string }) {
           </>
         ) : (
           a.name && <p>{a.name}</p>
+        )}
+        {a.kind === 'stretch' && (
+          <label>
+            完成步骤（每步 3 次，可留空）
+            <input
+              type="number"
+              name="steps"
+              min="0"
+              max="3"
+              defaultValue={a.count === null ? '' : a.count / 3}
+            />
+          </label>
         )}
         {manual && (
           <>

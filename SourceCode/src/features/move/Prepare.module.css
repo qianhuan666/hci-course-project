@@ -810,6 +810,12 @@
 .columns .side .practice {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.columns .side .practice > div {
+.columns .side .practice > div,
+.columns .side .practice > a:first-of-type {
   grid-column: 1/-1;
+}
+.columns .side .practice > a:first-of-type {
+  flex-direction: row;
+  gap: 14px;
+  min-height: 60px;
 }

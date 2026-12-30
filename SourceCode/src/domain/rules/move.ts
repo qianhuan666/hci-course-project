@@ -209,6 +209,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       countSource: c.kind === 'reach' ? c.countSource : undefined,
       route: c.route ? structuredClone(c.route) : undefined,
       name: c.name?.trim().slice(0, 60) || undefined,
+      campus: c.kind === 'other' ? c.campus : undefined,
       exercise: c.exercise,
       chime: c.chime,
       deadline: c.deadline,
@@ -246,6 +247,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     if (!row || !Number.isSafeInteger(c.seconds) || c.seconds < 0) return
     if (
       c.seconds > activityLimit(s, row) ||
+      (row.kind === 'stretch' && c.count != null && (c.count % 3 !== 0 || c.count > 9)) ||
       (c.count != null && (!Number.isSafeInteger(c.count) || c.count < 0 || c.count > 999999))
     )
       return

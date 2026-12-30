@@ -1,3 +1,4 @@
+import { routines as studioRoutines } from './studio'
 import { profileSchema } from './agent'
 import { timetableSchema } from './timetable'
 import { diaryEntry, fitSchema, planSchema } from './wellbeing'
@@ -23,6 +24,7 @@ const study = entity.extend({
   previousId: id.optional(),
   runningSpans: z.array(span),
   seatedSpans: z.array(span),
+  adjustments: z.array(instant).optional(),
 })
 const reminder = entity.extend({
   studyId: id,
@@ -66,6 +68,7 @@ const activity = entity.extend({
   challenge: challengePlan.optional(),
   route: walkPlan.optional(),
   name: z.string().max(60).optional(),
+  campus: z.enum(studioRoutines).optional(),
   exercise: z.enum(['squat', 'jumping-jack']).optional(),
   deadline: instant.optional(),
   chime: z.boolean().optional(),

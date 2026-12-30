@@ -53,6 +53,7 @@ const Stretch = lazy(() =>
 const Review = lazy(() => import('../features/move/Review'))
 const HealthCenter = lazy(() => import('../features/today/HealthCenter'))
 const Schedule = lazy(() => import('../features/today/Schedule'))
+const Studio = lazy(() => import('../features/move/Studio'))
 const Mirror = lazy(() => import('../features/move/Mirror'))
 const Mood = lazy(() => import('../features/today/Mood'))
 const RoutesPage = lazy(() => import('../features/move/RoutesPage'))
@@ -310,6 +311,14 @@ export default function App({ services = defaults }) {
                       }
                     />
                     <Route path="/move" element={<Move />} />
+                    <Route
+                      path="/move/studio"
+                      element={
+                        <Suspense fallback={<p>正在打开体感练习室…</p>}>
+                          <Studio />
+                        </Suspense>
+                      }
+                    />
                     <Route
                       path="/move/reach"
                       element={

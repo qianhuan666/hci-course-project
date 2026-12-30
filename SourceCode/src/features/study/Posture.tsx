@@ -1,3 +1,4 @@
+import { currentStudy } from '../../domain/selectors'
 import { CameraGuide } from '../../ui/CameraGuide'
 import { missingPart, regions } from '../../domain/framing'
 import { carePriority } from '../../domain/selectors/health'
@@ -71,7 +72,8 @@ function Silhouette({ outline, reference = false }: { outline: Outline; referenc
 }
 
 export default function Posture({ close }: { close: () => void }) {
-  const { services, state } = useApp()
+  const { services, state, send } = useApp()
+  const study = currentStudy(state)
   const priority = carePriority(state, useNow())
   const suppress = priority === 'quiet' || priority === 'study' || priority === 'night'
   const [tracker] = useState(() => new PostureTracker())
@@ -210,7 +212,23 @@ export default function Posture({ close }: { close: () => void }) {
           </button>
         </div>
         <strong role="status">{title}</strong>
-        {live && !suppress && view?.cue && <p>{view.cue}</p>}
+        {live && !suppress && view?.cue && (
+          <>
+            <p>{view.cue}</p>
+            {study && (
+              <button
+                className="secondary"
+                onClick={() => {
+                  send({ type: 'adjustment', studyId: study.id })
+                  reset()
+                }}
+              >
+                记录已调整并重新校准
+              </button>
+            )}
+            <small>自愿记录，仅在本机保存调整时间，可在健康成长报告中删除。</small>
+          </>
+        )}
         {live ? (
           <>
             {view?.phase === 'lost' && (

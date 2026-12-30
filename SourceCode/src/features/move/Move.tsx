@@ -497,6 +497,12 @@ function MotionPractice() {
           <AvatarSlot decorative pose="move" />
         </div>
       </div>
+      <Link to="/move/studio">
+        <Play />
+        <span>
+          体感练习室<small>校园动作与挑战</small>
+        </span>
+      </Link>
       <Link to="/move/mirror">
         <ScanLine />
         <span>
