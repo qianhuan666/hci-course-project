@@ -44,6 +44,7 @@ const Portrait = lazy(() =>
 )
 const Relax = lazy(() => import('../features/rest/Relax'))
 const Habits = lazy(() => import('../features/today/Habits'))
+const Report = lazy(() => import('../features/today/Report'))
 const Weekly = lazy(() => import('../features/today/Weekly'))
 const Usage = lazy(() => import('../features/study/Usage').then((m) => ({ default: m.Usage })))
 const Stretch = lazy(() =>
@@ -105,7 +106,8 @@ function listenWidth(update: () => void) {
 function currentEntry(path: string, phone: boolean) {
   if (path === '/today/schedule') return phone ? '/today' : path
   if (path === '/today/mood' || path === '/today/trends') return phone ? '/health' : path
-  if (path === '/today/habits' || path === '/today/weekly') return '/health'
+  if (path === '/today/report' || path === '/today/habits' || path === '/today/weekly')
+    return '/health'
   const section = path.split('/')[1]
   if (['nap', 'wind-down', 'sleep', 'break'].includes(section ?? '')) return '/rest'
   if (section === 'records') return '/today'
@@ -255,6 +257,14 @@ export default function App({ services = defaults }) {
                       element={
                         <Suspense fallback={<p role="status">正在打开日历…</p>}>
                           <Mood />
+                        </Suspense>
+                      }
+                    />
+                    <Route
+                      path="/today/report"
+                      element={
+                        <Suspense fallback={<p role="status">正在打开报告…</p>}>
+                          <Report />
                         </Suspense>
                       }
                     />

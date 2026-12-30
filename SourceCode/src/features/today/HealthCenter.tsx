@@ -165,6 +165,12 @@ export default function HealthCenter() {
         <section className={css.group}>
           <h2>计划与回顾</h2>
           <Entry
+            icon={Activity}
+            title="健康成长报告"
+            hint="近 7 天和 30 天的变化与活动感受"
+            to="/today/report"
+          />
+          <Entry
             icon={CalendarDays}
             title="杉团每日规划"
             hint="避开课程与路程，调整待办时间"

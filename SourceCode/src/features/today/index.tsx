@@ -160,7 +160,9 @@ function RecordDetail({ id }: { id?: string }) {
         <button disabled={!!issue}>保存更正</button>
       </form>
       <DeleteRecord record={a} />
-      {origin?.panel === 'habits' || origin?.panel === 'weekly' ? (
+      {origin?.panel === 'report' ? (
+        <Link to={'/today/report' + origin.search}>返回成长报告</Link>
+      ) : origin?.panel === 'habits' || origin?.panel === 'weekly' ? (
         <Link to={'/today/' + origin.panel + (origin.search || '')}>
           {origin.panel === 'habits' ? '返回健康习惯' : '返回每周健康回顾'}
         </Link>

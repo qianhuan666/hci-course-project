@@ -321,9 +321,17 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
   const [from, setFrom] = useState(() => localInput(initialEnd - 300000))
   const [to, setTo] = useState(() => localInput(initialEnd))
   const finish = (feedbackId: string) =>
-    origin?.panel === 'trends'
-      ? navigate('/today/trends' + (origin.search ?? ''), { replace: true, state: { feedbackId } })
-      : navigate('/today', { state: { feedbackId } })
+    origin?.panel === 'report'
+      ? navigate('/today/report' + (origin.search ?? ''), {
+          replace: true,
+          state: { panel: 'report', action: 'updated', feedbackId },
+        })
+      : origin?.panel === 'trends'
+        ? navigate('/today/trends' + (origin.search ?? ''), {
+            replace: true,
+            state: { feedbackId },
+          })
+        : navigate('/today', { state: { feedbackId } })
   const start = campusTime(from)
   const end = campusTime(to)
   const issue = walkIssue(state, start, end, now)
@@ -522,7 +530,7 @@ export function Move() {
   const now = useNow()
   const origin = useLocation().state
   const [editing, setEditing] = useState(false)
-  const [log, setLog] = useState(origin?.panel === 'trends')
+  const [log, setLog] = useState(origin?.panel === 'trends' || origin?.panel === 'report')
   const active = currentActivity(state)
   if (active?.kind === 'reach') return <Navigate replace to="/move/reach" />
   if (active && isMove(active)) return <Navigate replace to={'/move/' + active.id} />

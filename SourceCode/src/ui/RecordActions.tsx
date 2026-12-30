@@ -38,7 +38,7 @@ export function useRecordReturn() {
   const { state } = useLocation()
   return (id: string, action: 'updated' | 'deleted') =>
     navigate(
-      state?.panel === 'habits' || state?.panel === 'weekly'
+      state?.panel === 'report' || state?.panel === 'habits' || state?.panel === 'weekly'
         ? '/today/' + state.panel + (state.search || '')
         : state?.panel === 'movementReview'
           ? '/move/review' + (state.search || '')

@@ -135,6 +135,7 @@ export default function Weekly() {
   return (
     <div className={campus.page}>
       <CampusHeader title="每周健康回顾" now={now} />
+      <Link to="/today/report">查看健康成长报告</Link>
       <HealthBack />
       <Ask
         mode="week"

@@ -91,6 +91,7 @@ function Review() {
       ))}
       <div className={css.row}>
         <button onClick={() => open({ mode: 'day' })}>今日复盘</button>
+        <Link to="/today/report?from=agent">健康成长报告</Link>
         <Link to="/today/weekly">每周回顾</Link>
         <Link to="/today/trends">数据趋势</Link>
       </div>

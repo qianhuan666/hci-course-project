@@ -804,7 +804,9 @@ function SleepForm({ record, inline = false }: { record?: SleepRecord; inline?: 
         </div>
       </form>
       {record && <DeleteRecord record={record} />}
-      {inline ? null : origin?.panel === 'rhythm' ? (
+      {inline ? null : origin?.panel === 'report' ? (
+        <Link to={'/today/report' + origin.search}>返回成长报告</Link>
+      ) : origin?.panel === 'rhythm' ? (
         <Link to={'/rest/rhythm' + origin.search}>返回作息规律</Link>
       ) : origin?.panel === 'trends' ? (
         <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>
