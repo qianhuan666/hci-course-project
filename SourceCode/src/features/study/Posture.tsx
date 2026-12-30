@@ -1,3 +1,5 @@
+import { CameraGuide } from '../../ui/CameraGuide'
+import { missingPart, regions } from '../../domain/framing'
 import { carePriority } from '../../domain/selectors/health'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -26,6 +28,7 @@ const offline = {
   paused: '坐姿提示已暂停',
   hidden: '页面已离开前台，坐姿提示已暂停',
   denied: '未获得摄像头权限',
+  model: '本机姿态模型加载失败，请重试',
   unavailable: '相机或本地模型不可用',
 }
 const messages = {
@@ -114,6 +117,7 @@ export default function Posture({ close }: { close: () => void }) {
     }
   }, [pause, release, tracker])
 
+  const [issue, setIssue] = useState('')
   function start() {
     const element = video.current
     if (!element || session.current || document.hidden) return
@@ -134,6 +138,7 @@ export default function Posture({ close }: { close: () => void }) {
         (points, at) => {
           if (controller.signal.aborted) return
           const aspect = element.videoHeight / (element.videoWidth || 1)
+          setIssue(missingPart(points, regions.posture, 0.65))
           setView(tracker.update(points, at, aspect))
         },
         fail,
@@ -178,6 +183,7 @@ export default function Posture({ close }: { close: () => void }) {
     >
       <div className={styles.visual} aria-hidden={!preview}>
         <video ref={video} autoPlay playsInline muted aria-label="坐姿镜像预览" />
+        {preview && !view?.current && <CameraGuide lost={!!view} />}
         <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
           {view?.reference && <Silhouette outline={view.reference} reference />}
           {view?.current && <Silhouette outline={view.current} />}
@@ -206,7 +212,9 @@ export default function Posture({ close }: { close: () => void }) {
         <strong role="status">{title}</strong>
         {live ? (
           <>
-            {view?.phase === 'lost' && <p>请让脸和双肩完整入框，移开遮挡。看不清时暂停比较。</p>}
+            {view?.phase === 'lost' && (
+              <p>{issue || '请让脸和双肩完整入框，移开遮挡。'} 看不清时暂停比较。</p>
+            )}
             {view?.reference ? (
               <>
                 {expanded && <p>黄色虚线是本人参考，绿色实线是当前轮廓。移动设备后请重新校准。</p>}

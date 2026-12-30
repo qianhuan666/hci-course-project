@@ -4,6 +4,7 @@ type Point = { x: number; y: number; visibility?: number }
 type Stage =
   'lower' | 'raise' | 'ready' | 'countdown' | 'base' | 'lift' | 'return' | 'practiced' | 'rest'
 export type ReachView = {
+  hint?: string
   stage: Stage
   lost: boolean
   count: number

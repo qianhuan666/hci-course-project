@@ -2,7 +2,8 @@ import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '../../app/state'
 import type { Activity } from '../../domain/model'
-import type { ExercisePosePort, PhoneMotionPort } from '../../ports'
+import { regions } from '../../domain/framing'
+import type { CameraFailure, ExercisePosePort, PhoneMotionPort } from '../../ports'
 import type { VideoExercise } from '../../domain/exerciseRecognition'
 import type { Landmark } from '../../domain/posture'
 import type { ExercisePose } from '../../domain/exerciseRecognition'
@@ -31,7 +32,7 @@ const bones = [
   [26, 28],
 ] as const
 const joints = [...new Set(bones.flat())]
-export function Skeleton({ frame }: { frame: Frame }) {
+export function Skeleton({ frame, mode }: { frame: Frame; mode: VideoExercise }) {
   const { points, width, height } = frame
   const valid = (p: Landmark | undefined) =>
     p && (p.visibility ?? 0) >= 0.55 && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1
@@ -55,6 +56,7 @@ export function Skeleton({ frame }: { frame: Frame }) {
           valid(points[i]) && (
             <circle
               key={i}
+              data-focus-joint={regions[mode].some((j) => j === i)}
               cx={points[i]!.x * width}
               cy={points[i]!.y * height}
               r={width * 0.009}
@@ -169,6 +171,7 @@ export function useRecognition(activity: Activity, active: boolean) {
       mode === 'steps' ||
       !active ||
       !video.current ||
+      document.hidden ||
       status === 'starting' ||
       status === 'running'
     )
@@ -180,7 +183,7 @@ export function useRecognition(activity: Activity, active: boolean) {
     const counter = services.exerciseCounter(element, mode)
     pose.current = { counter, controller }
     const offset = count ?? 0
-    const updateStatus = (next: 'ready' | 'denied' | 'unavailable') => {
+    const updateStatus = (next: 'ready' | CameraFailure) => {
       if (controller.signal.aborted) return
       if (next === 'ready') {
         setStatus('running')
@@ -192,7 +195,9 @@ export function useRecognition(activity: Activity, active: boolean) {
         setMessage(
           next === 'denied'
             ? '未获得摄像头权限，请在浏览器设置中允许后重试。'
-            : '摄像头或识别模型不可用，请检查安全连接和设备占用。',
+            : next === 'model'
+              ? '本地模型加载失败，可重试或仅计时。'
+              : '摄像头不可用，请检查安全连接和设备占用。',
         )
       }
     }
@@ -243,7 +248,7 @@ export function useRecognition(activity: Activity, active: boolean) {
     status,
     started,
     stop,
-    message: status === 'running' && mode !== 'steps' ? hint : message,
+    message: status === 'running' && mode !== 'steps' ? frame?.pose.hint || hint : message,
     toggle: () => (started ? stop() : mode === 'steps' ? startSensor() : startVideo()),
   }
 }

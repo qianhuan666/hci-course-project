@@ -4,7 +4,13 @@ export type StretchStep = 0 | 1 | 2
 
 type Pose = { active: boolean; resting: boolean } | { gap: number } | { direction: -1 | 0 | 1 }
 export type StretchTrackedPoint = { index: number; name: string; point?: Landmark }
-export type StretchView = { count: number; valid: boolean; tracked: StretchTrackedPoint[] }
+export type StretchView = {
+  count: number
+  valid: boolean
+  countdown?: number
+  hint?: string
+  tracked: StretchTrackedPoint[]
+}
 
 const trackedParts: Record<StretchStep, { index: number; name: string }[]> = {
   0: [
@@ -67,7 +73,24 @@ export class StretchRepTracker {
     if ('direction' in pose) this.updateHead(pose.direction, at)
     else if ('gap' in pose) this.updateShrug(pose.gap, at)
     else this.updateCycle(pose, at)
-    return { count: this.count, valid: true, tracked }
+    const hint =
+      step === 2
+        ? {
+            start: '请先回到正中',
+            ready: '慢慢转向一侧',
+            active: '再转向另一侧',
+            opposite: '回到正中完成一次',
+          }[this.phase]
+        : this.phase === 'active'
+          ? step === 0
+            ? '双肩放松回位'
+            : '双臂放回身侧'
+          : this.phase === 'start'
+            ? '自然放松，准备开始'
+            : step === 0
+              ? '轻轻耸肩'
+              : '双臂向两侧展开'
+    return { count: this.count, valid: true, tracked, hint }
   }
 
   private read(points: readonly Landmark[], step: StretchStep): Pose | undefined {

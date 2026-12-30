@@ -1019,3 +1019,15 @@
   background: var(--raised);
   color: var(--ink);
 }
+
+.skeleton circle[data-focus-joint='false'] {
+  fill: #76ffe1;
+  stroke: #133330;
+}
+.skeleton circle[data-focus-joint='true'] {
+  fill: #ffd476;
+  stroke-width: 0.55%;
+}
+.live {
+  z-index: 2;
+}

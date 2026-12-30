@@ -1,3 +1,4 @@
+import { missingPart, regions } from '../../domain/framing'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, CameraOff } from 'lucide-react'
@@ -64,7 +65,9 @@ export default function Mirror() {
         stop(
           reason === 'denied'
             ? '相机权限未开启，可使用手动体验。'
-            : '相机或模型不可用，可使用手动体验。',
+            : reason === 'model'
+              ? '本机模型加载失败，可使用手动体验。'
+              : '相机或模型不可用，可使用手动体验。',
         )
     }
     void services
@@ -75,7 +78,11 @@ export default function Mirror() {
           if (controller.signal.aborted) return
           const next = mirrorPose(points, el.videoWidth / (el.videoHeight || 1))
           draw(next)
-          set(next ? '正在跟随 · 镜像显示' : '请让双肩、手肘和手腕都出现在画面中。')
+          set(
+            next
+              ? '正在跟随 · 镜像显示'
+              : missingPart(points, regions.reach) || '请让双肩、手肘和手腕都出现在画面中。',
+          )
         },
         fail,
       )

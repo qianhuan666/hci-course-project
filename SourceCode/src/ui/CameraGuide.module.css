@@ -1,0 +1,36 @@
+.guide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.guide svg {
+  position: absolute;
+  inset: 4%;
+  width: 92%;
+  height: 92%;
+  max-height: none;
+  fill: #4ccab012;
+  stroke: #8bffdc;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 2px #102332);
+}
+.guide[data-lost='true'] svg {
+  stroke: #ffe0a2;
+}
+.guide b {
+  position: relative;
+  color: #fff;
+  background: #102f30df;
+  display: grid;
+  place-items: center;
+  border: 2px solid #91efca;
+  width: 1.8em;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  font: 700 clamp(26px, 6dvh, 54px)/1 system-ui;
+}

@@ -1,3 +1,4 @@
+import { CameraGuide } from '../../ui/CameraGuide'
 import { activityLimit } from '../../domain/selectors/conflicts'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
@@ -359,7 +360,10 @@ export function Workout({ activity, now }: SessionProps) {
           {camera ? (
             <div className={css.viewport} data-live={showCamera}>
               <video ref={video} muted playsInline aria-label="动作识别取景画面" />
-              {showCamera && frame && <Skeleton frame={frame} />}
+              {showCamera && frame && <Skeleton frame={frame} mode={mode} />}
+              {showCamera && (!frame?.pose.valid || frame?.pose.countdown) ? (
+                <CameraGuide full lost={!frame?.pose.valid} countdown={frame?.pose.countdown} />
+              ) : null}
               {!showCamera && (
                 <div className={css.invite}>
                   <div className={css.guide}>

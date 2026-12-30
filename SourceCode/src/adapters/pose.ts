@@ -11,6 +11,7 @@ import type { Landmark } from '../domain/posture'
 import { StretchRepTracker, type StretchStep, type StretchView } from '../domain/stretchRecognition'
 import { ReachTracker, type Side, type Round } from '../domain/reach'
 import { ExerciseRepTracker } from '../domain/exerciseRecognition'
+import { FrameBudget, LandmarkFilter, ReadyGate, missingPart, regions } from '../domain/framing'
 import type { openVision } from './vision'
 
 export class PoseCounter implements PoseCounterPort {
@@ -32,6 +33,7 @@ export class PoseCounter implements PoseCounterPort {
       signal,
       (points, at) => {
         const view = this.tracker.update(points, at)
+        if (view.lost) view.hint = missingPart(points, regions.reach)
         emit({ type: 'frame', view })
         if (view.count !== count) {
           count = view.count
@@ -53,7 +55,7 @@ export class ExercisePoseCounter implements ExercisePosePort {
 
   constructor(
     private video: HTMLVideoElement,
-    exercise: VideoExercise,
+    private exercise: VideoExercise,
   ) {
     this.tracker = new ExerciseRepTracker(exercise)
     this.camera = new PoseCamera(video, 95)
@@ -62,27 +64,57 @@ export class ExercisePoseCounter implements ExercisePosePort {
   start(
     signal: AbortSignal,
     onCount: (count: number) => void,
-    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+    onStatus: (state: 'ready' | CameraFailure) => void,
     onFrame?: Parameters<ExercisePosePort['start']>[3],
   ) {
     let count: number | undefined
+    const gate = new ReadyGate()
+    let live = false,
+      aspect = 0
     return this.camera.start(
       signal,
       (points, at) => {
-        const view = this.tracker.update(
-          points,
-          at,
-          this.video.videoWidth && this.video.videoHeight
-            ? this.video.videoWidth / this.video.videoHeight
-            : 4 / 3,
-        )
+        const nextAspect = this.video.videoWidth / (this.video.videoHeight || 1) || 4 / 3
+        if (Math.abs(nextAspect - aspect) > 0.05) {
+          gate.reset()
+          live = false
+          this.tracker.restart()
+        }
+        aspect = nextAspect
+        const issue = missingPart(points, regions[this.exercise])
+        const ready = !issue && (live || this.tracker.calibrate(points, aspect))
+        const countdown = gate.update(ready, at, points[this.exercise === 'squat' ? 23 : 11])
+        if (countdown !== 0) {
+          if (live && !issue) {
+            live = false
+            this.tracker.restart()
+            gate.reset()
+          }
+          if (issue) this.tracker.update([], at, aspect)
+          onFrame?.(points, {
+            valid: !issue,
+            phase: 'start',
+            count: this.tracker.count,
+            countdown,
+            hint:
+              issue ||
+              (countdown
+                ? '站稳，' + countdown + ' 秒后开始计数'
+                : this.exercise === 'squat'
+                  ? '先自然站立，准备校准'
+                  : '双臂放下，双脚并拢'),
+          })
+          return
+        }
+        live = true
+        const view = this.tracker.update(points, at, aspect)
         onFrame?.(points, view)
         if (view.valid && view.count !== count) {
           count = view.count
           onCount(count)
         }
       },
-      (reason) => onStatus(reason === 'denied' ? 'denied' : 'unavailable'),
+      onStatus,
       () => onStatus('ready'),
     )
   }
@@ -96,6 +128,7 @@ export class StretchPoseCounter implements StretchPosePort {
   private tracker = new StretchRepTracker()
   private camera: PoseCamera
   private step: StretchStep = 0
+  private gate = new ReadyGate()
 
   constructor(video: HTMLVideoElement) {
     this.camera = new PoseCamera(video, 95)
@@ -106,12 +139,29 @@ export class StretchPoseCounter implements StretchPosePort {
     step: StretchStep,
     onCount: (count: number, step: StretchStep) => void,
     onFrame: (view: StretchView) => void,
-    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+    onStatus: (state: 'ready' | CameraFailure) => void,
   ) {
     this.step = step
     return this.camera.start(
       signal,
       (points, at) => {
+        const required = [regions.shrug, regions.spread, regions.turn][this.step]!
+        const issue = missingPart(points, required, 0.45)
+        const aligned = !issue && Math.abs(points[11]!.x - points[12]!.x) >= 0.08
+        const countdown = this.gate.update(aligned, at, points[11])
+        if (countdown !== 0) {
+          this.tracker.update([], at, this.step)
+          onFrame({
+            count: this.trackerCount,
+            valid: aligned,
+            countdown,
+            hint:
+              issue ||
+              (countdown ? '保持放松，' + countdown + ' 秒后开始' : '请靠近一点，正对镜头'),
+            tracked: [],
+          })
+          return
+        }
         const view = this.tracker.update(points, at, this.step)
         onFrame(view)
         if (view.count !== this.trackerCount) {
@@ -119,7 +169,7 @@ export class StretchPoseCounter implements StretchPosePort {
           onCount(view.count, this.step)
         }
       },
-      (reason) => onStatus(reason === 'denied' ? 'denied' : 'unavailable'),
+      onStatus,
       () => onStatus('ready'),
     )
   }
@@ -129,6 +179,7 @@ export class StretchPoseCounter implements StretchPosePort {
   setStep(step: StretchStep) {
     if (step === this.step) return
     this.step = step
+    this.gate.reset()
     this.tracker = new StretchRepTracker()
     this.trackerCount = 0
   }
@@ -158,13 +209,16 @@ export class PoseCamera implements PoseCameraPort {
   ) {
     if (this.stopped || signal.aborted) return
     signal.addEventListener('abort', () => this.stop(), { once: true })
+    let loading = false
     const fail = (error?: unknown) => {
       if (this.stopped) return
       this.stop()
       failure(
         error instanceof DOMException && error.name === 'NotAllowedError'
           ? 'denied'
-          : 'unavailable',
+          : loading
+            ? 'model'
+            : 'unavailable',
       )
     }
     try {
@@ -183,6 +237,7 @@ export class PoseCamera implements PoseCameraPort {
       this.video.srcObject = stream
       await this.video.play()
       if (this.stopped) return
+      loading = true
       const { openVision } = await import('./vision')
       if (this.stopped) return
       const model = await openVision()
@@ -190,7 +245,10 @@ export class PoseCamera implements PoseCameraPort {
         model.close()
         return
       }
+      loading = false
       this.model = model
+      const filter = new LandmarkFilter()
+      const budget = new FrameBudget(this.interval)
       window.clearTimeout(this.timeout)
       ready?.()
       let previous = -1,
@@ -201,12 +259,20 @@ export class PoseCamera implements PoseCameraPort {
         try {
           if (
             this.video.readyState >= 2 &&
-            now - last >= this.interval &&
+            now - last >= budget.interval &&
             this.video.currentTime !== previous
           ) {
             previous = this.video.currentTime
             last = lastSeen = now
-            frame(model.detect(this.video, now), now)
+            const begin = performance.now()
+            const points = model.detect(this.video, now)
+            const width = budget.sample(performance.now() - begin)
+            const track = stream.getVideoTracks()[0]
+            if (width && track?.applyConstraints)
+              void track
+                .applyConstraints({ width: { ideal: width }, height: { ideal: width * 0.75 } })
+                .catch(() => {})
+            frame(filter.update(points, now), now)
           } else if (now - lastSeen > 4000) return fail()
           else if (now - lastSeen > 750 && now - last >= 200) {
             last = now

@@ -38,7 +38,7 @@ export interface ContextPort {
 export type CounterEvent =
   | { type: 'frame'; view: import('../domain/reach').ReachView }
   | { type: 'sample'; count: number; source: 'manual' | 'pose' }
-  | { type: 'status'; state: 'ready' | 'lost' | 'denied' | 'unavailable' }
+  | { type: 'status'; state: 'ready' | 'lost' | CameraFailure }
 export interface CounterPort {
   input?(count: number): void
   start(activityId: string, emit: (event: CounterEvent) => void, signal: AbortSignal): Promise<void>
@@ -52,7 +52,7 @@ export interface ExercisePosePort {
   start(
     signal: AbortSignal,
     onCount: (count: number) => void,
-    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+    onStatus: (state: 'ready' | CameraFailure) => void,
     onFrame?: (
       points: readonly import('../domain/posture').Landmark[],
       pose: import('../domain/exerciseRecognition').ExercisePose,
@@ -66,12 +66,12 @@ export interface StretchPosePort {
     step: import('../domain/stretchRecognition').StretchStep,
     onCount: (count: number, step: import('../domain/stretchRecognition').StretchStep) => void,
     onFrame: (view: import('../domain/stretchRecognition').StretchView) => void,
-    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+    onStatus: (state: 'ready' | CameraFailure) => void,
   ): Promise<void>
   setStep(step: import('../domain/stretchRecognition').StretchStep): void
   stop(): void
 }
-export type CameraFailure = 'denied' | 'unavailable'
+export type CameraFailure = 'denied' | 'unavailable' | 'model'
 export interface PoseCameraPort {
   start(
     signal: AbortSignal,

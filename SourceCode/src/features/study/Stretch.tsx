@@ -1,3 +1,4 @@
+import { CameraGuide } from '../../ui/CameraGuide'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -155,6 +156,8 @@ export function Stretch() {
   )
   const [message, setMessage] = useState('')
   const [tracked, setTracked] = useState<StretchTrackedPoint[]>([])
+  const [cue, setCue] = useState('')
+  const [countdown, setCountdown] = useState<number>()
   const [trackingValid, setTrackingValid] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const recognition = useRef<{ counter: StretchPosePort; controller: AbortController } | null>(null)
@@ -175,6 +178,8 @@ export function Stretch() {
     current?.controller.abort()
     current?.counter.stop()
     setTracked([])
+    setCountdown(undefined)
+    setCue('')
     setTrackingValid(false)
     if (update) {
       setCameraStatus('idle')
@@ -249,6 +254,8 @@ export function Stretch() {
         },
         (view) => {
           if (controller.signal.aborted) return
+          setCountdown(view.countdown)
+          setCue(view.hint ?? '')
           setTracked(view.tracked)
           setTrackingValid(view.valid)
         },
@@ -267,7 +274,9 @@ export function Stretch() {
             setMessage(
               status === 'denied'
                 ? '未获得摄像头权限，请在浏览器设置中允许后重试。'
-                : '摄像头或识别模型不可用，请检查安全连接和设备占用。',
+                : status === 'model'
+                  ? '本地模型加载失败，请重试或仅看示范。'
+                  : '摄像头不可用，请检查安全连接和设备占用。',
             )
           }
         },
@@ -383,6 +392,9 @@ export function Stretch() {
                   </div>
                   <div className={styles.camera} data-live={!!live}>
                     <video ref={video} playsInline muted aria-label="肩颈动作识别取景画面" />
+                    {live && cameraStatus === 'running' && (!trackingValid || countdown) ? (
+                      <CameraGuide lost={!trackingValid} countdown={countdown} />
+                    ) : null}
                     {tracked.some(({ point }) => point) && (
                       <svg
                         className={styles.trackingOverlay}
@@ -392,8 +404,15 @@ export function Stretch() {
                         {tracked.map(({ index, name, point }) =>
                           point ? (
                             <g key={index}>
-                              <circle cx={point.x * frameWidth} cy={point.y * frameHeight} r="9" />
-                              <text x={point.x * frameWidth + 12} y={point.y * frameHeight - 10}>
+                              <circle
+                                cx={(1 - point.x) * frameWidth}
+                                cy={point.y * frameHeight}
+                                r="9"
+                              />
+                              <text
+                                x={(1 - point.x) * frameWidth + 12}
+                                y={point.y * frameHeight - 10}
+                              >
                                 {name}
                               </text>
                             </g>
@@ -407,7 +426,7 @@ export function Stretch() {
                         {cameraStatus === 'starting'
                           ? '正在启动识别…'
                           : cameraStatus === 'error'
-                            ? '请允许摄像头后重试'
+                            ? '识别暂不可用'
                             : '摄像头已暂停'}
                       </span>
                     )}
@@ -416,7 +435,7 @@ export function Stretch() {
                     <small className={styles.trackingStatus} role="status" aria-live="polite">
                       肩颈范围实时追踪：{tracked.map(({ name }) => name).join('、') || '等待关键点'}
                       {' · '}
-                      {trackingValid ? '关键点有效' : '未检测到完整关键点'}
+                      {cue || (trackingValid ? '关键点有效' : '未检测到完整关键点')}
                     </small>
                   )}
                 </div>

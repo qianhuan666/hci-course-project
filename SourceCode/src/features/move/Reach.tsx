@@ -1,3 +1,4 @@
+import { CameraGuide } from '../../ui/CameraGuide'
 import { usePauseCameraForChat } from '../ai/Assistant'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -21,7 +22,7 @@ import styles from './Reach.module.css'
 type Session = { counter: PoseCounterPort; controller: AbortController }
 function instruction(view: ReachView, challenge: boolean, lesson: boolean) {
   const hand = view.side === 'left' ? '左手' : '右手'
-  if (view.lost) return '暂时看不清 · 手部出框或被遮挡，请让双肩、双手回到框内'
+  if (view.lost) return '暂时看不清 · 手部出框或被遮挡，' + (view.hint || '请让双肩、双手回到框内')
   switch (view.stage) {
     case 'lower':
       return '双手放到肩下，稍停一下'
@@ -175,13 +176,15 @@ export default function Reach() {
     )
     const controller = new AbortController()
     session.current = { counter, controller }
-    const fail = (denied: boolean) => {
+    const fail = (denied: boolean, model = false) => {
       if (controller.signal.aborted) return
       pause()
       setMessage(
         denied
           ? '未获得摄像头权限，可以仅计时。'
-          : '相机或模型不可用。请检查安全连接和设备占用，或改用仅计时。',
+          : model
+            ? '相机或模型不可用。本地模型加载失败，可重试或仅计时。'
+            : '相机或模型不可用。请检查安全连接和设备占用，或改用仅计时。',
       )
     }
     let started = false
@@ -208,9 +211,9 @@ export default function Reach() {
             if (plan && total >= plan.target) finish()
           } else if (
             event.type === 'status' &&
-            (event.state === 'denied' || event.state === 'unavailable')
+            (event.state === 'denied' || event.state === 'unavailable' || event.state === 'model')
           ) {
-            fail(event.state === 'denied')
+            fail(event.state === 'denied', event.state === 'model')
           }
         },
         controller.signal,
@@ -297,6 +300,7 @@ export default function Reach() {
             {camera ? (
               <>
                 <div className={styles.guide} />
+                {(!view || view.lost) && <CameraGuide lost />}
                 {view?.target !== undefined && (
                   <div
                     className={styles.target}
