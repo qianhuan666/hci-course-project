@@ -219,3 +219,88 @@
     transition: none;
   }
 }
+
+.page {
+  --main: var(--accent, var(--primary));
+}
+.choices {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.page .choices button,
+.page .actions button {
+  font-size: 14px;
+  flex: 1 1 auto;
+  padding: 8px 12px;
+}
+.page button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+.card select {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  padding: 10px;
+}
+.demo {
+  position: absolute;
+  height: 62%;
+  left: 50%;
+  bottom: 10%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 4px 6px #00274440);
+  max-width: 75%;
+  background: radial-gradient(closest-side, #fafffbd4, #fafffb00);
+}
+.cam {
+  position: absolute;
+  left: 12px;
+  bottom: 34px;
+  width: clamp(140px, 44%, 300px);
+  background: #163336;
+  overflow: hidden;
+  border-radius: 15px;
+}
+.cam video {
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: contain;
+  transform: scaleX(-1);
+}
+.cam button {
+  width: 100%;
+  font-size: 13px;
+  padding: 4px;
+}
+.card details summary {
+  cursor: pointer;
+  color: var(--main);
+  font-weight: 650;
+  min-height: 40px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .page[data-focus] .scene {
+    position: sticky;
+    align-self: start;
+    top: 4px;
+    height: calc(100dvh - 72px);
+  }
+  .page[data-focus] .card {
+    gap: 5px;
+  }
+  .page[data-focus] .card p,
+  .page[data-focus] small {
+    font-size: 13px;
+  }
+  .page[data-focus] .actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--surface, white);
+  }
+}

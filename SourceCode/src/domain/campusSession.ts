@@ -12,6 +12,7 @@ export const places = ['二道门', '水杉林', '紫霞湖', '时间广场', '�
 export const paths = [{ id: 'lake', name: '紫霞湖畔', index: 3, length: 286 }]
 const integer = z.number().int().nonnegative()
 const segment = z.object({
+  move: integer.max(19).optional(),
   name: z.string().min(1).max(40),
   sec: integer.positive().max(3600),
   spot: integer.max(4),
@@ -116,6 +117,8 @@ export function confirmedRun(run: Run, now: number) {
     ms <= 86400000 &&
     segments.reduce((n, p) => n + p.ms, 0) === ms &&
     segments.every((p) => p.ms <= p.sec * 1000 && (p.source !== 'timer' || p.count === null)) &&
-    (module !== 'breathe' || !cycle || ([5, 7, 9].includes(cycle) && ms % (cycle * 1000) === 0))
+    (module !== 'breathe' ||
+      !cycle ||
+      segments.every((p) => [5, 7, 9].includes(p.sec) && (!p.ms || p.ms === p.sec * 1000)))
   )
 }

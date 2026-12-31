@@ -100,7 +100,7 @@ export function Scene({
         />
       )}
       <div className={css.badge}>
-        {places[spot]} ·{' '}
+        {places[[6, 2, 4, 3, 11].indexOf(spot)]} ·{' '}
         {light
           ? '静景'
           : status === 'ready'
