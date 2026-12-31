@@ -13,6 +13,8 @@ if (import.meta.env.MODE === 'android') {
         return
       } else if (document.fullscreenElement) {
         void document.exitFullscreen()
+      } else if (!document.dispatchEvent(new Event('pauseCampusPractice', { cancelable: true }))) {
+        return
       } else if (canGoBack) {
         window.history.back()
       } else {

@@ -9,7 +9,13 @@ export const modules = {
 } as const
 export type Module = keyof typeof modules
 export const places = ['二道门', '水杉林', '紫霞湖', '时间广场', '图书馆']
-export const paths = [{ id: 'lake', name: '紫霞湖畔', index: 3, length: 286 }]
+export const paths = [
+  { id: 'lake', name: '紫霞湖畔', index: 3, length: 286, stop: '三迎桥' },
+  { id: 'gate', name: '从二号门进校', index: 0, length: 503, stop: '二号路' },
+  { id: 'bridge', name: '沿二号路过桥', index: 1, length: 286, stop: '二道门' },
+  { id: 'books', name: '去图书馆', index: 2, length: 371, stop: '银杏广场' },
+  { id: 'south', name: '南门广场', index: 4, length: 436, stop: '兵器博物馆' },
+]
 const integer = z.number().int().nonnegative()
 const segment = z.object({
   move: integer.max(19).optional(),
@@ -35,6 +41,9 @@ export const campusSession = z.object({
   after: z.string().optional(),
   seated: z.boolean(),
   cycle: integer.optional(),
+  destination: z.boolean().optional(),
+  excluded: z.array(integer.max(19)).optional(),
+  sources: z.array(z.enum(['pose', 'sensor', 'timer'])).optional(),
 })
 export type CampusData = z.infer<typeof campusSession>
 export type Part = CampusData['segments'][number]
@@ -46,6 +55,9 @@ export type Run = {
   since: number | null
   studyId?: string
   tour?: boolean
+  tracking?: boolean
+  sinceStep?: number
+  marker?: boolean
 }
 export function part(name: string, sec: number, spot: number): Part {
   return { name, sec, spot, ms: 0, source: 'timer', count: null, result: 'pending' }
@@ -68,7 +80,8 @@ export function tick(run: Run, now: number): Run {
     at += dt
     p.ms += dt
     if (p.ms >= p.sec * 1000) {
-      p.result = 'done'
+      p.result =
+        p.source === 'pose' && p.count === 0 && r.data.module === 'stretch' ? 'partial' : 'done'
       if (r.index === r.data.segments.length - 1) r.status = 'review'
       else r.index++
     }
@@ -121,4 +134,30 @@ export function confirmedRun(run: Run, now: number) {
       !cycle ||
       segments.every((p) => [5, 7, 9].includes(p.sec) && (!p.ms || p.ms === p.sec * 1000)))
   )
+}
+
+export function acceptSteps(r: Run, at: number, increment: number) {
+  if (
+    r.data.module !== 'walk' ||
+    r.status !== 'playing' ||
+    !r.tracking ||
+    increment < 1 ||
+    at <= (r.sinceStep ?? 0)
+  )
+    return r
+  const last = r.spans.at(-1)?.end ?? at - 500
+  const start = Math.max(last, r.sinceStep ?? at - 500, at - 1200)
+  if (at <= start) return r
+  const next = tick({ ...r, since: start }, at)
+  const p = next.data.segments[0]!
+  p.count = (p.count ?? 0) + increment
+  const path = paths.find((a) => a.id === next.data.route) ?? paths[0]!
+  next.data.progress = Math.min(1, (next.data.progress ?? 0) + increment / path.length)
+  next.sinceStep = at
+  next.since = null
+  if (next.data.destination && next.data.progress === 1) {
+    next.status = 'review'
+    p.result = 'done'
+  }
+  return next
 }

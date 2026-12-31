@@ -1,5 +1,5 @@
 // Embedded training view. No free movement, input, sound or independent route timer.
-let training, distance=0, lastPaint=0, countFrames=0, sampleStart=0;
+let pulseUntil=0,training, distance=0, lastPaint=0, countFrames=0, sampleStart=0;
 window.addEventListener('message',e=>{
   if(e.source!==parent || e.data?.type!=='campus-view')return;
   const next=e.data;
@@ -8,6 +8,7 @@ window.addEventListener('message',e=>{
     if(next.route<0)orient(...spots[next.spot].slice(3));
   }
   if(next.paused)sampleStart=0;
+  if(next.pulse&&next.pulse!==training?.pulse)pulseUntil=elapsed+1.5;
   training=next;
   mode=next.night?2:1;
   flakes=next.flakes;
@@ -31,7 +32,9 @@ function frame(now){
     }
     s.x=x;s.z=z;s.y=1.67+ground(x,z);s.pitch=.05;
   }
-  U.night.value=mix(U.night.value,nightValue(),1-Math.exp(-dt*2));
+  const flash=clamp((pulseUntil-elapsed)/1.5,0,1)
+  flakes=flash>0 && training.spot===2?3:training.flakes;
+  U.night.value=mix(U.night.value,nightValue()-flash*.26,1-Math.exp(-dt*2));
   camera.position.set(s.x,s.y,s.z);
   camera.rotation.set(s.pitch,-s.yaw,0,'YXZ');
   camera.fov=Math.max(s.fov,2*Math.atan(Math.tan(s.fov*pi/360)*.88/camera.aspect)*180/pi);

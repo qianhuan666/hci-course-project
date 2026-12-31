@@ -1,3 +1,8 @@
+import { readDraft, storeDraft, clearDraft } from '../../app/campusDraft'
+import { countable } from '../../domain/campusTracker'
+import { acceptSteps } from '../../domain/campusSession'
+import { CheckIn, CourseAdvice, SkipList } from './Feedback'
+import { Motion } from './Motion'
 import { useState, useEffect } from 'react'
 import { OptionsPanel, Choices } from './OptionsPanel'
 import { Demonstration } from './Demonstration'
@@ -73,11 +78,18 @@ export default function Grove({ type }: { type: Module | 'explore' }) {
     </div>
   )
 }
-function Practice({ type }: { type: Module }) {
+export function Practice({
+  type,
+  onReturn,
+}: {
+  type: Module
+  onReturn?: (completed: boolean) => void
+}) {
   const { services, state, place, send } = useApp()
   const { clock } = services
   const location = useLocation(),
     navigate = useNavigate()
+  const [draft, discard] = useState(() => readDraft(type, clock.now()))
   const [run, set] = useState<Run>()
   const [saving, save] = useState(false)
   const [light, toggle] = useState(
@@ -96,7 +108,26 @@ function Practice({ type }: { type: Module }) {
           ? '/study/' + study.id
           : '/study')
   const title = modules[type][0]
-  const [o, options] = useState(() => defaults(type, new URLSearchParams(location.search)))
+  function leave(completed = false) {
+    forget()
+    if (onReturn) onReturn(completed)
+    else navigate(back, { replace: true })
+  }
+  const [o, options] = useState<Options>(() => ({
+    ...defaults(type, new URLSearchParams(location.search)),
+    excluded:
+      type === 'stretch'
+        ? state.activities.find((a) => a.campusSession?.module === 'stretch')?.campusSession
+            ?.excluded
+        : undefined,
+  }))
+  const [before, pre] = useState<string>()
+  const [after, post] = useState<string>()
+  const [suggest, show] = useState(true)
+  const [speak, talk] = useState(false)
+  const [halt, stop] = useState(false)
+  const canSense =
+    window.isSecureContext && 'DeviceMotionEvent' in window && navigator.maxTouchPoints > 0
   const patch = (v: Partial<Options>) => options((old) => ({ ...old, ...v }))
   const [mode, choose] = useState<'图形' | '文字' | '仅听引导'>('图形')
   const [wind, setWind] = useState(false)
@@ -118,29 +149,41 @@ function Practice({ type }: { type: Module }) {
   const saved =
     run && state.activities.find((a) => a.campusSession?.sessionId === run.data.sessionId)
   const p = run?.data.segments[run.index] ?? plan[preview] ?? plan[0]!
+  const tracked = !!run?.tracking
+  const pose = tracked && (!walk || p.source === 'pose') && countable.includes(p.move ?? 17)
+  const sensor = tracked && walk && p.source === 'sensor'
   const cycle = run ? p.sec : o.cycle
   const inhale = !!cycle && (run ? p.ms : now - (tryAt ?? now)) < (cycle - 1) * 500
-  const instruction = breath
-    ? !o.cycle
-      ? '按自己的节奏自然呼吸'
-      : inhale
-        ? '吸气'
-        : '呼气'
-    : p.move !== undefined
-      ? movements[p.move]![1]
-      : run?.tour
-        ? '自动游览，不计运动。'
-        : camera
-          ? hint
-          : '按自己的节奏原地走，画面跟随时间前进。'
+  const instruction = pose
+    ? hint
+    : sensor
+      ? '请将手机放稳在衣袋中，原地踏步。'
+      : breath
+        ? !o.cycle
+          ? '按自己的节奏自然呼吸'
+          : inhale
+            ? '吸气'
+            : '呼气'
+        : p.move !== undefined
+          ? movements[p.move]![1]
+          : run?.tour
+            ? '自动游览，不计运动。'
+            : camera
+              ? hint
+              : '按自己的节奏原地走，画面跟随时间前进。'
   const sound = useAudio(
-    (active || tryAt !== undefined) && mode === '仅听引导' ? instruction : '',
+    (active || tryAt !== undefined) && (mode === '仅听引导' || speak) ? instruction : '',
     wind && (active || tryAt !== undefined),
   )
   const total = run ? duration(run) : plan.reduce((n, p) => n + p.sec, 0)
   const elapsed = run ? Math.floor(totalMs(run) / 1000) : 0
   const progress = run?.data.progress ?? p.ms / (p.sec * 1000)
-  function start(tour = false, source: 'timer' | 'pose' = 'timer') {
+  function forget() {
+    discard(undefined)
+    clearDraft()
+  }
+  function start(tour = false, source: 'timer' | 'pose' | 'sensor' = 'timer') {
+    forget()
     trial(undefined)
     note('')
     since(undefined)
@@ -153,55 +196,90 @@ function Practice({ type }: { type: Module }) {
       module: type,
       title,
       courseId: type === 'stretch' ? o.course : type,
-      segments: plan,
+      before,
+      excluded: o.excluded,
+      destination: walk && !!o.destination && !tour && source !== 'timer',
+      sources: [source],
+      segments:
+        walk && o.destination && (tour || source === 'timer') ? [{ ...plan[0]!, sec: 180 }] : plan,
       seated: o.seated,
       cycle: breath ? o.cycle : undefined,
       route: walk ? route.id : undefined,
     }
     const run = createRun(data, clock.now(), study?.id, tour)
-    if (source === 'pose') {
-      run.since = null
-      run.data.progress = 0
-      run.data.segments[0]!.source = 'pose'
-      run.data.segments[0]!.count = 0
-      enable(true)
-      guide('请让双腿和双脚入镜')
+    if (source !== 'timer') {
+      run.tracking = true
+      if (walk) {
+        run.since = null
+        run.sinceStep = clock.now()
+        run.data.progress = 0
+        run.data.segments[0]!.source = source
+        run.data.segments[0]!.count = 0
+      } else if (!wake && countable.includes(plan[0]!.move!)) run.since = null
+      enable(source === 'pose')
+      guide(walk ? '请让双腿和双脚入镜' : '请让上半身和双手入镜')
       since(clock.now())
     }
     set(run)
   }
   function update(action: Parameters<typeof change>[2]) {
+    if (action === 'resume') {
+      stop(false)
+      note('')
+    }
     if (action !== 'skip') enable(false)
-    if (action === 'resume' && p.source === 'pose') {
-      enable(true)
+    if (action === 'resume' && tracked) {
+      enable(!sensor)
+      note('')
+      stop(false)
       since(clock.now())
       guide('请重新入镜')
-      set((r) => r && { ...r, status: 'playing', since: null })
+      set(
+        (r) =>
+          r && {
+            ...r,
+            status: 'playing',
+            sinceStep: clock.now(),
+            marker: halt || r.marker,
+            since: walk || (!wake && pose) ? null : clock.now(),
+          },
+      )
       return
     }
     set((r) => {
       if (!r) return r
       const next = change(r, clock.now(), action)
+      if (action === 'resume' && halt) next.marker = true
       if (next.status === 'review') return finishRounds(next)
       return next
     })
   }
   function step(count: number, ready: boolean, text: string) {
     guide(text)
-    if (!ready || !count) return
     const at = clock.now()
-    since(at)
+    if (ready && count) since(at)
+    if (walk) {
+      if (ready && count) set((r) => r && acceptSteps(r, at, count))
+      return
+    }
     set((r) => {
-      if (!r || r.status !== 'playing') return r
-      const last = r.spans.at(-1)?.end ?? at - 500
-      const next = tick({ ...r, since: Math.max(last, at - 1200) }, at)
-      const current = next.data.segments[0]!
-      current.count = (current.count ?? 0) + count
-      next.data.progress = Math.min(1, current.count / route.length)
-      next.since = null
+      if (!r || r.status !== 'playing' || r.index !== run?.index || !r.tracking) return r
+      if (!ready) return wake || r.since === null ? r : { ...r, since: null }
+      const old = r.data.segments[r.index]!
+      if (old.count !== null && !count && r.since !== null) return r
+      const next = structuredClone(r)
+      const entry = next.data.segments[next.index]!
+      entry.source = 'pose'
+      entry.count = (entry.count ?? 0) + count
+      next.since ??= at
       return next
     })
   }
+  useEffect(() => {
+    if (!tracked || walk || !active) return
+    guide('请回到起始姿态')
+    if (!wake && pose) set((r) => (r && r.index === run?.index ? { ...r, since: null } : r))
+  }, [run?.index, tracked, walk, active, wake, pose])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [run?.status])
@@ -217,7 +295,7 @@ function Practice({ type }: { type: Module }) {
       updateClock(at)
       if (tryAt !== undefined && at - tryAt >= (o.cycle || 7) * 1000) trial(undefined)
       if (active) set((r) => r && tick(r, at))
-      if (camera && idle !== undefined && at - idle > 30000) {
+      if (walk && tracked && idle !== undefined && at - idle > 30000) {
         pause()
         note('已暂停并释放相机，点击继续可重新取景。')
       }
@@ -232,7 +310,27 @@ function Practice({ type }: { type: Module }) {
       document.removeEventListener('visibilitychange', visibility)
       window.removeEventListener('pagehide', pause)
     }
-  }, [clock, active, tryAt, o.cycle, camera, idle])
+  }, [clock, active, tryAt, o.cycle, tracked, walk, idle])
+  useEffect(() => {
+    if (saved) {
+      clearDraft()
+      return
+    }
+    if (!run || run.tour) return
+    storeDraft(run, o, clock.now())
+  }, [run, o, saved, clock])
+  const practicing = !!run && !review
+  useEffect(() => {
+    if (!practicing) return
+    function backPress(event: Event) {
+      event.preventDefault()
+      enable(false)
+      set((r) => r && change(r, clock.now(), 'pause'))
+      note('已暂停。可以继续、结束核对，或放弃本次练习。')
+    }
+    document.addEventListener('pauseCampusPractice', backPress)
+    return () => document.removeEventListener('pauseCampusPractice', backPress)
+  }, [practicing, clock])
   usePauseCameraForChat(() => {
     if (active) update('pause')
     trial(undefined)
@@ -242,14 +340,27 @@ function Practice({ type }: { type: Module }) {
   const scene = (
     <Scene
       light={light}
+      pulse={walk ? 0 : (p.count ?? 0)}
+      breathing={breath && active && !!o.cycle ? (inhale ? 1 : 2) : 0}
       route={walk && !stationary ? route.index : -1}
       position={progress}
       spot={[6, 2, 4, 3, 11][p.spot] ?? 6}
       paused={!!run && !active}
       night={p.spot === 4 || o.course === 'bed'}
     >
-      {active && camera && (
+      {active && sensor && (
+        <Motion
+          step={step}
+          fail={() => {
+            update('pause')
+            note('没有可用的手机信号，请切换相机或仅计时。')
+          }}
+        />
+      )}
+      {active && camera && pose && (
         <Camera
+          sequence={run?.index ?? 0}
+          move={p.move ?? 17}
           step={step}
           fail={() => {
             update('pause')
@@ -264,6 +375,18 @@ function Practice({ type }: { type: Module }) {
           style={{ transitionDuration: (inhale ? (cycle - 1) / 2 : (cycle + 1) / 2) + 's' }}
         >
           {o.cycle ? instruction : '自然呼吸'}
+        </div>
+      )}
+      {active && !light && !walk && p.count !== null && p.count > 0 && (
+        <div aria-hidden key={p.name + p.count} className={css.response} data-spot={p.spot}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <i key={i}>{['✦', '❄', '◯', '✧', '✦'][p.spot]}</i>
+          ))}
+        </div>
+      )}
+      {active && p.count !== null && !walk && (
+        <div className={css.feedback} key={p.count}>
+          {['✦ 灯火', '❄ 落雪', '◎ 湖光', '✧ 星图', '✦ 窗灯'][p.spot]} · {p.count} 组
         </div>
       )}
       {p.move !== undefined && p.move > 0 && (
@@ -283,6 +406,10 @@ function Practice({ type }: { type: Module }) {
           <button className="secondary" onClick={() => update('finish')}>
             <ArrowLeft size={18} />
             退出练习
+          </button>
+        ) : onReturn ? (
+          <button className="secondary" onClick={() => leave()}>
+            返回放松流程
           </button>
         ) : (
           <Link to={back}>
@@ -324,8 +451,8 @@ function Practice({ type }: { type: Module }) {
               {elapsed === 0 && <span>还没有有效的练习时长。</span>}
             </>
           )}
-          {saved && <Link to="/today/report">查看健康成长报告</Link>}
-          {saved && study && (
+          {saved && !onReturn && <Link to="/today/report?from=grove">查看健康成长报告</Link>}
+          {saved && study && !onReturn && (
             <button
               onClick={() => {
                 send({ type: 'resumeStudy', studyId: study.id })
@@ -335,19 +462,39 @@ function Practice({ type }: { type: Module }) {
               继续学习
             </button>
           )}
+          {!run.tour && (
+            <>
+              <p>
+                {run.data.segments
+                  .filter((s) => s.count !== null)
+                  .map((s) => s.name + ' ' + s.count + (walk ? ' 步' : ' 组'))
+                  .join(' · ')}
+              </p>
+              {!saved && elapsed > 0 && <CheckIn type={type} answer={after} change={post} />}
+            </>
+          )}
           {!saved && !run.tour && elapsed > 0 && (
             <button
               onClick={() => {
                 save(true)
-                send({ type: 'confirmCampus', run, place })
+                send({
+                  type: 'confirmCampus',
+                  run: { ...run, data: { ...run.data, after } },
+                  place,
+                })
               }}
             >
               保存记录
             </button>
           )}
           {saving && !saved && <p role="alert">未保存，请核对练习时长或其他活动。</p>}
-          <button className="secondary" onClick={() => navigate(back, { replace: true })}>
-            {saved || run.tour ? '返回' : '放弃记录'}
+          <button
+            className="secondary"
+            onClick={() => {
+              leave(!!saved)
+            }}
+          >
+            {onReturn && saved ? '返回放松流程' : saved || run.tour ? '返回' : '放弃记录'}
           </button>
         </section>
       ) : (
@@ -359,6 +506,40 @@ function Practice({ type }: { type: Module }) {
                 <small>南京理工大学 · 冬日校园</small>
                 <h1>{title}</h1>
                 <p>{modules[type][1]}</p>
+                {draft &&
+                  draft.run.studyId === study?.id &&
+                  !state.activities.some(
+                    (a) => a.campusSession?.sessionId === draft.run.data.sessionId,
+                  ) && (
+                    <div className={css.advice}>
+                      <p>上次练习已暂停 · {timerText(totalMs(draft.run) / 1000)}</p>
+                      <div className={css.actions}>
+                        <button
+                          onClick={() => {
+                            set(draft.run)
+                            options(draft.options)
+                            pre(draft.run.data.before)
+                            discard(undefined)
+                          }}
+                        >
+                          恢复进度
+                        </button>
+                        <button className="secondary" onClick={forget}>
+                          清除草稿
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                {suggest && type === 'stretch' && (
+                  <CourseAdvice
+                    pick={(course) => {
+                      patch({ course })
+                      previewStep(0)
+                      show(false)
+                    }}
+                    hide={() => show(false)}
+                  />
+                )}
                 <OptionsPanel
                   type={type}
                   o={o}
@@ -438,7 +619,30 @@ function Practice({ type }: { type: Module }) {
                     </details>
                     <p>
                       {p.name} · {instruction}
+                      {type === 'stretch' && (
+                        <small>
+                          {' '}
+                          {countable.includes(p.move ?? 0) ? '支持相机计组' : '仅示范'}
+                        </small>
+                      )}
                     </p>
+                  </>
+                )}
+                {type === 'stretch' && (
+                  <>
+                    <SkipList
+                      excluded={o.excluded ?? []}
+                      update={(excluded) => patch({ excluded })}
+                    />
+                    <CheckIn type={type} before answer={before} change={pre} />
+                  </>
+                )}
+                {!breath && !walk && plan.some((s) => countable.includes(s.move ?? 0)) && (
+                  <>
+                    <small>
+                      可选相机辅助，仅本机识别。请让{wake && !o.seated ? '全身' : '头肩、手臂'}
+                      入镜。仅示范的段落不计组。
+                    </small>
                   </>
                 )}
                 {walk && (
@@ -449,13 +653,41 @@ function Practice({ type }: { type: Module }) {
                     <small>
                       原地活动，先清理周边空间。开启相机后请让双腿和脚踝入镜，识别仅在本机进行，稳定后自动倒数。每步推动一格虚拟进度。
                     </small>
-                    <button onClick={() => start(false, 'pose')}>开启相机踏步</button>
+
+                    {canSense && (
+                      <button className="secondary" onClick={() => start(false, 'sensor')}>
+                        手机传感器计步
+                      </button>
+                    )}
                   </>
                 )}
-                <button className={walk ? 'secondary' : ''} onClick={() => start()}>
-                  <Play size={18} />
-                  {walk ? '仅计时健走' : '开始引导'}
-                </button>
+                <div className={css.start}>
+                  {walk ? (
+                    <button onClick={() => start(false, 'pose')}>开启相机踏步</button>
+                  ) : (
+                    !breath &&
+                    plan.some((s) => countable.includes(s.move ?? 0)) && (
+                      <button disabled={before === '不适'} onClick={() => start(false, 'pose')}>
+                        开启相机跟练
+                      </button>
+                    )
+                  )}
+                  {(!walk || !o.destination) && (
+                    <button
+                      disabled={before === '不适'}
+                      className={
+                        (!breath && !walk && plan.some((s) => countable.includes(s.move ?? 0))) ||
+                        walk
+                          ? 'secondary'
+                          : ''
+                      }
+                      onClick={() => start()}
+                    >
+                      <Play size={18} />
+                      {walk ? '仅计时健走' : '开始引导'}
+                    </button>
+                  )}
+                </div>
                 {walk && (
                   <button className="secondary" onClick={() => start(true)}>
                     自动游览 · 不记录运动
@@ -466,11 +698,23 @@ function Practice({ type }: { type: Module }) {
             ) : (
               <>
                 <small>
-                  {run.tour ? '仅游览' : run.index + 1 + ' / ' + run.data.segments.length + ' 段'}
+                  {run.tour
+                    ? '仅游览'
+                    : run.index +
+                      1 +
+                      ' / ' +
+                      run.data.segments.length +
+                      (breath && o.cycle ? ' 轮' : ' 段')}
                 </small>
                 <h1>{breath && active ? instruction : p.name}</h1>
                 <strong>
-                  {timerText(breath ? total - elapsed : Math.ceil(p.sec - p.ms / 1000))}
+                  {timerText(
+                    run.data.destination
+                      ? elapsed
+                      : breath
+                        ? total - elapsed
+                        : Math.ceil(p.sec - p.ms / 1000),
+                  )}
                 </strong>
                 <progress
                   value={breath ? elapsed : walk ? progress : p.ms}
@@ -490,18 +734,55 @@ function Practice({ type }: { type: Module }) {
                       >
                         固定视角
                       </button>
-                      {p.source === 'pose' && (
+                      {tracked && canSense && (
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            const source = sensor ? 'pose' : 'sensor'
+                            enable(source === 'pose' && active)
+                            since(clock.now())
+                            note('')
+                            guide('请重新入镜')
+                            set({
+                              ...run,
+                              since: null,
+                              sinceStep: clock.now(),
+                              data: {
+                                ...run.data,
+                                sources: [
+                                  ...new Set([...(run.data.sources ?? []), source] as const),
+                                ],
+                                segments: [{ ...p, source }],
+                              },
+                            })
+                          }}
+                        >
+                          {sensor ? '切换相机' : '换手机计步'}
+                        </button>
+                      )}
+                      {tracked && (
                         <button
                           className="secondary"
                           onClick={() => {
                             enable(false)
-                            note('相机已关闭')
+                            note('识别已关闭，后续只计时。')
                             set({
                               ...run,
+                              tracking: false,
                               since: active ? clock.now() : null,
                               data: {
                                 ...run.data,
-                                segments: [{ ...p, source: 'timer', count: null }],
+                                destination: false,
+                                progress: undefined,
+                                segments: [
+                                  {
+                                    ...p,
+                                    sec: run.data.destination
+                                      ? Math.ceil(p.ms / 1000) + 180
+                                      : p.sec,
+                                    ...(!p.count ? { source: 'timer', count: null } : {}),
+                                  },
+                                ],
                               },
                             })
                           }}
@@ -511,6 +792,43 @@ function Practice({ type }: { type: Module }) {
                       )}
                     </div>
                   </>
+                )}
+                {walk && active && !run.tour && progress >= 0.45 && !run.marker && (
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      update('pause')
+                      stop(true)
+                    }}
+                  >
+                    在{route.stop}停下舒展
+                  </button>
+                )}
+                {halt && !active && <p>已暂停计时。轻轻耸肩再放松，准备好再继续。</p>}
+                {!walk && !breath && (
+                  <div className={css.choices}>
+                    {!sound.quiet && sound.voice && (
+                      <button
+                        className="secondary"
+                        aria-pressed={speak}
+                        onClick={() => talk(!speak)}
+                      >
+                        杉团语音
+                      </button>
+                    )}
+                    {tracked && (
+                      <button
+                        className="secondary"
+                        onClick={() => {
+                          enable(false)
+                          note('已切换为示范计时')
+                          set({ ...run, tracking: false, since: active ? clock.now() : null })
+                        }}
+                      >
+                        关闭相机 · 跟示范
+                      </button>
+                    )}
+                  </div>
                 )}
                 {wake && (
                   <>
@@ -552,13 +870,51 @@ function Practice({ type }: { type: Module }) {
                 {!breath && (
                   <p>
                     {active
-                      ? camera && idle && now - idle > 4000 && p.count
+                      ? walk && tracked && idle && now - idle > 4000 && p.count
                         ? '已停下，继续踏步即可前进。'
                         : instruction
                       : '练习已暂停'}
                   </p>
                 )}
-                {breath && o.cycle > 0 && (
+                {breath && active && (
+                  <div className={css.choices}>
+                    {o.cycle > 0 && (
+                      <button
+                        className="secondary"
+                        onClick={() => {
+                          const next = finishRounds(change(run, clock.now(), 'finish'))
+                          next.data.segments = next.data.segments.filter((s) => s.result === 'done')
+                          next.index = next.data.segments.length
+                          next.data.segments.push({
+                            ...p,
+                            name: '自然呼吸',
+                            ms: 0,
+                            sec: Math.max(1, total - Math.floor(totalMs(next) / 1000)),
+                            result: 'pending',
+                          })
+                          next.data.cycle = 0
+                          patch({ cycle: 0 })
+                          next.status = 'playing'
+                          next.since = clock.now()
+                          set(next)
+                        }}
+                      >
+                        自然节奏
+                      </button>
+                    )}
+                    {mode === '仅听引导' && (
+                      <button className="secondary" onClick={() => choose('文字')}>
+                        关闭语音
+                      </button>
+                    )}
+                    {wind && (
+                      <button className="secondary" onClick={() => setWind(false)}>
+                        关闭风声
+                      </button>
+                    )}
+                  </div>
+                )}
+                {breath && o.cycle > 0 && run.index < run.data.segments.length - 1 && (
                   <Choices
                     label="下一轮节奏"
                     value={run.data.segments[run.index + 1]?.sec ?? p.sec}
@@ -574,7 +930,23 @@ function Practice({ type }: { type: Module }) {
                     }}
                   />
                 )}
+                {active && tracked && !walk && !pose && (
+                  <small>本段为示范，已关闭相机，下个识别动作自动恢复。</small>
+                )}
+                {active && pose && p.move === 16 && (
+                  <small>动作顺序 · Y ↗ → T ↔ → W → 放下双臂</small>
+                )}
                 {notice && <small role="status">{notice}</small>}
+                {!active && (
+                  <button
+                    className="secondary"
+                    onClick={() => {
+                      leave(!!saved)
+                    }}
+                  >
+                    放弃本次练习
+                  </button>
+                )}
                 {!breath && run.data.segments[run.index + 1] && (
                   <small>下一步 · {run.data.segments[run.index + 1]!.name}</small>
                 )}

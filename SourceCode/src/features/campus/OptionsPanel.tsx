@@ -1,5 +1,5 @@
 import { courses, type Options } from '../../domain/campusCourses'
-import { places, type Module } from '../../domain/campusSession'
+import { paths, places, type Module } from '../../domain/campusSession'
 import css from './Grove.module.css'
 export function Choices<T extends string | number>({
   label,
@@ -34,6 +34,29 @@ export function OptionsPanel({
   const breathing = type === 'breathe'
   return (
     <>
+      {type === 'walk' && (
+        <>
+          <label>
+            漫步路线
+            <select value={o.route} onChange={(e) => patch({ route: e.target.value })}>
+              {paths.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} · {r.length} m
+                </option>
+              ))}
+            </select>
+          </label>
+          <Choices
+            label="漫步目标"
+            value={Number(!!o.destination)}
+            items={[
+              [0, '按时间'],
+              [1, '走到终点'],
+            ]}
+            change={(v) => patch({ destination: !!v })}
+          />
+        </>
+      )}
       {type === 'stretch' ? (
         <label>
           选择课程
@@ -46,17 +69,19 @@ export function OptionsPanel({
           </select>
         </label>
       ) : (
-        <Choices
-          label="计划时长"
-          value={o.minutes}
-          change={(minutes) => patch({ minutes })}
-          items={[
-            ...(breathing && o.cycle ? [[0, '五轮'] as [number, string]] : []),
-            [1, '1 分钟'],
-            [3, '3 分钟'],
-            [5, '5 分钟'],
-          ]}
-        />
+        !o.destination && (
+          <Choices
+            label="计划时长"
+            value={o.minutes}
+            change={(minutes) => patch({ minutes })}
+            items={[
+              ...(breathing && o.cycle ? [[0, '五轮'] as [number, string]] : []),
+              [1, '1 分钟'],
+              [3, '3 分钟'],
+              [5, '5 分钟'],
+            ]}
+          />
+        )
       )}
       {(type === 'stretch' || type === 'wake') && (
         <div className={css.choices}>

@@ -55,14 +55,18 @@ function RecordDetail({ id }: { id?: string }) {
           const data = new FormData(e.currentTarget)
           send({
             type: 'editActivity',
-            ...(a.kind === 'stretch'
-              ? { count: data.get('steps') ? Number(data.get('steps')) * 3 : null }
-              : isMove(a)
-                ? {
-                    name: String(data.get('name') ?? ''),
-                    count: data.get('count') ? Number(data.get('count')) : null,
-                  }
-                : {}),
+            ...(a.campusSession && a.kind === 'stretch'
+              ? data.has('groups')
+                ? { count: Number(data.get('groups')) }
+                : {}
+              : a.kind === 'stretch'
+                ? { count: data.get('steps') ? Number(data.get('steps')) * 3 : null }
+                : isMove(a)
+                  ? {
+                      name: String(data.get('name') ?? ''),
+                      count: data.get('count') ? Number(data.get('count')) : null,
+                    }
+                  : {}),
             activityId: a.id,
             period,
             seconds: period ? (period.end - period.start) / 1000 : Number(data.get('seconds')),
@@ -95,14 +99,74 @@ function RecordDetail({ id }: { id?: string }) {
               <input name="name" maxLength={60} defaultValue={a.name} />
             </label>
             <label>
-              动作次数（选填）
+              {a.campusSession?.module === 'walk' ? '原地踏步数（选填）' : '动作次数（选填）'}
               <input type="number" name="count" min="0" max="999999" defaultValue={a.count ?? ''} />
             </label>
           </>
         ) : (
           a.name && <p>{a.name}</p>
         )}
-        {a.kind === 'stretch' && (
+        {a.campusSession && (
+          <section>
+            <h2>{a.campusSession.title}</h2>
+            {a.campusSession.module === 'walk' && (
+              <p>
+                虚拟路线 · {a.campusSession.segments[0]?.name}{' '}
+                {a.campusSession.progress !== undefined &&
+                  Math.round(a.campusSession.progress * 100) + '%'}{' '}
+                · 不计现实里程
+              </p>
+            )}
+            {a.campusSession.module === 'stretch' && (
+              <p>
+                紧绷感 · {a.campusSession.before ?? '未填'} → {a.campusSession.after ?? '未填'}
+                （个人自评）
+              </p>
+            )}
+            {a.campusSession.module !== 'stretch' && a.campusSession.after && (
+              <p>结束感受 · {a.campusSession.after}</p>
+            )}
+            {a.campusSession.module === 'breathe' ? (
+              <p>
+                {a.campusSession.cycle
+                  ? '引导完成 ' +
+                    a.campusSession.segments.filter((p) => p.result === 'done').length +
+                    ' 轮'
+                  : '自然呼吸'}{' '}
+                · 未测量呼吸频率
+              </p>
+            ) : (
+              <details>
+                <summary>原始练习分段</summary>
+                {a.campusSession.segments.map((p, i) => (
+                  <p key={i}>
+                    {p.name} ·{' '}
+                    {p.result === 'done'
+                      ? '完成'
+                      : p.result === 'skipped'
+                        ? '跳过'
+                        : p.ms
+                          ? '部分完成'
+                          : '未练'}{' '}
+                    · {timerText(Math.floor(p.ms / 1000))} ·{' '}
+                    {p.count === null
+                      ? '仅计时'
+                      : (p.source === 'pose' ? '相机' : '传感器') +
+                        p.count +
+                        (a.campusSession?.module === 'walk' ? ' 步' : ' 组')}
+                  </p>
+                ))}
+              </details>
+            )}
+          </section>
+        )}
+        {a.kind === 'stretch' && a.campusSession && a.count !== null && (
+          <label>
+            确认组数
+            <input type="number" min="0" max="999999" name="groups" defaultValue={a.count} />
+          </label>
+        )}
+        {a.kind === 'stretch' && !a.campusSession && (
           <label>
             完成步骤（每步 3 次，可留空）
             <input

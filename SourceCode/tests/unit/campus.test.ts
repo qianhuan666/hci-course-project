@@ -65,3 +65,71 @@ it('呼吸变速按完整轮次核算，暂停和最后半轮不计入', () => {
   expect(totalMs(r)).toBe(12000)
   expect(confirmedRun(r, 18000)).toBe(true)
 })
+
+import { Combination } from '../../src/domain/campusTracker'
+import { acceptSteps } from '../../src/domain/campusSession'
+import { snapshotSchema } from '../../src/domain/model'
+it('连续姿态按 Y T W 回位顺序计组，跳过 T、静止、重复帧不增加', () => {
+  const tracker = new Combination(16)
+  let time = 0,
+    total = 0
+  function hold(name: string, n = 5) {
+    const points = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 1 }))
+    for (const i of [0, 1]) {
+      const side = i ? 1 : -1
+      points[11 + i]!.x = 0.5 + side * 0.1
+      points[13 + i]!.y = name === 'Y' ? 0.38 : name === 'T' ? 0.5 : 0.62
+      points[15 + i]!.x = 0.5 + side * 0.32
+      points[15 + i]!.y = name === 'rest' ? 0.78 : name === 'T' ? 0.5 : 0.24
+    }
+    for (let i = 0; i < n; i++) total += tracker.update(points, (time += 100)).increment
+  }
+  hold('rest', 40)
+  hold('Y')
+  hold('W')
+  hold('rest')
+  expect(total).toBe(0)
+  hold('Y')
+  hold('T')
+  hold('W')
+  hold('rest', 10)
+  expect(total).toBe(1)
+  hold('Y')
+  hold('T')
+  time += 2000
+  hold('W')
+  hold('rest')
+  expect(total).toBe(1)
+})
+it('虚拟路线停步不推进，重放不重复计步，走到终点停止', () => {
+  const r = wake(0)
+  r.data.module = 'walk'
+  r.data.route = 'lake'
+  r.data.segments = [{ ...part('湖', 200, 2), count: 0, source: 'pose' }]
+  r.tracking = true
+  r.since = null
+  r.data.destination = true
+  const one = acceptSteps(r, 1500, 1)
+  expect(acceptSteps(one, 1500, 1)).toBe(one)
+  expect(tick(one, 10000)).toBe(one)
+  const last = acceptSteps(one, 11000, 285)
+  expect(last.status).toBe('review')
+  expect(last.data.progress).toBe(1)
+  expect(totalMs(last)).toBeLessThan(2000)
+})
+it('新课程超过九组可存档，更正不改变原始组数，删除清除数据', () => {
+  const c = scenario(),
+    now = c.clock.now()
+  const r = change(wake(now - 12000), now, 'finish')
+  r.data.module = 'stretch'
+  r.data.segments[0]!.count = 12
+  r.data.segments[0]!.source = 'pose'
+  c.send({ type: 'confirmCampus', run: r })
+  const a = snapshotSchema.parse(c.state).activities[0]!
+  expect(a.count).toBe(12)
+  c.send({ type: 'editActivity', activityId: a.id, seconds: 12, count: 10 })
+  expect(c.state.activities[0]?.count).toBe(10)
+  expect(c.state.activities[0]?.campusSession?.segments[0]?.count).toBe(12)
+  c.send({ type: 'deleteRecord', kind: 'activity', id: a.id })
+  expect(c.state.activities).toHaveLength(0)
+})

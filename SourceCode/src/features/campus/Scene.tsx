@@ -4,6 +4,8 @@ import css from './Grove.module.css'
 
 export function Scene({
   spot,
+  pulse = 0,
+  breathing = 0,
   route = -1,
   position = 0,
   paused = false,
@@ -11,6 +13,8 @@ export function Scene({
   night = false,
   children,
 }: {
+  pulse?: number
+  breathing?: number
   spot: number
   route?: number
   position?: number
@@ -48,12 +52,13 @@ export function Scene({
         position,
         paused: paused && status === 'ready',
         night,
-        flakes: 1,
+        flakes: breathing === 2 ? 2 : 1,
+        pulse,
       },
       '*',
     )
   }
-  useEffect(sync, [spot, route, position, paused, night, status])
+  useEffect(sync, [spot, route, position, paused, night, status, pulse, breathing])
   const show = !light && (status === 'ready' || status === 'loading')
   return (
     <div className={css.scene} data-place={spot}>

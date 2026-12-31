@@ -48,9 +48,14 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
         ) : (
           <>
             {need === 'shoulder' || need === 'move' ? (
-              <Link className="button" to="/study/stretch" onClick={close}>
-                肩颈放松
-              </Link>
+              <>
+                <Link to="/study/stretch?course=desk" state={{ from: '/agent' }} onClick={close}>
+                  杉团帮我选课
+                </Link>
+                <Link className="button" to="/study/stretch" onClick={close}>
+                  肩颈放松
+                </Link>
+              </>
             ) : null}
             {!path && !gap.inClass && duration > 0 && (
               <button

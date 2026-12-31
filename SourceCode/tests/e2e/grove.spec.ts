@@ -72,3 +72,114 @@ test('舒展可切换组合课与小空间跟练', async ({ page: p }) => {
   await p.getByRole('button', { name: '小空间' }).click()
   await expect(p.getByRole('button', { name: 'Y-T-W 舒展' })).toHaveCount(0)
 })
+
+test('组合跟练刷新只恢复到暂停，保存后报告可回查', async ({ page: p }) => {
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.goto('/#/study/stretch?course=quick')
+  const b = (name: string) => p.getByRole('button', { name, exact: true })
+  await b('开始引导').click()
+  await p.waitForTimeout(1450)
+  await p.reload()
+  await b('恢复进度').click()
+  await expect(b('继续')).toBeVisible()
+  await b('结束').click()
+  await b('保存记录').click()
+  await p.getByRole('link', { name: '查看健康成长报告' }).click()
+  const summary = p.getByRole('region', { name: '校园练习' })
+  await expect(summary).toContainText('杉境舒展 · 1 次')
+  await summary.getByText(/查看校园练习明细/).click()
+  await summary.getByRole('link', { name: /杉境舒展/ }).click()
+  await expect(p.getByText('原始练习分段')).toBeVisible()
+})
+test('五条虚拟路线可选，游览不会请求相机，停止后不落盘', async ({ page: p }) => {
+  await fakeCamera(p)
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.goto('/#/move/walk-scene')
+  const picker = p.getByLabel('漫步路线')
+  await expect(picker.locator('option')).toHaveCount(5)
+  await picker.selectOption('books')
+  await p.getByRole('button', { name: /自动游览/ }).click()
+  await expect(p.getByRole('heading', { name: '去图书馆' })).toBeVisible()
+  await expect(p.locator('html')).not.toHaveAttribute('data-calls')
+  await p.getByRole('button', { name: '结束', exact: true }).click()
+  await expect(p.getByRole('button', { name: '保存记录' })).toHaveCount(0)
+})
+
+test('相机倒数、左右落脚推进，暂停释放相机，结束只保留实际步数', async ({ page: p }) => {
+  await fakeCamera(p)
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.route('**/adapters/vision.ts*', (r) =>
+    r.fulfill({
+      contentType: 'application/javascript',
+      body: `
+ export async function openVision(){return {close(){},detect(){
+ const points=Array.from({length:33},(_,i)=>({x:i%2?.65:.35,y:.7,visibility:1}))
+ const side=Number(document.body.dataset.leg)
+ if(side){points[side].y=.43;points[side-2].y=.45}
+ return points}}}`,
+    }),
+  )
+  await p.goto('/#/move/walk-scene')
+  const b = (name: string) => p.getByRole('button', { name, exact: true })
+  await b('开启相机踏步').click()
+  await expect(p.getByText('抬起左脚踏步')).toBeVisible({ timeout: 12000 })
+  await p.waitForTimeout(500)
+  for (const [i, leg] of [27, 28].entries()) {
+    await p.evaluate((value) => (document.body.dataset.leg = String(value)), leg)
+    await p.waitForTimeout(950)
+    await p.evaluate(() => delete document.body.dataset.leg)
+    await expect(p.getByText(new RegExp(i + 1 + ' 步 · 虚拟进度'))).toBeVisible()
+  }
+  await b('暂停').click()
+  await expect(p.locator('html')).toHaveAttribute('data-stopped', '1')
+  await b('结束').click()
+  await b('保存记录').click()
+  await expect(p.getByText('已保存', { exact: true })).toBeVisible()
+  expect(
+    await p.evaluate(
+      () => JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities[0],
+    ),
+  ).toMatchObject({ count: 2, countSource: 'pose', kind: 'other' })
+})
+
+test('手机计步切到相机时解除旧监听，不重放步数', async ({ page: p }) => {
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true })
+    Object.defineProperty(window, 'DeviceMotionEvent', {
+      value: class Motion extends Event {
+        static requestPermission() {
+          return Promise.resolve('granted')
+        }
+      },
+      configurable: true,
+    })
+  })
+  await fakeCamera(p, 'denied')
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.goto('/#/move/walk-scene')
+  await p.getByRole('button', { name: '手机传感器计步' }).click()
+  const emit = () =>
+    p.evaluate(async () => {
+      for (const [timeStamp, beta] of [
+        [0, 35],
+        [100, 0],
+        [450, 35],
+      ]) {
+        const e = new Event('devicemotion')
+        Object.defineProperties(e, {
+          rotationRate: { value: { alpha: 0, beta, gamma: 0 } },
+          acceleration: { value: { x: 0, y: 0, z: 0 } },
+          timeStamp: { value: timeStamp },
+        })
+        window.dispatchEvent(e)
+        await new Promise((resolve) => setTimeout(resolve, 170))
+      }
+    })
+  await p.waitForTimeout(500)
+  await emit()
+  await expect(p.getByText(/2 步 · 虚拟进度/)).toBeVisible()
+  await p.getByRole('button', { name: '切换相机' }).click()
+  await expect(p.getByText(/相机不可用/)).toBeVisible()
+  await emit()
+  await expect(p.getByText(/2 步 · 虚拟进度/)).toBeVisible()
+})

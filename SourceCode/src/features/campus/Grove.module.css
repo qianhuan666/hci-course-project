@@ -304,3 +304,183 @@
     background: var(--surface, white);
   }
 }
+
+.feedback {
+  position: absolute;
+  right: 12px;
+  top: 66px;
+  border-radius: 14px;
+  padding: 8px 12px;
+  background: #113447de;
+  color: #ffe6aa;
+  font-weight: 700;
+  animation: glow 0.8s ease-out;
+}
+@keyframes glow {
+  from {
+    box-shadow: 0 0 35px #ffe6aa;
+  }
+}
+.advice {
+  border-radius: 16px;
+  background: var(--raised, #eff8f1);
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+}
+.advice p {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--main);
+}
+@media (prefers-reduced-motion: reduce) {
+  .feedback {
+    animation: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .page[data-focus] .actions {
+    order: -1;
+  }
+}
+
+.response {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  overflow: hidden;
+}
+.response i {
+  opacity: 0;
+  font-size: 40px;
+  color: #fff1b8;
+  font-style: normal;
+  text-shadow: 0 0 18px #ffaf53;
+  animation: lightPulse 2s ease-out;
+}
+.response i:nth-child(even) {
+  animation-delay: 0.28s;
+}
+.response[data-spot='1'] i {
+  color: white;
+  animation-name: snowDrift;
+}
+.response[data-spot='2'] i {
+  position: absolute;
+  bottom: 12%;
+  color: #cffbff;
+  animation-name: ripple;
+}
+.response[data-spot='2'] i:nth-child(n + 3) {
+  display: none;
+}
+.response[data-spot='3'] {
+  align-items: start;
+  padding-top: 15%;
+}
+@keyframes lightPulse {
+  25%,
+  60% {
+    opacity: 1;
+    transform: translateY(-16px);
+  }
+}
+@keyframes snowDrift {
+  from {
+    transform: translate(-10px, -130px);
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(30px, 130px);
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: scale(6, 1.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .response {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .page:not([data-focus]) .scene {
+    min-height: clamp(180px, 28dvh, 280px);
+  }
+  .card {
+    gap: 10px;
+  }
+  .page[data-focus] .actions {
+    position: sticky;
+    bottom: env(safe-area-inset-bottom);
+    background: var(--surface, white);
+    padding-block: 6px;
+  }
+  .page[data-focus] .scene {
+    min-height: clamp(206px, 32dvh, 330px);
+  }
+  .page[data-focus] {
+    padding-inline: 10px;
+  }
+  .page[data-focus] .layout {
+    grid-template-rows: auto 1fr;
+  }
+  .page[data-focus] .card {
+    padding: 14px;
+  }
+  .page[data-focus] .card small {
+    font-size: 13px;
+  }
+}
+
+.start {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.start button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  padding-inline: 9px;
+}
+@media (max-width: 900px) {
+  .start {
+    position: sticky;
+    bottom: calc(75px + env(safe-area-inset-bottom));
+    z-index: 3;
+    margin-inline: -6px;
+    padding: 8px 6px;
+    background: var(--surface, white);
+    border-radius: 16px;
+    box-shadow: 0 -8px 18px -8px #16394838;
+  }
+  .page[data-grove] .start button {
+    font-size: 14px;
+  }
+  .page:not([data-focus]) .card :is(select, button, summary) {
+    scroll-margin-block: 60px 156px;
+  }
+}
+@media (max-width: 355px) {
+  .orb {
+    width: 90px;
+    height: 90px;
+  }
+  .page[data-focus] .card {
+    gap: 6px;
+  }
+  .page[data-focus] .card h1 {
+    font-size: 21px;
+  }
+}

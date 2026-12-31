@@ -36,6 +36,8 @@ export const courses = [
   { id: 'bed', name: '睡前轻柔', min: 3, ids: [1, 8, 9, 6] },
 ]
 export type Options = {
+  destination?: boolean
+  excluded?: number[]
   course: string
   minutes: number
   cycle: number
@@ -90,14 +92,17 @@ export function fit(id: number, o: Options) {
   return id
 }
 export function exercise(id: number, sec: number, spot: number, o: Options): Part {
-  const key = fit(id, o)
+  const initial = fit(id, o)
+  const key = o.excluded?.includes(initial)
+    ? ([1, 8, 6, 9, 0].find((i) => !o.excluded?.includes(i)) ?? 0)
+    : initial
   return { ...part(movements[key]![0], sec, spot), move: key }
 }
 export function coursePlan(type: Module, o: Options) {
   const route = paths.find((r) => r.id === o.route) ?? paths[0]!
   const course = courses.find((c) => c.id === o.course) ?? courses[0]!
   const sec = o.minutes * 60
-  if (type === 'walk') return [part(route.name, sec || 180, 2)]
+  if (type === 'walk') return [part(route.name, o.destination ? 3600 : sec || 180, 2)]
   if (type === 'breathe') {
     if (!o.cycle) return [part('自然呼吸', sec || 60, o.spot)]
     return Array.from({ length: sec ? Math.floor(sec / o.cycle) : 5 }, () =>

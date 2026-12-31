@@ -3,7 +3,7 @@ import { Moon, Footprints, BookOpen, ArrowLeft, ChevronRight, type LucideIcon } 
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useApp, useNow } from '../../app/state'
 import { growthReport, type ReportMetric } from '../../domain/selectors/growthReport'
-import { dayKey, timeOf } from '../../domain/time'
+import { dayKey, timeOf, timerText } from '../../domain/time'
 import { midnight, DAY } from '../../domain/timetable'
 import { CampusHeader } from '../../ui/Campus'
 import { FeedbackPrompt } from '../../ui/Feedback'
@@ -181,8 +181,8 @@ function CoachGrowth({ summary }: { summary: ReturnType<typeof coachGrowth> }) {
           {shoulders.length
             ? shoulders.length +
               ' 次' +
-              (shoulders.some((r) => r.activity.count !== null)
-                ? '，完成三步 ' + full + ' 次'
+              (shoulders.some((r) => r.activity.campusSession || r.activity.count !== null)
+                ? '，完整跟练 ' + full + ' 次'
                 : '，未记录次数')
             : '暂无记录'}
         </span>
@@ -237,6 +237,52 @@ function CoachGrowth({ summary }: { summary: ReturnType<typeof coachGrowth> }) {
     </section>
   )
 }
+function CampusSummary({ start, end }: { start: string; end: string }) {
+  const { state } = useApp()
+  const { search } = useLocation()
+  const rows = state.activities.filter((a) => {
+    const key = dayKey(a.endedAt ?? a.createdAt)
+    return a.status === 'confirmed' && a.campusSession && key >= start && key <= end
+  })
+  if (!rows.length) return null
+  const list = (name: string) => rows.filter((a) => a.actualSec && a.campusSession?.module === name)
+  const time = (name: string) => timerText(list(name).reduce((n, a) => n + (a.actualSec ?? 0), 0))
+  const ratings = list('stretch')
+    .map((a) => a.campusSession!)
+    .filter((c) => Number(c.before) > 0 && Number(c.after) > 0)
+  return (
+    <section id="campus-summary" aria-label="校园练习" className={base.card}>
+      <div className={css.bar}>
+        <h2>校园练习</h2>
+        <Link to="/rest/grove">探索杉境</Link>
+      </div>
+      <div className={css.groups}>
+        <span>杉境舒展 · {list('stretch').length} 次</span>
+        <span>雪境呼吸 · {time('breathe')}</span>
+        <span>校园唤醒 · {list('wake').length} 次</span>
+        <span>原地活动 · {time('walk')}</span>
+      </div>
+      {ratings.length > 0 && (
+        <small>
+          肩颈自评 · {ratings.length} 次有前后记录，其中{' '}
+          {ratings.filter((c) => Number(c.after) < Number(c.before)).length}{' '}
+          次自报紧绷感降低。仅代表个人感受。
+        </small>
+      )}
+      <details className={css.sources}>
+        <summary>查看校园练习明细 · {rows.length} 条</summary>
+        {rows.map((a) => (
+          <article key={a.id}>
+            <Link state={{ panel: 'report', search }} to={'/records/' + encodeURIComponent(a.id)}>
+              {stamp(a.endedAt ?? a.createdAt)} · {a.name} · {timerText(a.actualSec ?? 0)}{' '}
+              {a.campusSession?.after && ' · 自评 ' + a.campusSession.after}
+            </Link>
+          </article>
+        ))}
+      </details>
+    </section>
+  )
+}
 export default function Report() {
   const { state } = useApp()
   const now = useNow()
@@ -257,17 +303,21 @@ export default function Report() {
   const answered = feedback.recovery.reduce((sum, g) => sum + g.answered, 0)
   const from = params.get('from')
   useEffect(() => {
+    if (from === 'grove')
+      document.getElementById('campus-summary')?.scrollIntoView({ block: 'center' })
     if (from === 'move' && !origin?.action)
       document.getElementById('coach-growth')?.scrollIntoView({ block: 'center' })
   }, [from, origin?.action])
   const back =
-    from === 'move'
-      ? '/move'
-      : from === 'agent'
-        ? '/agent'
-        : from === 'review'
-          ? '/agent/review'
-          : '/health'
+    from === 'grove'
+      ? '/rest/grove'
+      : from === 'move'
+        ? '/move'
+        : from === 'agent'
+          ? '/agent'
+          : from === 'review'
+            ? '/agent/review'
+            : '/health'
   return (
     <div className={campus.page}>
       <CampusHeader title="健康成长报告" now={now} />
@@ -275,13 +325,15 @@ export default function Report() {
         <Link to={back}>
           <ArrowLeft size={16} />
           返回
-          {from === 'move'
-            ? '运动'
-            : from === 'agent'
-              ? ' AI 杉团'
-              : from === 'review'
-                ? '每日复盘'
-                : '健康中心'}
+          {from === 'grove'
+            ? '杉境'
+            : from === 'move'
+              ? '运动'
+              : from === 'agent'
+                ? ' AI 杉团'
+                : from === 'review'
+                  ? '每日复盘'
+                  : '健康中心'}
         </Link>
         <div className={css.range} role="group" aria-label="报告周期">
           {([7, 30] as const).map((n) => (
@@ -362,6 +414,7 @@ export default function Report() {
           />
         ))}
       </div>
+      <CampusSummary start={current.start} end={current.end} />
       <CoachGrowth summary={summary} />
       <section className={base.card} aria-label="活动后的感受">
         <div className={css.bar}>

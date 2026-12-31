@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { ArrowLeft, AudioLines, ChevronRight, MoonStar, Pause, Play, Wind, X } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
@@ -37,6 +37,7 @@ function stepLength(routine: Relaxation['routine'], minutes: number, index: numb
   return minutes * 1000 * (index === 1 ? 30 : 15)
 }
 
+const SnowBreathing = lazy(() => import('../campus/Grove').then((m) => ({ default: m.Practice })))
 export default function Relax() {
   const {
     state,
@@ -51,7 +52,7 @@ export default function Relax() {
   const [scene, setScene] = useState<SoundPlan['scene']>(sound.plan?.scene ?? '雨声')
   const [minutes, setMinutes] = useState(1)
   const [step, setStep] = useState<Step>()
-  const [breathing, setBreathing] = useState(false)
+  const [breathing, setBreathing] = useState<false | true | 'snow'>(false)
   const [leaving, setLeaving] = useState<'exit' | 'done'>()
   const resumeSound = useRef<number | undefined>(undefined)
   const wind = state.windDowns[0]
@@ -168,6 +169,18 @@ export default function Relax() {
   }, [step, paused, index, clock, routine, minutes, isBreath, leaving, breathing])
   if (!wind || currentStudy(state) || currentActivity(state))
     return <Navigate replace to="/wind-down" />
+  if (breathing === 'snow')
+    return (
+      <Suspense fallback={<p>正在打开雪境…</p>}>
+        <SnowBreathing
+          type="breathe"
+          onReturn={(completed) => {
+            setBreathing(false)
+            if (completed) go(2)
+          }}
+        />
+      </Suspense>
+    )
   if (breathing)
     return (
       <Breathing
@@ -329,10 +342,15 @@ export default function Relax() {
           </>
         )}
         {isBreath ? (
-          <button className={styles.main} onClick={() => setBreathing(true)}>
-            <Wind size={22} />
-            进入呼吸练习
-          </button>
+          <>
+            <button className={styles.main} onClick={() => setBreathing(true)}>
+              <Wind size={22} />
+              进入呼吸练习
+            </button>
+            <button className="secondary" onClick={() => setBreathing('snow')}>
+              雪境呼吸 · 沉浸引导
+            </button>
+          </>
         ) : (
           <button className={styles.main} onClick={paused ? resume : pause}>
             {paused ? <Play /> : <Pause />}
