@@ -159,6 +159,9 @@ export function Catalog({
       </header>
       {category === 'campus' ? (
         <>
+          <Link className={css.tour} to="/study/wake" state={{ from: '/move' }}>
+            校园唤醒 · 按时长组合 <ChevronRight size={16} />
+          </Link>
           <div className={css.filters} role="group" aria-label="动作场景">
             {['全部', ...scenes].map((s) => (
               <button type="button" key={s} aria-pressed={filter === s} onClick={() => setScene(s)}>
@@ -226,6 +229,11 @@ export function Catalog({
             ))}
           </div>
         </>
+      )}
+      {category === 'games' && (
+        <Link className={css.tour} to="/move/walk-scene">
+          体感漫步 · 原地走进校园 <ChevronRight size={16} />
+        </Link>
       )}
     </section>
   )

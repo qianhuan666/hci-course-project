@@ -393,6 +393,9 @@ export function Rest() {
           {panel === 'breath' && <Breathing inline />}
           {panel === 'close' && <WindDown inline />}
           {panel === 'sleep' && <SleepForm inline />}
+          <Link className="secondary" to="/rest/grove">
+            探索杉境 · 校园健康练习 →
+          </Link>
           <div className={home.shortcuts}>
             <Link to="/rest/rhythm">
               <ChartNoAxesColumn size={17} />

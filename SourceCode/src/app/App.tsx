@@ -115,6 +115,22 @@ function currentEntry(path: string, phone: boolean) {
   if (section === 'records') return '/today'
   return '/' + section
 }
+const Grove = lazy(() => import('../features/campus/Grove'))
+function GroveRoute({ type }: { type: 'stretch' | 'breathe' | 'wake' | 'walk' | 'explore' }) {
+  const loc = useLocation()
+  const params = new URLSearchParams(loc.search)
+  return (
+    <Suspense fallback={<p role="status">正在打开杉境…</p>}>
+      {type === 'stretch' && !params.has('course') ? (
+        <Stretch />
+      ) : type === 'breathe' && params.get('scene') !== 'snow' ? (
+        <Breathing />
+      ) : (
+        <Grove key={type + loc.search + loc.key} type={type} />
+      )}
+    </Suspense>
+  )
+}
 function StudyVisibility() {
   const { send } = useApp()
   const { pathname } = useLocation()
@@ -272,7 +288,7 @@ export default function App({ services = defaults }) {
                       }
                     />
                     <Route path="/rest/rhythm" element={<Rhythm />} />
-                    <Route path="/rest/breathe" element={<Breathing />} />
+                    <Route path="/rest/breathe" element={<GroveRoute type="breathe" />} />
                     <Route path="/records/:id" element={<Records />} />
                     <Route path="/move/records/:id" element={<Records />} />
                     <Route path="/rest/records/:id" element={<Records />} />
@@ -287,15 +303,11 @@ export default function App({ services = defaults }) {
                         </Suspense>
                       }
                     />
-                    <Route
-                      path="/study/stretch"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开示范…</p>}>
-                          <Stretch />
-                        </Suspense>
-                      }
-                    />
                     <Route element={<MoveSession />}>
+                      <Route path="/study/stretch" element={<GroveRoute type="stretch" />} />
+                      <Route path="/study/wake" element={<GroveRoute type="wake" />} />
+                      <Route path="/move/walk-scene" element={<GroveRoute type="walk" />} />
+                      <Route path="/rest/grove" element={<GroveRoute type="explore" />} />
                       <Route
                         path="/today/report"
                         element={

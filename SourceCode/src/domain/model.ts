@@ -1,3 +1,4 @@
+import { campusSession } from './campusSession'
 import { routines as studioRoutines } from './studio'
 import { profileSchema } from './agent'
 import { timetableSchema } from './timetable'
@@ -65,6 +66,7 @@ export const challengePlan = z.object({
 })
 export type ChallengePlan = z.infer<typeof challengePlan>
 const activity = entity.extend({
+  campusSession: campusSession.optional(),
   challenge: challengePlan.optional(),
   route: walkPlan.optional(),
   name: z.string().max(60).optional(),

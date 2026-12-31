@@ -46,6 +46,7 @@ export type StudyCommand =
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
+  | { type: 'confirmCampus'; run: import('./campusSession').Run; place?: Place }
   | { type: 'saveRoute'; route: CampusRoute }
   | { type: 'removeRoute'; id: string }
   | { type: 'turnBack'; activityId: string }

@@ -1,0 +1,47 @@
+// Embedded training view. No free movement, input, sound or independent route timer.
+let training, distance=0, lastPaint=0, countFrames=0, sampleStart=0;
+window.addEventListener('message',e=>{
+  if(e.source!==parent || e.data?.type!=='campus-view')return;
+  const next=e.data;
+  if(!training || training.route!==next.route || training.spot!==next.spot){
+    distance=next.position;
+    if(next.route<0)orient(...spots[next.spot].slice(3));
+  }
+  if(next.paused)sampleStart=0;
+  training=next;
+  mode=next.night?2:1;
+  flakes=next.flakes;
+});
+function inform(event){parent.postMessage({type:'campus-world',event},'*')}
+canvas.addEventListener('webglcontextlost',()=>inform('lost'));
+window.addEventListener('pagehide',()=>{renderer.dispose();renderer.forceContextLoss()});
+function frame(now){
+  requestAnimationFrame(frame);
+  if(document.hidden||!training||training.paused||now-lastPaint<30)return;
+  let dt=Math.min(.08,(now-lastPaint)/1000);
+  lastPaint=now; elapsed+=dt;
+  const s=state,r=tracks[training.route];
+  if(r){
+    distance+=clamp(training.position-distance,0,6*dt/r.total);
+    if(training.position<distance)distance=training.position;
+    const d=distance*r.total,[x,z]=r.at(d),[u,v]=r.at(d+7);
+    if(hypot(u-x,v-z)>.1){
+      const yaw=atan2(u-x,z-v);
+      s.yaw+=atan2(sin(yaw-s.yaw),cos(yaw-s.yaw))*(countFrames===0?1:1-Math.exp(-dt*3));
+    }
+    s.x=x;s.z=z;s.y=1.67+ground(x,z);s.pitch=.05;
+  }
+  U.night.value=mix(U.night.value,nightValue(),1-Math.exp(-dt*2));
+  camera.position.set(s.x,s.y,s.z);
+  camera.rotation.set(s.pitch,-s.yaw,0,'YXZ');
+  camera.fov=Math.max(s.fov,2*Math.atan(Math.tan(s.fov*pi/360)*.88/camera.aspect)*180/pi);
+  camera.updateProjectionMatrix();
+  paint(elapsed,dirty);dirty=false;
+  if(!countFrames)inform('ready');
+  if(!sampleStart){sampleStart=now;countFrames=0}
+  countFrames++;
+  if(now-sampleStart>5000){
+    if(countFrames<60)inform('slow');
+    sampleStart=now;countFrames=1;
+  }
+}

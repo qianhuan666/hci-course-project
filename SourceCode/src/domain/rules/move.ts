@@ -1,3 +1,4 @@
+import { campusSession, confirmedRun, type Module } from '../campusSession'
 import { saveFatigue } from './fatigue'
 import { startOfWeek, goalsAt, dayMs } from '../selectors/progress'
 import type { MoveCommand, Stamp } from '../commands'
@@ -102,6 +103,63 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       source: 'manual',
       corrected: false,
     })
+    return
+  }
+  if (c.type === 'confirmCampus') {
+    const { run } = c
+    const parsed = campusSession.safeParse(run.data)
+    if (
+      !parsed.success ||
+      active ||
+      s.runtime.suspendedStudyId !== run.studyId ||
+      study?.id !== run.studyId ||
+      !confirmedRun(run, now)
+    )
+      return
+    const data = parsed.data
+    const start = run.spans[0]!.start,
+      end = run.spans.at(-1)!.end
+    if (
+      start < (study?.runningSpans.at(-1)?.end ?? 0) ||
+      s.activities.some(
+        (a) =>
+          a.campusSession?.sessionId === data.sessionId ||
+          (a.startedAt !== null && a.endedAt !== null && a.startedAt < end && start < a.endedAt),
+      )
+    )
+      return
+    const kinds = {
+      stretch: 'stretch',
+      breathe: 'breathing',
+      wake: 'break',
+      walk: 'other',
+    } as const satisfies Record<Module, string>
+    const measured = data.segments.filter((p) => p.count !== null)
+    const b = study && openStudyBreak(s, study.id, start, stamp)
+    if (b) b.confirmedAt ??= end
+    s.activities.unshift({
+      ...meta(stamp, 'a'),
+      kind: kinds[data.module],
+      name: data.title,
+      place: c.place,
+      status: 'confirmed',
+      breakId: b?.id,
+      startedAt: start,
+      endedAt: end,
+      runningSpans: structuredClone(run.spans),
+      plannedSec: data.segments.reduce((n, p) => n + p.sec, 0),
+      actualSec: elapsed(run.spans, now),
+      source: 'timer',
+      count: measured.length ? measured.reduce((n, p) => n + p.count!, 0) : null,
+      countSource: measured.length
+        ? measured[0]!.source === 'sensor'
+          ? 'sensor'
+          : 'pose'
+        : undefined,
+      corrected: false,
+      campusSession: data,
+    })
+    clearSwitch(s, c.place, now)
     return
   }
   if (c.type === 'confirmBreathing' || c.type === 'confirmStretch') {
@@ -247,7 +305,10 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     if (!row || !Number.isSafeInteger(c.seconds) || c.seconds < 0) return
     if (
       c.seconds > activityLimit(s, row) ||
-      (row.kind === 'stretch' && c.count != null && (c.count % 3 !== 0 || c.count > 9)) ||
+      (!row.campusSession &&
+        row.kind === 'stretch' &&
+        c.count != null &&
+        (c.count % 3 !== 0 || c.count > 9)) ||
       (c.count != null && (!Number.isSafeInteger(c.count) || c.count < 0 || c.count > 999999))
     )
       return

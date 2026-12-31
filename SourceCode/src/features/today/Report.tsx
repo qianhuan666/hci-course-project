@@ -160,7 +160,11 @@ function CoachGrowth({ summary }: { summary: ReturnType<typeof coachGrowth> }) {
   const { send } = useApp()
   const { search } = useLocation()
   const { rows, adjustments, breaks, weekly, shoulders, days } = summary
-  const full = shoulders.filter(({ activity: a }) => a.count !== null && a.count >= 9).length
+  const full = shoulders.filter(({ activity: a }) =>
+    a.campusSession
+      ? a.campusSession.segments.every((p) => p.result === 'done')
+      : a.count !== null && a.count >= 9,
+  ).length
   return (
     <section className={base.card} id="coach-growth" aria-label="杉团成长记">
       <div className={css.bar}>

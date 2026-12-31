@@ -692,6 +692,7 @@ function Note({
         <summary>
           短休设置 · {far ? '远眺' : '闭眼短休'} · {minutes} 分钟
         </summary>
+        <Link to="/study/wake?minutes=3">校园唤醒 · 限时活动 →</Link>
         <div className={styles.presets} role="group" aria-label="休息方式">
           <button aria-pressed={!far} onClick={() => setFar(false)}>
             闭眼短休

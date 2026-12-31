@@ -48,6 +48,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'cancelNextGoal':
     case 'logSport':
     case 'logWalk':
+    case 'confirmCampus':
     case 'confirmStretch':
     case 'confirmBreathing':
     case 'startActivity':

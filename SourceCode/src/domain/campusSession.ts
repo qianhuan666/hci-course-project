@@ -1,0 +1,121 @@
+import { z } from 'zod'
+import { elapsedMs } from './time'
+
+export const modules = {
+  stretch: ['杉境舒展', '肩颈与上背跟练', '/study/stretch?course=desk'],
+  breathe: ['雪境呼吸', '放慢节奏，安静一会儿', '/rest/breathe?scene=snow'],
+  wake: ['校园唤醒', '久坐后的限时活动', '/study/wake'],
+  walk: ['体感漫步', '原地踏步，游览校园', '/move/walk-scene'],
+} as const
+export type Module = keyof typeof modules
+export const places = ['二道门', '水杉林', '紫霞湖', '时间广场', '图书馆']
+export const paths = [{ id: 'lake', name: '紫霞湖畔', index: 3, length: 286 }]
+const integer = z.number().int().nonnegative()
+const segment = z.object({
+  name: z.string().min(1).max(40),
+  sec: integer.positive().max(3600),
+  spot: integer.max(4),
+  ms: integer,
+  source: z.enum(['timer', 'pose', 'sensor']),
+  count: integer.nullable(),
+  result: z.enum(['pending', 'done', 'skipped', 'partial']),
+  target: integer.optional(),
+})
+export const campusSession = z.object({
+  version: z.literal(1),
+  sessionId: z.string().min(1),
+  module: z.enum(['stretch', 'breathe', 'wake', 'walk']),
+  courseId: z.string(),
+  title: z.string().max(60),
+  segments: z.array(segment).min(1).max(300),
+  route: z.string().optional(),
+  progress: z.number().min(0).max(1).optional(),
+  before: z.string().optional(),
+  after: z.string().optional(),
+  seated: z.boolean(),
+  cycle: integer.optional(),
+})
+export type CampusData = z.infer<typeof campusSession>
+export type Part = CampusData['segments'][number]
+export type Run = {
+  data: CampusData
+  spans: { start: number; end: number }[]
+  index: number
+  status: 'playing' | 'paused' | 'review'
+  since: number | null
+  studyId?: string
+  tour?: boolean
+}
+export function part(name: string, sec: number, spot: number): Part {
+  return { name, sec, spot, ms: 0, source: 'timer', count: null, result: 'pending' }
+}
+export function createRun(data: CampusData, now: number, studyId?: string, tour = false): Run {
+  return { data, spans: [], index: 0, status: 'playing', since: now, studyId, tour }
+}
+export const totalMs = (r: Run) => elapsedMs(r.spans, 0)
+export const duration = (r: Run) => r.data.segments.reduce((n, p) => n + p.sec, 0)
+export function tick(run: Run, now: number): Run {
+  if (run.since === null || run.status !== 'playing' || now <= run.since) return run
+  const r = structuredClone(run)
+  let at = run.since
+  while (at < now && r.status === 'playing') {
+    const p = r.data.segments[r.index]!
+    const dt = Math.min(now - at, p.sec * 1000 - p.ms)
+    const last = r.spans.at(-1)
+    if (last && last.end === at) last.end += dt
+    else r.spans.push({ start: at, end: at + dt })
+    at += dt
+    p.ms += dt
+    if (p.ms >= p.sec * 1000) {
+      p.result = 'done'
+      if (r.index === r.data.segments.length - 1) r.status = 'review'
+      else r.index++
+    }
+  }
+  r.since = r.status === 'playing' ? now : null
+  return r
+}
+export function change(run: Run, now: number, action: 'pause' | 'resume' | 'finish' | 'skip'): Run {
+  if (run.status === 'review') return run
+  const r = structuredClone(tick(run, now))
+  if (r.status === 'review') return r
+  const p = r.data.segments[r.index]!
+  if (action === 'skip') {
+    p.result = 'skipped'
+    if (r.index + 1 < r.data.segments.length) r.index++
+    else action = 'finish'
+  }
+  if (action === 'finish') {
+    if (p.result === 'pending' && p.ms) p.result = 'partial'
+    r.status = 'review'
+  }
+  if (action === 'resume') r.status = 'playing'
+  if (action === 'pause') r.status = 'paused'
+  r.since = r.status === 'playing' ? now : null
+  return r
+}
+export function confirmedRun(run: Run, now: number) {
+  const { segments, module, cycle } = run.data
+  let last = 0
+  for (const s of run.spans) {
+    if (
+      !Number.isSafeInteger(s.start) ||
+      !Number.isSafeInteger(s.end) ||
+      s.start < last ||
+      s.end <= s.start ||
+      s.end > now
+    )
+      return false
+    last = s.end
+  }
+  const ms = totalMs(run)
+  return (
+    !run.tour &&
+    run.status === 'review' &&
+    ms >= 1000 &&
+    ms <= 86400000 &&
+    segments.reduce((n, p) => n + p.ms, 0) === ms &&
+    segments.every((p) => p.ms <= p.sec * 1000 && (p.source !== 'timer' || p.count === null)) &&
+    (module !== 'breathe' || !cycle || ([5, 7, 9].includes(cycle) && ms % (cycle * 1000) === 0))
+  )
+}

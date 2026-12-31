@@ -333,6 +333,11 @@ export function Stretch() {
               <ArrowLeft size={16} /> 返回学习
             </Link>
           )}
+          {!live && (
+            <Link to="/study/stretch?course=desk" state={{ from: '/study/stretch' }}>
+              杉境舒展 · 雪景跟练与选课 →
+            </Link>
+          )}
           <section className={study.surface} aria-label="肩颈放松练习">
             {done ? (
               <div className={styles.finish}>

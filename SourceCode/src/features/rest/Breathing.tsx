@@ -226,6 +226,11 @@ export function Breathing({
               <Wind size={20} /> 月牙湖 · {label}
             </div>
           )}
+          {!onReturn && !round && (
+            <Link to="/rest/breathe?scene=snow" state={origin}>
+              雪境呼吸 · 去湖畔放松 →
+            </Link>
+          )}
           <section className={styles.controls}>
             {inline && done && <strong role="status">{label}</strong>}
             {!onReturn && done && round?.trial && (

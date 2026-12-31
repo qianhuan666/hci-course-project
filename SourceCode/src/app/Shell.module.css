@@ -230,6 +230,9 @@
   background: var(--night-active);
 }
 
+.content:has([data-grove]) .mobileSettings {
+  display: none;
+}
 .shell:has([data-focus]) :is(.sidebar, .mobileSettings) {
   display: none;
 }
