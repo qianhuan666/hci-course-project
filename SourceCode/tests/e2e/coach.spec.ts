@@ -21,6 +21,8 @@ test('杉团示范无需摄像头，陪练同步动作，离开释放镜头', as
   await expect(p.locator('html')).not.toHaveAttribute('data-calls')
   await b('陪练').click()
   await b('开启相机陪练').click()
+  await expect(p.getByRole('status')).toContainText('即将开始')
+  await expect(p.getByText('已跟上 0 个动作')).toBeVisible()
   await expect(p.getByText('已跟上 1 个动作')).toBeVisible({ timeout: 10000 })
   await b('镜像').click()
   await expect(p.locator('html')).toHaveAttribute('data-stopped', '1')

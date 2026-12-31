@@ -185,3 +185,60 @@
     gap: 5px;
   }
 }
+
+.notice {
+  position: fixed;
+  z-index: 60;
+  inset-block-start: calc(env(safe-area-inset-top) + 16px);
+  inset-inline-end: calc(env(safe-area-inset-right) + 16px);
+  width: min(360px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  padding: 10px 16px 16px;
+  display: grid;
+  gap: 8px;
+  background: #fffdf4;
+  border: 1px solid #d8e1c3;
+  border-radius: 20px;
+  box-shadow: 0 8px 32px #152c3233;
+  color: #164d41;
+}
+.notice strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.notice p {
+  color: inherit;
+  line-height: 1.6;
+  font-size: 15px;
+}
+.notice .line button {
+  padding: 0;
+  min-width: 42px;
+  min-height: 42px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+.notice .actions {
+  justify-content: flex-end;
+}
+.notice .actions button {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 8px 12px;
+}
+html:has([data-theme='night']) .notice {
+  background: #293453;
+  border-color: #65759a;
+  color: #fff8e9;
+}
+html:has([data-theme='night']) .notice .actions button {
+  background: #625dac;
+  color: white;
+}
+html:has([data-theme='night']) .notice .actions button:first-child {
+  background: #414e72;
+  color: #f5f3ff;
+}

@@ -39,33 +39,33 @@ it('L04 主动设定前不提醒，不用移动、过期或不可见的画面校
   expect(frames(body(), 60).phase).toBe('ready')
   expect(calibrate()?.head.y).toBeCloseTo(0.28)
 })
-it('L04 短暂低头及整体平移不提示，连续偏离满十秒提示，回位自动恢复', () => {
+it('L04 短暂低头及整体平移不提示，连续偏离满三秒提示，回位自动恢复', () => {
   const { frames, calibrate } = session()
   frames(body(), 5)
   calibrate()
   expect(frames(body(0.28, 0.12), 50).phase).toBe('watching')
-  expect(frames(body(0.45), 40).phase).toBe('watching')
+  expect(frames(body(0.45), 12).phase).toBe('watching')
   expect(frames().phase).toBe('watching')
-  expect(frames(body(0.45), 40).phase).toBe('watching')
+  expect(frames(body(0.45), 12).phase).toBe('watching')
   expect(frames(body(0.45)).phase).toBe('changed')
   expect(frames().phase).toBe('watching')
-  expect(frames(body(0.28, 0, 0.07), 41).phase).toBe('changed')
+  expect(frames(body(0.28, 0, 0.07), 13).phase).toBe('changed')
 })
 it('L04 遮挡、采集中断和书写暂停都阻断累计，恢复时保留原参考', () => {
   const { tracker, frames, calibrate, skip } = session()
   frames(body(), 5)
   const reference = calibrate()
   for (const i of [0, 11, 12]) {
-    frames(body(0.5), 40)
+    frames(body(0.5), 12)
     const missing = body()
     missing[i]!.visibility = 0.25
     expect(frames(missing)).toMatchObject({ phase: 'lost', reference })
     expect(frames(body(0.5), 2).phase).toBe('watching')
   }
   skip()
-  expect(frames(body(0.5), 40).phase).toBe('watching')
+  expect(frames(body(0.5), 12).phase).toBe('watching')
   tracker.interrupt()
-  expect(frames(body(0.5), 40)).toMatchObject({ phase: 'watching', reference })
+  expect(frames(body(0.5), 12)).toMatchObject({ phase: 'watching', reference })
   expect(frames(body(0.5)).phase).toBe('changed')
 })
 it('L04 重新校准或横竖屏变化清除旧参考，画面越界时不作比较', () => {

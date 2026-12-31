@@ -19,7 +19,7 @@ export function createServices(): Services {
     exerciseCounter: (video, exercise) => new ExercisePoseCounter(video, exercise),
     stretchCounter: (video) => new StretchPoseCounter(video),
     postureCamera: (video, interval = 250) => new PoseCamera(video, interval),
-    poseCounter: (video, side, round) => new PoseCounter(video, side, round),
+    poseCounter: (video, side, round, practice) => new PoseCounter(video, side, round, practice),
     sound: () => new Soundscape(),
     newId: () =>
       Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { currentStudy } from '../../domain/selectors'
 import { CameraGuide } from '../../ui/CameraGuide'
 import { missingPart, regions } from '../../domain/framing'
@@ -165,7 +166,25 @@ export default function Posture({ close }: { close: () => void }) {
     if (preview && window.matchMedia('(max-width: 740px)').matches)
       panel.current?.scrollIntoView({ block: 'start' })
   }, [preview])
-  const changed = !suppress && view?.phase === 'changed'
+  const changed = live && !suppress && view?.phase === 'changed'
+  const [notice, showNotice] = useState(false)
+  const lastNotice = useRef(-Infinity)
+  useEffect(() => {
+    if (!changed) {
+      showNotice(false)
+      return
+    }
+    // Recheck on fresh camera frames only. A frozen feed cannot repeat a stale alert.
+    const now = performance.now()
+    if (now - lastNotice.current < 60000) return
+    lastNotice.current = now
+    showNotice(true)
+  }, [changed, view])
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(() => showNotice(false), 10000)
+    return () => window.clearTimeout(timeout)
+  }, [notice])
   const paused = mode === 'paused' || mode === 'writing' || mode === 'hidden'
   const title =
     mode === 'live' && suppress && view?.reference
@@ -183,6 +202,29 @@ export default function Posture({ close }: { close: () => void }) {
       data-changed={changed}
       data-preview={preview}
     >
+      {changed &&
+        notice &&
+        createPortal(
+          <aside className={styles.notice} role="alert" aria-label="坐姿变化提醒">
+            <div className={styles.line}>
+              <strong>
+                <Leaf size={18} />
+                坐姿有变化
+              </strong>
+              <button aria-label="收起坐姿提醒" onClick={() => showNotice(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <p>{view.cue}</p>
+            <div className={styles.actions}>
+              <button className="secondary" onClick={() => pause('writing')}>
+                书写中，暂停提示
+              </button>
+              <button onClick={() => showNotice(false)}>知道了</button>
+            </div>
+          </aside>,
+          document.body,
+        )}
       <div className={styles.visual} aria-hidden={!preview}>
         <video ref={video} autoPlay playsInline muted aria-label="坐姿镜像预览" />
         {preview && !view?.current && <CameraGuide lost={!!view} />}
@@ -280,7 +322,7 @@ export default function Posture({ close }: { close: () => void }) {
               <>
                 <p>
                   前置相机只在本机比较头部和双肩的位置。持续变化 {changeSeconds}{' '}
-                  秒才显示提示，不评判坐姿好坏。
+                  秒会弹出提醒。持续偏离时每分钟提醒一次，回正后自动收起，不影响学习计时。
                 </p>
                 <p className={styles.privacy}>
                   <ShieldCheck size={18} />

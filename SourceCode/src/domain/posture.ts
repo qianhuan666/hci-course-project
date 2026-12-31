@@ -8,7 +8,7 @@ export type PostureView = {
   reference?: Outline
 }
 
-export const changeSeconds = 10
+export const changeSeconds = 3
 const maxGapMs = 900
 
 function inFrame(p?: Landmark): p is Landmark {
@@ -62,7 +62,7 @@ function explain(current: Outline, reference: Outline, aspect: number) {
 }
 
 // Only the reference and a short calibration window are kept in memory.
-// A missing frame interrupts both the calibration and the ten-second interval.
+// A missing frame interrupts both the calibration and the reminder interval.
 export class PostureTracker {
   private reference?: Outline
   private samples: { outline: Outline; at: number }[] = []

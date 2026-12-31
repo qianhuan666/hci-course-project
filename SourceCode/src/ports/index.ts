@@ -45,7 +45,7 @@ export interface CounterPort {
   stop(): void
 }
 export interface PoseCounterPort extends CounterPort {
-  begin(practice?: boolean): void
+  restart(practice?: boolean): void
   slow(): void
 }
 export interface ExercisePosePort {
@@ -119,6 +119,7 @@ export interface Services {
     video: HTMLVideoElement,
     side: 'left' | 'right',
     round?: import('../domain/reach').Round,
+    practice?: boolean,
   ) => PoseCounterPort
   newId(): string
 }

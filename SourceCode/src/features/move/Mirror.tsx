@@ -1,5 +1,5 @@
 import { CoachCue } from '../../ui/CoachCue'
-import { missingPart, regions } from '../../domain/framing'
+import { ReadyGate, missingPart, regions } from '../../domain/framing'
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { Camera, CameraOff } from 'lucide-react'
@@ -67,6 +67,7 @@ export default function Mirror() {
   const stop = useCallback((msg: string) => {
     session.current?.abort()
     session.current = null
+    since.current = undefined
     draw(undefined)
     set(msg)
   }, [])
@@ -96,6 +97,7 @@ export default function Mirror() {
     if (!el || session.current || document.hidden) return
     const controller = new AbortController()
     session.current = controller
+    const gate = new ReadyGate()
     set('正在打开相机并加载本机模型…')
     const fail = (reason: string) => {
       if (!controller.signal.aborted)
@@ -114,6 +116,14 @@ export default function Mirror() {
         (points, at) => {
           if (controller.signal.aborted) return
           const next = mirrorPose(points, el.videoWidth / (el.videoHeight || 1))
+          const issue = missingPart(points, regions.reach)
+          const remaining = gate.update(!!next && !issue, at, points[11])
+          if (remaining !== 0) {
+            since.current = undefined
+            draw(undefined)
+            set(issue || (remaining ? '即将开始 · ' + remaining : '请让双肩、双肘和手腕入镜'))
+            return
+          }
           if (mode === '陪练') {
             const current = moves[stepRef.current % moves.length]!
             const match =
@@ -163,7 +173,9 @@ export default function Mirror() {
         <section className={css.scene} aria-label="数字健康分身">
           <Buddy frame={frame} />
           <video ref={video} playsInline muted hidden={!live} aria-label="实时相机预览" />
-          {live && mode === '陪练' && <CoachCue cue={target.name} count={step} />}
+          {live && mode === '陪练' && (
+            <CoachCue cue={status.startsWith('即将开始') ? status : target.name} count={step} />
+          )}
           <strong role="status">{mode === '示范' ? target.name : status}</strong>
           {mode === '陪练' && <b>已跟上 {step} 个动作</b>}
         </section>
@@ -190,9 +202,9 @@ export default function Mirror() {
           {mode === '示范' ? (
             <p>无需相机。先放下双手，向两侧展开，再抬起、展开。</p>
           ) : mode === '陪练' ? (
-            <p>跟随杉团保持当前动作片刻，识别到后自动换下一个动作。</p>
+            <p>双肩、双肘和手腕稳定入镜后自动倒数 3 秒。跟着杉团做，保持片刻后自动切换。</p>
           ) : (
-            <p>面向相机，抬起双手或弯曲手肘。杉团会跟随你的手臂动作。</p>
+            <p>双肩、双肘和手腕稳定入镜后自动倒数 3 秒，杉团会跟随你的手臂动作。</p>
           )}
           <small>
             相机仅用于本机姿态识别，不录制、不上传，也不自动生成运动记录。离开页面、切到后台或打开聊天都会关闭相机。

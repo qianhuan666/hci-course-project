@@ -4,10 +4,11 @@ import { snapshotSchema } from '../../src/domain/model'
 import { movementReview } from '../../src/domain/selectors/movement'
 import { scenario } from '../fixtures/scenario'
 
-function motion(offset?: number) {
+function motion(offset?: number, practice = false) {
   const tracker = new ReachTracker(
     'left',
     offset === undefined ? undefined : { offset, pauseSec: 1 },
+    practice,
   )
   let at = 0
   function frames(gesture: 'down' | 'both' | 'left' | 'right' | 'crossed' | 'lost', n = 4) {
@@ -29,23 +30,21 @@ function motion(offset?: number) {
     for (let i = 1; i < n; i++) view = tracker.update(joints, (at += 100))
     return view
   }
-  expect(frames('down', 6).stage).toBe('raise')
-  if (offset !== undefined) expect(frames('left', 7).stage).toBe('raise')
-  expect(frames('both', 6).stage).toBe('ready')
+  if (offset !== undefined) expect(frames('left', 35).stage).toBe('lower')
   return { tracker, frames }
 }
 
 it('M04 可以反复试做，保持成功状态，开始正式计数时清零', () => {
-  const { tracker, frames } = motion()
+  const { tracker, frames } = motion(undefined, true)
   for (let i = 0; i < 2; i++) {
-    tracker.begin(true)
-    expect(frames('down')).toMatchObject({ stage: 'lift', practicing: true })
+    if (i) tracker.restart(true)
+    expect(frames('down', 34)).toMatchObject({ stage: 'lift', practicing: true })
     expect(frames('left', 20).stage).toBe('return')
     expect(frames('down')).toMatchObject({ stage: 'practiced', count: 0 })
     frames('left')
     expect(frames('down').count).toBe(0)
   }
-  tracker.begin()
+  tracker.restart()
   expect(frames('down', 34)).toMatchObject({ stage: 'lift', practicing: false, count: 0 })
   frames('left')
   expect(frames('down').count).toBe(1)
@@ -53,7 +52,6 @@ it('M04 可以反复试做，保持成功状态，开始正式计数时清零', 
 
 it('M05 同时举手、抬错手、跨侧和出框不计次，降低节奏后按新间隔切换目标', () => {
   const { tracker, frames } = motion(0)
-  tracker.begin()
   expect(frames('down', 34)).toMatchObject({ stage: 'lift', side: 'left' })
   for (const pose of ['both', 'right', 'crossed'] as const) {
     expect(frames(pose)).toMatchObject({
@@ -78,8 +76,7 @@ it('M05 同时举手、抬错手、跨侧和出框不计次，降低节奏后按
 })
 
 it('M05 奇数次暂停后重新校准，从右侧继续，当前会话只返回新增次数', () => {
-  const { tracker, frames } = motion(3)
-  tracker.begin()
+  const { frames } = motion(3)
   expect(frames('down', 34).side).toBe('right')
   frames('right')
   expect(frames('down').count).toBe(1)

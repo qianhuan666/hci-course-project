@@ -21,16 +21,12 @@ import cards from './Explore.module.css'
 import styles from './Reach.module.css'
 
 type Session = { counter: PoseCounterPort; controller: AbortController }
-function instruction(view: ReachView, challenge: boolean, lesson: boolean) {
+function instruction(view: ReachView, challenge: boolean) {
   const hand = view.side === 'left' ? '左手' : '右手'
   if (view.lost) return '暂时看不清 · 手部出框或被遮挡，' + (view.hint || '请让双肩、双手回到框内')
   switch (view.stage) {
     case 'lower':
       return '双手放到肩下，稍停一下'
-    case 'raise':
-      return '试抬' + (challenge ? '双手' : hand) + '至肩膀上方，停半秒'
-    case 'ready':
-      return lesson ? '校准完成，放下双手后点「开始试做」' : '校准完成，放下双手后点「准备好了」'
     case 'practiced':
       return '试做成功 · 正式计数从 0 开始'
     case 'rest':
@@ -174,6 +170,7 @@ export default function Reach() {
       video.current,
       side,
       plan && { pauseSec: plan.pauseSec, offset: count },
+      lesson && !activity,
     )
     const controller = new AbortController()
     session.current = { counter, controller }
@@ -200,10 +197,10 @@ export default function Reach() {
               !started &&
               !event.view.practicing &&
               !event.view.lost &&
-              event.view.stage === 'base'
+              event.view.stage === 'lift'
             ) {
               started = true
-              start()
+              start(true, 'pose')
             }
           } else if (event.type === 'sample' && started && running.current) {
             const total = count + event.count
@@ -281,7 +278,7 @@ export default function Reach() {
     navigate('/move/reach?mode=challenge', { replace: true })
     window.scrollTo(0, 0)
   }
-  const prompt = view ? instruction(view, !!plan, lesson && !activity) : '正在准备摄像头和本地模型…'
+  const prompt = view ? instruction(view, !!plan) : '正在准备摄像头和本地模型…'
   const lit = view?.stage === 'return' || !!view?.completed
   const hand = side === 'left' ? '左手' : '右手'
   const hasCount = !!activity && reachDraft.current?.id === activity.id
@@ -405,7 +402,7 @@ export default function Reach() {
                 <>
                   {plan ? (
                     activity ? (
-                      <h2>继续挑战 · 双手重新校准</h2>
+                      <h2>继续挑战 · 放下双手后自动倒计时</h2>
                     ) : (
                       <ChallengeSetup plan={plan} change={setSetup} />
                     )
@@ -445,10 +442,7 @@ export default function Reach() {
                           <h2>
                             <Camera size={22} /> {activity ? '继续抬手触达' : '准备取景'}
                           </h2>
-                          <p>
-                            手机靠稳，正对镜头，让双肩、双肘和双手都入框。跟随提示校准后，每次触达再放下计
-                            1 次。
-                          </p>
+                          <p>正对镜头，双肩、双肘和双手入框。自然放下双手，稳定后自动倒数 3 秒。</p>
                           <div className={cards.filters} role="group" aria-label="计数侧">
                             {(['left', 'right'] as const).map((k) => (
                               <button key={k} aria-pressed={side === k} onClick={() => setSide(k)}>
@@ -498,39 +492,32 @@ export default function Reach() {
                         : '请后退一点，双手放在画面内，光线充足时更容易识别。'
                       : active
                         ? '到达叶子高度后稍停，再放回起点。保持举手不会重复计数。'
-                        : plan
-                          ? '双手一起放下，再同时抬到肩上，分别停半秒。校准不计次。'
-                          : view?.practicing
-                            ? '跟随取景提示做一次完整动作。试做不开始计时。'
-                            : '双手保持在虚线框内。先自然放下，再将选定的手抬至肩上。校准不计次。'}
+                        : view?.stage === 'practiced'
+                          ? '试做不计时，也不会写入运动记录。'
+                          : view?.practicing &&
+                              (view.stage === 'lift' ||
+                                view.stage === 'return' ||
+                                view.stage === 'base')
+                            ? '跟随取景提示做一次完整动作，试做不计时。'
+                            : '自然放下双手，保持稳定。倒数 3 秒后自动开始，准备期间不计次。'}
                   </p>
-                  {!active &&
-                    (view?.stage === 'practiced' ? (
-                      <>
-                        <button
-                          disabled={view.lost}
-                          onClick={() => session.current?.counter.begin()}
-                        >
-                          开始正式计数
-                        </button>
-                        <button
-                          disabled={view.lost}
-                          className="secondary"
-                          onClick={() => session.current?.counter.begin(true)}
-                        >
-                          再试一次
-                        </button>
-                      </>
-                    ) : (
-                      !view?.practicing && (
-                        <button
-                          disabled={!view || view.lost || view.stage !== 'ready'}
-                          onClick={() => session.current?.counter.begin(lesson && !activity)}
-                        >
-                          {lesson && !activity ? '开始试做' : '准备好了'}
-                        </button>
-                      )
-                    ))}
+                  {!active && view?.stage === 'practiced' && (
+                    <>
+                      <button
+                        disabled={view.lost}
+                        onClick={() => session.current?.counter.restart()}
+                      >
+                        开始正式计数
+                      </button>
+                      <button
+                        disabled={view.lost}
+                        className="secondary"
+                        onClick={() => session.current?.counter.restart(true)}
+                      >
+                        再试一次
+                      </button>
+                    </>
+                  )}
                   <button
                     className="secondary"
                     onClick={() => {

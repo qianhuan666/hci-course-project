@@ -1,8 +1,8 @@
+import { ReadyGate } from './framing'
 export type Side = 'left' | 'right'
 export type Round = { pauseSec: 1 | 3; offset: number }
 type Point = { x: number; y: number; visibility?: number }
-type Stage =
-  'lower' | 'raise' | 'ready' | 'countdown' | 'base' | 'lift' | 'return' | 'practiced' | 'rest'
+type Stage = 'lower' | 'countdown' | 'base' | 'lift' | 'return' | 'practiced' | 'rest'
 export type ReachView = {
   hint?: string
   stage: Stage
@@ -34,23 +34,24 @@ function median(samples: Heights[], index: number) {
 export class ReachTracker {
   private stage: Stage = 'lower'
   private low: Heights = [0, 0]
-  private high: Heights = [0, 0]
+  private gate = new ReadyGate()
+  private anchor?: Point
   private last = -Infinity
   private since: number | undefined
   private samples: Heights[] = []
   private lost = true
-  private countdown = 0
   private count = 0
   private lastRep = -Infinity
-  private practicing = false
   constructor(
     private side: Side,
     private round?: Round,
+    private practicing = false,
   ) {}
   private enter(next: Stage) {
     this.stage = next
     this.since = undefined
     this.samples = []
+    this.anchor = undefined
   }
   private hold(values: Heights, at: number, valid: boolean, duration = 200) {
     if (!valid) {
@@ -70,11 +71,11 @@ export class ReachTracker {
     }
     return true
   }
-  begin(practice = false) {
-    if ((this.stage !== 'ready' && this.stage !== 'practiced') || this.lost) return
+  restart(practice = false) {
+    if (this.stage !== 'practiced' || this.lost) return
     this.practicing = practice
-    this.countdown = this.last + 3000
-    this.enter(practice ? 'base' : 'countdown')
+    this.gate.reset()
+    this.enter('lower')
   }
   slow() {
     if (this.round) this.round = { ...this.round, pauseSec: 3 }
@@ -82,7 +83,8 @@ export class ReachTracker {
   private resetPosition() {
     switch (this.stage) {
       case 'countdown':
-        this.enter('ready')
+        this.gate.reset()
+        this.enter('lower')
         break
       case 'lift':
       case 'return':
@@ -99,15 +101,15 @@ export class ReachTracker {
       right = points[16],
       ls = points[11],
       rs = points[12]
-    if (at - this.last > 750) this.resetPosition()
+    if (at - this.last > 750 || at <= this.last) this.resetPosition()
     this.last = at
     if (
       !visible(ls) ||
       !visible(rs) ||
       !visible(left) ||
       !visible(right) ||
-      !visible(points[13 + i]) ||
-      (this.round && !visible(points[14 - i]))
+      !visible(points[13]) ||
+      !visible(points[14])
     ) {
       this.lost = true
       this.resetPosition()
@@ -124,42 +126,37 @@ export class ReachTracker {
     const heights: Heights = [ls.y - left.y, rs.y - right.y]
     const both = (check: (index: 0 | 1) => boolean) =>
       this.round ? check(0) && check(1) : check(i)
-    const down = (k: 0 | 1) => heights[k] <= this.low[k] + 0.25 * (this.high[k] - this.low[k])
-    const lift = this.low[i] + 0.8 * (this.high[i] - this.low[i])
+    // Use each relaxed wrist as the return point. The target is just above
+    // its own shoulder, so getting ready never requires a trial repetition.
+    const lift = Math.min(0.09, Math.abs(ls.x - rs.x) * 0.2, Math.max(0.02, (i ? rs : ls).y - 0.05))
+    const down = (k: 0 | 1) => heights[k] <= this.low[k] + 0.25 * (lift - this.low[k])
+    let remaining = 0
     const wrist = i ? right : left
     // The preview is mirrored. Only the highlighted half of the screen is active.
     const onSide = side === 'left' ? wrist.x > 0.5 : wrist.x < 0.5
     const restUntil = this.lastRep + (this.round?.pauseSec ?? 0) * 1000
     switch (this.stage) {
       case 'lower':
-        if (
-          this.hold(
-            heights,
-            at,
-            both((k) => heights[k] < -0.06),
-            500,
-          )
-        ) {
+      case 'countdown': {
+        const relaxed = heights.every((h) => h < -0.06)
+        const first = this.samples[0]
+        const stable = !first || heights.every((h, k) => Math.abs(h - first[k]!) < 0.085)
+        const still = !this.anchor || Math.hypot(ls.x - this.anchor.x, ls.y - this.anchor.y) <= 0.07
+        const leftSec = this.gate.update(relaxed && stable && still, at)
+        if (leftSec === undefined) {
+          this.enter('lower')
+          break
+        }
+        this.anchor ??= ls
+        this.stage = 'countdown'
+        this.samples.push(heights)
+        remaining = leftSec
+        if (leftSec === 0) {
           this.low = [median(this.samples, 0), median(this.samples, 1)]
-          this.enter('raise')
+          this.enter('lift')
         }
         break
-      case 'raise':
-        if (
-          this.hold(
-            heights,
-            at,
-            both((k) => heights[k] > 0.03 && heights[k] - this.low[k] >= 0.18),
-            500,
-          )
-        ) {
-          this.high = [median(this.samples, 0), median(this.samples, 1)]
-          this.enter('ready')
-        }
-        break
-      case 'countdown':
-        if (at >= this.countdown) this.enter('base')
-        break
+      }
       case 'rest':
         if (at >= restUntil) this.enter('base')
         break
@@ -201,12 +198,12 @@ export class ReachTracker {
       completed: (resting || this.stage === 'lift') && at - this.lastRep < 700,
       wrist: resting ? undefined : { x: 1 - wrist.x, y: wrist.y },
       target:
-        resting || this.stage === 'lower' || this.stage === 'raise'
+        resting || this.stage === 'lower' || this.stage === 'countdown'
           ? undefined
           : (i ? rs : ls).y - lift,
       remaining:
         this.stage === 'countdown'
-          ? Math.ceil((this.countdown - at) / 1000)
+          ? remaining
           : resting
             ? Math.ceil((this.lastRep + (this.round?.pauseSec ?? 0) * 1000 - at) / 1000)
             : 0,

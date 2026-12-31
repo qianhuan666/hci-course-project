@@ -20,20 +20,14 @@ function trial(side: Side = 'right') {
     for (let i = 1; i < n; i++) view = tracker.update(pose(y, visibility), (at += 100))
     return view
   }
-  function calibrate() {
-    expect(frames(0.7, 6).stage).toBe('raise')
-    expect(frames(0.2, 6).stage).toBe('ready')
-  }
   function run() {
-    calibrate()
-    tracker.begin()
+    expect(frames(0.7, 1)).toMatchObject({ stage: 'countdown', remaining: 3 })
     expect(frames(0.7, 29)).toMatchObject({ stage: 'countdown', remaining: 1, count: 0 })
-    expect(frames(0.7).stage).toBe('lift')
+    expect(frames(0.7, 1).stage).toBe('lift')
   }
   return {
     tracker,
     frames,
-    calibrate,
     run,
     stall: () => {
       at += 1200
@@ -56,6 +50,12 @@ it.each(['left', 'right'] as const)(
     }
   },
 )
+it('M03 倒数到零立刻抬手，第一下完整回位就能计次', () => {
+  const { frames, run } = trial()
+  run()
+  expect(frames(0.2).stage).toBe('return')
+  expect(frames(0.7).count).toBe(1)
+})
 it('M03 可见度不足、手腕出框与帧流中断会丢弃半次，回框先回到起点', () => {
   const { frames, run, stall } = trial()
   run()
@@ -74,17 +74,18 @@ it('M03 可见度不足、手腕出框与帧流中断会丢弃半次，回框先
   frames(0.2)
   expect(frames(0.7).count).toBe(2)
 })
-it('M03 缺少另一只手、试抬高度不够不能开始，倒计时中出框需重新准备', () => {
-  const { tracker, frames } = trial()
+it('M03 双手放下后自动倒数，提前举手、出框和停帧都重置准备时间', () => {
+  const { tracker, frames, stall } = trial()
   expect(tracker.update([], 0).lost).toBe(true)
-  expect(frames(0.72, 7).stage).toBe('raise')
-  expect(frames(0.56, 8).stage).toBe('raise')
-  tracker.begin()
-  expect(frames(0.2, 7).stage).toBe('ready')
-  tracker.begin()
-  expect(frames(0.7, 2).stage).toBe('countdown')
+  expect(frames(0.2, 40).stage).toBe('lower')
+  expect(frames(0.7, 23).remaining).toBe(1)
+  expect(frames(0.2).stage).toBe('lower')
+  expect(frames(0.7, 22).remaining).toBe(1)
   expect(frames(1.1).lost).toBe(true)
-  expect(frames(0.7, 40)).toMatchObject({ stage: 'ready', count: 0 })
+  expect(frames(0.7, 10).remaining).toBe(3)
+  stall()
+  expect(frames(0.7, 30)).toMatchObject({ stage: 'countdown', remaining: 1, count: 0 })
+  expect(frames(0.7)).toMatchObject({ stage: 'lift', count: 0 })
 })
 it('M03 从学习转入，纠正识别次数只保存一次，来源、间歇、运动汇总和删除联动', () => {
   const c = scenario()

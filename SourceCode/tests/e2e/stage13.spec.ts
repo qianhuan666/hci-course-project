@@ -24,11 +24,7 @@ async function tracked(page: Page) {
 async function calibrate(page: Page) {
   await click(page, '开启体感')
   await expect(html(page)).toHaveAttribute('data-audio', 'false')
-  await expect(page.getByText(/试抬右手/)).toBeVisible()
-  await hand(page, 'up')
-  await expect(button(page, '准备好了')).toBeEnabled()
-  await hand(page, 'down')
-  await click(page, '准备好了')
+  await expect(button(page, '准备好了')).toHaveCount(0)
   await expect(page.getByText(/即将开始/)).toBeVisible()
   await expect(page.getByText(/抬起右手/)).toBeVisible({ timeout: 9000 })
 }

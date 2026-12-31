@@ -38,10 +38,8 @@ test('M03 本地模型和 WASM 只在用户开启相机后加载，空画面不�
   await expect(page.getByText(/暂时看不清/)).toBeVisible({ timeout: 20000 })
   expect(assets.some((url) => url.endsWith('.task'))).toBe(true)
   expect(assets.some((url) => url.endsWith('.wasm'))).toBe(true)
-  expect(
-    assets.every((url) => url.startsWith(new URL('./', page.url()).href)),
-  ).toBe(true)
-  await expect(page.getByRole('button', { name: '准备好了' })).toBeDisabled()
+  expect(assets.every((url) => url.startsWith(new URL('./', page.url()).href))).toBe(true)
+  await expect(page.getByRole('button', { name: '准备好了' })).toHaveCount(0)
   await page.getByRole('button', { name: '关闭摄像头' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-stopped', '1')
   await expect(page.getByRole('timer')).toHaveCount(0)

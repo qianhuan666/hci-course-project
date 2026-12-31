@@ -17,12 +17,12 @@ import type { openVision } from './vision'
 export class PoseCounter implements PoseCounterPort {
   private tracker: ReachTracker
   private camera: PoseCamera
-  constructor(video: HTMLVideoElement, side: Side, round?: Round) {
-    this.tracker = new ReachTracker(side, round)
+  constructor(video: HTMLVideoElement, side: Side, round?: Round, practice = false) {
+    this.tracker = new ReachTracker(side, round, practice)
     this.camera = new PoseCamera(video, 95)
   }
-  begin(practice = false) {
-    this.tracker.begin(practice)
+  restart(practice = false) {
+    this.tracker.restart(practice)
   }
   slow() {
     this.tracker.slow()

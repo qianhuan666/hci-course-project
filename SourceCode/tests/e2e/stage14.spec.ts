@@ -16,12 +16,9 @@ async function pose(p: Page, hand: string) {
 }
 async function start(p: Page, lesson = false) {
   await click(p, lesson ? '开启体感跟练' : '开启体感')
-  await expect(prompt(p)).toContainText(lesson ? '试抬右手' : '试抬双手')
-  await pose(p, lesson ? 'right' : 'both')
-  const action = lesson ? '开始试做' : '准备好了'
-  await expect(btn(p, action)).toBeEnabled()
-  await pose(p, 'down')
-  await click(p, action)
+  await expect(prompt(p)).toContainText('即将开始')
+  await expect(btn(p, lesson ? '开始试做' : '准备好了')).toHaveCount(0)
+  await expect(p.getByRole('timer')).toHaveCount(0)
   await expect(prompt(p)).toContainText(lesson ? '抬起右手' : '抬起左手', { timeout: 9000 })
 }
 test.beforeEach(async ({ page: p }) => {
