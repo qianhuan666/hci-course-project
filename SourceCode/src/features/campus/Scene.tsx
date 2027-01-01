@@ -4,6 +4,10 @@ import css from './Grove.module.css'
 
 export function Scene({
   embedded = false,
+  sky,
+  activity,
+  beat,
+  step,
   fixedView,
   spot,
   pulse = 0,
@@ -18,6 +22,10 @@ export function Scene({
   children,
 }: {
   embedded?: boolean
+  sky?: string
+  activity?: string
+  beat?: number
+  step?: number
   fixedView?: boolean
   pulse?: number
   breathing?: number
@@ -63,6 +71,10 @@ export function Scene({
         calm,
         fixed,
         position,
+        sky,
+        activity,
+        beat,
+        step,
         paused: paused && status === 'ready',
         night,
         flakes: breathing === 2 ? 2 : 1,
@@ -80,6 +92,10 @@ export function Scene({
     status,
     pulse,
     breathing,
+    sky,
+    activity,
+    beat,
+    step,
     preview,
     calm,
     fixed,

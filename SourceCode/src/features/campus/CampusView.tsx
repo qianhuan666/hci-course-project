@@ -2,7 +2,13 @@ import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { MountainSnow, X } from 'lucide-react'
 import { useApp } from '../../app/state'
-import { campusSites, defaultSite, type CameraMode } from '../../domain/campusView'
+import {
+  campusSites,
+  defaultSite,
+  studyPlaces,
+  skyNames,
+  type CameraMode,
+} from '../../domain/campusView'
 import { readChoice, writeChoice } from '../../app/viewChoices'
 import type { Routine } from '../../domain/studio'
 import { Scene } from './Scene'
@@ -27,6 +33,12 @@ export function useCampusView(id: Routine | 'study') {
     ['auto', 'fixed', 'light'],
     study ? 'fixed' : 'auto',
   )
+  const [room, chooseRoom] = useChoice(
+    'study.room',
+    studyPlaces.map((p) => p[0]),
+    'library',
+  )
+  const [sky, setSky] = useChoice('study.sky', skyNames, '跟随时间')
   const [pick, choose] = useChoice(
     scope + '.spot',
     ['default', ...campusSites.map((s) => String(s[0]))],
@@ -43,9 +55,15 @@ export function useCampusView(id: Routine | 'study') {
     return () => media.removeEventListener('change', update)
   }, [])
   const quiet = reduce || state.preferences.reducedMotion
-  const spot = campusSites.find((s) => String(s[0]) === pick)?.[0] ?? (study ? 11 : defaultSite[id])
+  const spot = study
+    ? studyPlaces.find((p) => p[0] === room)![2]
+    : (campusSites.find((s) => String(s[0]) === pick)?.[0] ?? defaultSite[id])
   return {
     study,
+    room,
+    chooseRoom,
+    sky,
+    setSky,
     mode,
     changeMode,
     pick,
@@ -61,19 +79,36 @@ export function CampusView({
   view,
   paused,
   night,
+  sky,
+  activity,
+  pulse,
+  beat,
+  step,
 }: {
   view: View
   paused: boolean
   night: boolean
+  sky?: string
+  activity?: Routine
+  pulse?: number
+  beat?: number
+  step?: number
 }) {
   return (
     <div
       className={css.world}
       data-campus={view.spot}
+      data-sky={sky}
+      data-room={view.study ? view.room : undefined}
       data-camera-mode={view.light ? 'light' : view.fixed ? 'fixed' : 'auto'}
     >
       <Scene
         embedded
+        sky={sky}
+        activity={activity}
+        pulse={pulse}
+        beat={beat}
+        step={step}
         fixedView={view.fixed}
         spot={view.spot}
         light={view.light}
@@ -118,21 +153,57 @@ export function CampusPicker({
               <X size={19} />
             </button>
           </header>
-          <h3>校园地点</h3>
-          <div className={css.list}>
-            <button aria-pressed={view.pick === 'default'} onClick={() => view.choose('default')}>
-              {view.study ? '默认窗景' : '跟随动作'}
-            </button>
-            {campusSites.map(([id, name]) => (
-              <button
-                key={id}
-                aria-pressed={view.pick === String(id)}
-                onClick={() => view.choose(String(id))}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          {view.study ? (
+            <>
+              <h3>窗外景色</h3>
+              <div className={css.list}>
+                {studyPlaces.map(([key, name]) => (
+                  <button
+                    key={key}
+                    aria-pressed={view.room === key}
+                    onClick={() => {
+                      view.chooseRoom(key)
+                      if (key === 'late') {
+                        view.setSky('深夜')
+                        if (view.mode === 'auto') view.changeMode('fixed')
+                      } else if (view.room === 'late') view.setSky('跟随时间')
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <h3>光照</h3>
+              <div className={css.list}>
+                {skyNames.map((s) => (
+                  <button key={s} aria-pressed={view.sky === s} onClick={() => view.setSky(s)}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <h3>校园地点</h3>
+              <div className={css.list}>
+                <button
+                  aria-pressed={view.pick === 'default'}
+                  onClick={() => view.choose('default')}
+                >
+                  {view.study ? '默认窗景' : '跟随动作'}
+                </button>
+                {campusSites.map(([id, name]) => (
+                  <button
+                    key={id}
+                    aria-pressed={view.pick === String(id)}
+                    onClick={() => view.choose(String(id))}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <h3>视角</h3>
           <div className={css.list}>
             {(['auto', 'fixed', 'light'] as const).map((mode, i) => (

@@ -37,3 +37,18 @@ export function studyLight(now: number) {
   const hour = Number(timeOf(now).slice(0, 2))
   return hour < 6 || hour >= 19 ? 'night' : hour >= 17 ? 'dusk' : 'day'
 }
+
+export const studyPlaces = [
+  ['library', '图书馆自习', 11],
+  ['cedar', '水杉林自习', 2],
+  ['lake', '紫霞湖自习', 4],
+  ['snow', '雪落南理', 6],
+  ['late', '深夜自习', 11],
+] as const
+export const skyNames = ['跟随时间', '清晨', '日间', '黄昏', '夜晚', '深夜'] as const
+export function campusSky(now: number) {
+  const h = Number(timeOf(now).slice(0, 2))
+  return h < 6 || h >= 23 ? '深夜' : h < 9 ? '清晨' : h < 17 ? '日间' : h < 19 ? '黄昏' : '夜晚'
+}
+export const focusModes = ['标准', '沉浸', '极简'] as const
+export const beatPeriods = [2000, 1500, 1200] // One motion and return over two beats at 60/80/100 BPM.

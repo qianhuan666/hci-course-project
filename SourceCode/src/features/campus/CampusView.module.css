@@ -20,7 +20,7 @@
   padding: 20px;
   border: 1px solid var(--line);
   border-radius: 24px;
-  background: var(--surface);
+  background: var(--surface, #fff);
   color: var(--ink);
   box-shadow: 0 18px 72px #0a19374a;
 }
@@ -54,7 +54,7 @@
 }
 .list button,
 .picker header button {
-  background: var(--raised);
+  background: var(--raised, #edf5f1);
   color: var(--ink);
   border: 1px solid var(--line);
 }
@@ -97,4 +97,42 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, #11274050, transparent 35%, transparent 70%, #0a1b3140);
+}
+
+.world {
+  transition: filter 2s;
+}
+.world[data-sky='清晨'] {
+  filter: sepia(0.17) brightness(1.12);
+}
+.world[data-sky='黄昏'] {
+  filter: sepia(0.39) saturate(1.4);
+}
+.world[data-sky='夜晚'] {
+  filter: brightness(0.76);
+}
+.world[data-sky='深夜'] {
+  filter: brightness(0.48) saturate(0.8);
+}
+.world[data-room='cedar'] [data-render='light'] {
+  background: linear-gradient(#669696, #bcdfc1);
+}
+.world[data-room='lake'] [data-render='light'] {
+  background: linear-gradient(#578fc1, #bfe0e5);
+}
+.world[data-room='lake'] [data-render='light'] svg path:last-child {
+  fill: #82c6dd;
+}
+.picker [role='group'] {
+  display: flex;
+  gap: 6px;
+}
+.picker [role='group'] button {
+  flex: 1;
+  color: var(--ink);
+  background: var(--raised, #edf5f1);
+}
+.picker [role='group'] button[aria-pressed='true'] {
+  color: white;
+  background: var(--primary);
 }

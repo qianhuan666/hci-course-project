@@ -1,17 +1,51 @@
 // Embedded training view. No free movement, input, sound or independent route timer.
 // Camera offsets stay separate from practice time, step counts and route progress.
-let viewTime=0, viewBlend=0, routeStart=true;
+let viewTime=0, viewBlend=0, routeStart=true, walkOffset=0;
+// Low-poly markers use world coordinates. Only confirmed counts and rhythm reach this frame.
+const movementCues=(()=>{
+const trail=new THREE.Group(), lampShape=new THREE.SphereGeometry(.085,8,6);
+const laneShape=new THREE.BoxGeometry(.8,.04,.22);
+const lampMat=new THREE.MeshBasicMaterial({color:0xffda85}), mintMat=new THREE.MeshBasicMaterial({color:0x74ffe5});
+const markers=Array.from({length:12},(_,i)=>{
+ const lamp=new THREE.Mesh(lampShape,lampMat);
+ trail.add(lamp);
+ return lamp
+});
+scene.add(trail);
+return (s,flash)=>{
+ const a=training.activity, beat=training.beat;
+ const lane=a==='high'||a==='beat'||a==='step';
+ const visible=a==='copy'||a==='beat'||(a&&flash>0);
+ trail.visible=!!visible;
+ if(!visible)return;
+ trail.position.set(s.x,s.y-1.54,s.z);
+ trail.rotation.y=-s.yaw;
+ for(let i=0;i<markers.length;i++){
+   const lamp=markers[i], side=i%2===0?-1:1, k=i>>1;
+   const single=['step','alternate','sideLift','bend'].includes(a);
+   const lit=beat!==undefined?beat%6===k:flash>0 && (1-flash)*9>=k;
+   lamp.visible=!single||side===(training.pulse%2?-1:1);
+   lamp.geometry=lane?laneShape:lampShape;
+   lamp.material=lit?lampMat:mintMat;
+   const lift=a==='lift'||a==='stretch';
+   lamp.position.set(side*(1.35+k*.32+(a==='bend'?1-flash:0)),lane ? .02 : lift ? .8+k*.35:.32+k*.15,-4-k*1.55);
+   lamp.scale.setScalar(lit?1.45:.7);
+ }
+}
+})();
 let pulseUntil=0,training, distance=0, lastPaint=0, countFrames=0, sampleStart=0;
 window.addEventListener('message',e=>{
   if(e.source!==parent || e.data?.type!=='campus-view')return;
   const next=e.data;
   if(!training || training.route!==next.route || training.spot!==next.spot){
     distance=next.position;
-    routeStart=true;
+    routeStart=true;walkOffset=0;
     if(next.route<0)orient(...spots[next.spot].slice(3));
   }
   if(next.paused)sampleStart=0;
-  if(next.pulse&&next.pulse!==training?.pulse)pulseUntil=elapsed+1.5;
+  if(training&&next.pulse&&next.pulse>training.pulse&&next.activity===training.activity)pulseUntil=elapsed+1.5;
+  if(next.activity!==training?.activity){walkOffset=0;pulseUntil=0}
+  if(next.paused!==training?.paused)lastPaint=performance.now()-32;
   training=next;
   mode=next.night?2:1;
   flakes=next.flakes;
@@ -37,8 +71,10 @@ function frame(now){
     s.x=x;s.z=z;s.y=1.67+ground(x,z);s.pitch=.05;
   }
   const flash=clamp((pulseUntil-elapsed)/1.5,0,1)
-  flakes=flash>0 && training.spot===2?3:training.flakes;
-  U.night.value=mix(U.night.value,nightValue()-flash*.26,1-Math.exp(-dt*2));
+  flakes=flash>0 && (training.spot===2||training.activity==='seated')?3:training.flakes;
+  movementCues(s,flash);
+  const lighting=({'清晨':.26,'日间':.05,'黄昏':.58,'夜晚':.86,'深夜':1})[training.sky]??nightValue();
+  U.night.value=mix(U.night.value,Math.max(0,lighting-flash*.22),1-Math.exp(-dt*2));
   // A short, slow dolly and pan around the authored viewpoint. A walk in
   // progress always follows its actual route and never advances on its own.
   if(!locked){
@@ -48,7 +84,8 @@ function frame(now){
   routeStart=false;
   const t=viewTime, amount=viewBlend*(training.calm ? .56 : 1);
   const side=amount*1.65*sin(t*.245);
-  const forward=amount*1.35*sin(t*.18);
+  if(!locked)walkOffset+=clamp(Math.min(70,(training.step||0)*.48)-walkOffset,-dt*2,dt*2);
+  const forward=amount*1.35*sin(t*.18)+(training.spot===1?walkOffset:0);
   const turn=amount*.082*sin(t*.21);
   camera.position.set(s.x+side*cos(s.yaw)+forward*sin(s.yaw),
     s.y+amount*.12*(1-cos(t*.27)),s.z+side*sin(s.yaw)-forward*cos(s.yaw));

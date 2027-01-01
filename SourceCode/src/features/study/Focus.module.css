@@ -864,3 +864,73 @@
     gap: 2px;
   }
 }
+
+.room[data-display='极简'] :is(.buddy, .books, .plant, .table, .frame, .chip, .progress),
+.room[data-display='极简'][data-alert='false'] .reminder {
+  display: none;
+}
+.room[data-display='极简'] .view {
+  inset: 0;
+  mask-image: none;
+  filter: brightness(0.29) saturate(0.6);
+}
+.room[data-display='极简'] .copy {
+  top: 10%;
+  bottom: 23%;
+  margin: auto;
+  width: 94%;
+  left: 3%;
+  text-align: center;
+  color: #fff9ed;
+}
+.room[data-display='极简'] .reminder {
+  margin-inline: auto;
+}
+.room[data-idle='true'] .top:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.room[data-mood='pause'] .buddy {
+  filter: saturate(0.7);
+  rotate: -4deg;
+}
+.room[data-mood='care'] .view {
+  filter: brightness(0.8);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reduced='false'] .room[data-mood='stretch'] .buddy > div {
+    animation: stretchUp 1.6s ease-in-out 2;
+  }
+  [data-reduced='false'] .room[data-mood='read'] .buddy > div {
+    animation: readIn 0.85s ease-out;
+  }
+}
+@keyframes stretchUp {
+  50% {
+    transform: translateY(-6%) rotate(-4deg);
+  }
+}
+@keyframes readIn {
+  from {
+    transform: translateY(12px) scale(0.92);
+    opacity: 0.4;
+  }
+}
+
+.room .copy {
+  text-shadow: 0 1px 6px var(--wall);
+}
+.room .copy :is(.chip, button) {
+  text-shadow: none;
+}
+@media (orientation: portrait), (max-width: 519px) {
+  .room .view:has([data-campus]) {
+    mask-image: linear-gradient(transparent 13%, black 56%);
+  }
+  .room[data-display='极简'] .view {
+    mask-image: none;
+  }
+}
+.room[data-display='极简'] .copy {
+  text-shadow: 0 2px 12px #000;
+}

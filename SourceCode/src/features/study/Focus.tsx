@@ -3,13 +3,14 @@ import { Eye, EyeOff, ArrowLeft, BookOpen, HeartPulse, ScanFace, RotateCw, X } f
 import { useApp } from '../../app/state'
 import type { StudySession } from '../../domain/model'
 import { studySeconds } from '../../domain/selectors'
-import { WindowScene, studyLight } from './WindowScene'
+import { WindowScene } from './WindowScene'
 import { timerText } from '../../domain/time'
 import { AvatarSlot } from '../../ui/common'
 import { Fullscreen } from '../../ui/Fullscreen'
 import { Fatigue } from './Fatigue'
 import css from './Focus.module.css'
-import { CampusView, CampusPicker, useCampusView } from '../campus/CampusView'
+import { campusSky, focusModes } from '../../domain/campusView'
+import { CampusView, CampusPicker, useCampusView, useChoice } from '../campus/CampusView'
 
 export function StudySheet({
   children,
@@ -73,7 +74,11 @@ export function Focus({
 }: Props) {
   const { state } = useApp()
   const environment = useCampusView('study')
-  const [auto, setAuto] = useState(false)
+  const [mode, setMode] = useChoice('study.display', focusModes, '标准')
+  const auto = mode !== '标准'
+  const simple = mode === '极简'
+  const sky = environment.sky === '跟随时间' ? campusSky(now) : environment.sky
+  const light = sky === '深夜' || sky === '夜晚' ? 'night' : sky === '黄昏' ? 'dusk' : 'day'
   const [idle, setIdle] = useState(false)
   const [interaction, touch] = useState(0)
   const hiding = auto && running && !due && !posture
@@ -104,11 +109,18 @@ export function Focus({
       onPointerDownCapture={reveal}
       onFocusCapture={reveal}
       data-idle={hiding && idle}
-      data-light={studyLight(now)}
+      data-light={light}
+      data-display={mode}
+      data-alert={due || posture || !running}
       data-mood={!running ? 'pause' : tired || saved ? 'care' : due ? 'stretch' : 'read'}
     >
       <WindowScene>
-        <CampusView view={environment} paused={!running} night={studyLight(now) === 'night'} />
+        <CampusView
+          view={{ ...environment, fixed: environment.fixed || simple || tired || due || saved }}
+          sky={sky}
+          paused={!running || simple}
+          night={light === 'night'}
+        />
       </WindowScene>
       <div className={css.top}>
         <button onClick={exit} title="返回学习工具，计时不变">
@@ -125,13 +137,36 @@ export function Focus({
           title="6 秒后隐藏控制栏，轻点空白处恢复"
           aria-pressed={auto}
           onClick={() => {
-            setAuto(!auto)
+            setMode(auto ? '标准' : '沉浸')
             reveal()
           }}
         >
           {auto ? <EyeOff /> : <Eye />}
         </button>
-        <CampusPicker view={environment} />
+        <CampusPicker view={environment} onClose={reveal}>
+          <h3>专注显示</h3>
+          <div role="group" aria-label="专注显示">
+            {focusModes.map((m) => (
+              <button
+                key={m}
+                aria-pressed={m === mode}
+                onClick={() => {
+                  setMode(m)
+                  reveal()
+                }}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <p>
+            {simple
+              ? '轻点画面恢复控制栏，必要提醒仍会显示。'
+              : auto
+                ? '6 秒后自动隐藏控制栏。'
+                : '常显计时、任务和控制栏。'}
+          </p>
+        </CampusPicker>
         <Fullscreen />
       </div>
       <div className={css.copy}>
