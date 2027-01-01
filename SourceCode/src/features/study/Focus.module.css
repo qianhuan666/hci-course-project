@@ -838,3 +838,29 @@
 [data-theme='night'] .room .progress::-webkit-progress-bar {
   background: #7982a3;
 }
+
+.room .view:has([data-campus]) {
+  inset: 0 0 var(--horizon) 24%;
+  mask-image: linear-gradient(90deg, transparent 3%, #0003 22%, black 48%);
+}
+.room .view:has([data-campus]) .frame {
+  opacity: 0.76;
+}
+@media (orientation: portrait), (max-width: 519px) {
+  .room .view:has([data-campus]) {
+    inset: 23% 0 var(--horizon);
+    mask-image: linear-gradient(transparent 6%, black 51%);
+  }
+  .room .top .rotate {
+    position: absolute;
+    top: 47px;
+    right: 0;
+    font-size: 11px;
+    opacity: 0.8;
+  }
+}
+@media (max-width: 385px) {
+  .room .top {
+    gap: 2px;
+  }
+}

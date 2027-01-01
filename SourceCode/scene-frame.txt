@@ -1,10 +1,13 @@
 // Embedded training view. No free movement, input, sound or independent route timer.
+// Camera offsets stay separate from practice time, step counts and route progress.
+let viewTime=0, viewBlend=0, routeStart=true;
 let pulseUntil=0,training, distance=0, lastPaint=0, countFrames=0, sampleStart=0;
 window.addEventListener('message',e=>{
   if(e.source!==parent || e.data?.type!=='campus-view')return;
   const next=e.data;
   if(!training || training.route!==next.route || training.spot!==next.spot){
     distance=next.position;
+    routeStart=true;
     if(next.route<0)orient(...spots[next.spot].slice(3));
   }
   if(next.paused)sampleStart=0;
@@ -22,21 +25,34 @@ function frame(now){
   let dt=Math.min(.08,(now-lastPaint)/1000);
   lastPaint=now; elapsed+=dt;
   const s=state,r=tracks[training.route];
-  if(r){
+  const locked=training.fixed&&!routeStart;
+  if(r && !locked){
     distance+=clamp(training.position-distance,0,6*dt/r.total);
     if(training.position<distance)distance=training.position;
     const d=distance*r.total,[x,z]=r.at(d),[u,v]=r.at(d+7);
     if(hypot(u-x,v-z)>.1){
       const yaw=atan2(u-x,z-v);
-      s.yaw+=atan2(sin(yaw-s.yaw),cos(yaw-s.yaw))*(countFrames===0?1:1-Math.exp(-dt*3));
+      s.yaw+=atan2(sin(yaw-s.yaw),cos(yaw-s.yaw))*(routeStart?1:1-Math.exp(-dt*3));
     }
     s.x=x;s.z=z;s.y=1.67+ground(x,z);s.pitch=.05;
   }
   const flash=clamp((pulseUntil-elapsed)/1.5,0,1)
   flakes=flash>0 && training.spot===2?3:training.flakes;
   U.night.value=mix(U.night.value,nightValue()-flash*.26,1-Math.exp(-dt*2));
-  camera.position.set(s.x,s.y,s.z);
-  camera.rotation.set(s.pitch,-s.yaw,0,'YXZ');
+  // A short, slow dolly and pan around the authored viewpoint. A walk in
+  // progress always follows its actual route and never advances on its own.
+  if(!locked){
+    viewTime+=dt*(training.calm ? .56 : 1);
+    viewBlend+=((!r||training.preview?1:0)-viewBlend)*(1-Math.exp(-dt*2.4));
+  }
+  routeStart=false;
+  const t=viewTime, amount=viewBlend*(training.calm ? .56 : 1);
+  const side=amount*1.65*sin(t*.245);
+  const forward=amount*1.35*sin(t*.18);
+  const turn=amount*.082*sin(t*.21);
+  camera.position.set(s.x+side*cos(s.yaw)+forward*sin(s.yaw),
+    s.y+amount*.12*(1-cos(t*.27)),s.z+side*sin(s.yaw)-forward*cos(s.yaw));
+  camera.rotation.set(s.pitch+amount*.012*sin(t*.18),-s.yaw-turn,0,'YXZ');
   camera.fov=Math.max(s.fov,2*Math.atan(Math.tan(s.fov*pi/360)*.88/camera.aspect)*180/pi);
   camera.updateProjectionMatrix();
   paint(elapsed,dirty);dirty=false;

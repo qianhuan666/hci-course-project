@@ -149,14 +149,7 @@ export function Catalog({
   const title = categories.find(([key]) => key === category)![1]
   return (
     <section className={css.panel} aria-label={title}>
-      <header>
-        <h2>{title}</h2>
-        {category !== 'coach' && (
-          <Link to="/move/studio">
-            体感练习室 <ChevronRight size={15} />
-          </Link>
-        )}
-      </header>
+      <h2>{title}</h2>
       {category === 'campus' ? (
         <>
           <Link className={css.tour} to="/study/wake" state={{ from: '/move' }}>

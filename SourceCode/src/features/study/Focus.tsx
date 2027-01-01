@@ -9,6 +9,7 @@ import { AvatarSlot } from '../../ui/common'
 import { Fullscreen } from '../../ui/Fullscreen'
 import { Fatigue } from './Fatigue'
 import css from './Focus.module.css'
+import { CampusView, CampusPicker, useCampusView } from '../campus/CampusView'
 
 export function StudySheet({
   children,
@@ -71,6 +72,7 @@ export function Focus({
   backfill,
 }: Props) {
   const { state } = useApp()
+  const environment = useCampusView('study')
   const [auto, setAuto] = useState(false)
   const [idle, setIdle] = useState(false)
   const [interaction, touch] = useState(0)
@@ -105,7 +107,9 @@ export function Focus({
       data-light={studyLight(now)}
       data-mood={!running ? 'pause' : tired || saved ? 'care' : due ? 'stretch' : 'read'}
     >
-      <WindowScene />
+      <WindowScene>
+        <CampusView view={environment} paused={!running} night={studyLight(now) === 'night'} />
+      </WindowScene>
       <div className={css.top}>
         <button onClick={exit} title="返回学习工具，计时不变">
           <ArrowLeft size={19} />
@@ -127,6 +131,7 @@ export function Focus({
         >
           {auto ? <EyeOff /> : <Eye />}
         </button>
+        <CampusPicker view={environment} />
         <Fullscreen />
       </div>
       <div className={css.copy}>

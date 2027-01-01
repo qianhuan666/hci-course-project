@@ -16,10 +16,7 @@ test('首页显露四类并直达四个游戏，不申请摄像头', async ({ pa
     await tabs.getByRole('button', { name: /趣味体感/ }).click()
     await expect(page.getByRole('button', { name: '开始运动' })).toHaveCount(0)
     await page.getByRole('link', { name: new RegExp(lessons[id][0]) }).click()
-    await expect(page.getByRole('button', { name: lessons[id][0], exact: true })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    await expect(page.getByRole('heading', { name: lessons[id][0], exact: true })).toBeVisible()
     await expect(page.locator('html')).not.toHaveAttribute('data-calls')
     await page.getByRole('link', { name: '返回运动' }).click()
   }
@@ -38,10 +35,7 @@ test('校园轻运动展示全部项目和提踵限制，无效链接仍可浏�
   await expect(page.getByRole('button', { name: '开启相机' })).toHaveCount(0)
   await page.goto('/#/move/studio?routine=invalid')
   await page.reload()
-  await expect(page.getByRole('button', { name: '坐姿抬臂', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(page.getByRole('heading', { name: '坐姿抬臂', exact: true })).toBeVisible()
 })
 
 test('返回恢复筛选、位置和时长，指定项目优先', async ({ page: p }) => {
@@ -60,10 +54,7 @@ test('返回恢复筛选、位置和时长，指定项目优先', async ({ page:
   const top = await p.evaluate(() => scrollY)
   expect(top).toBeGreaterThan(0)
   await project.click()
-  await expect(p.getByRole('button', { name: '原地踏步', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(p.getByRole('heading', { name: '原地踏步', exact: true })).toBeVisible()
   await p.getByRole('link', { name: '返回运动' }).click()
   await expect(filter.getByText('宿舍')).toHaveAttribute('aria-pressed', 'true')
   await expect.poll(() => p.evaluate(() => scrollY)).toBeCloseTo(top, 0)
@@ -122,10 +113,7 @@ test('杉团推荐离线也能用，成长报告和项目返回保留分类与�
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }),
   )
   await card.getByRole('link', { name: '查看推荐项目' }).click()
-  await expect(p.getByRole('button', { name: '坐姿抬臂', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(p.getByRole('heading', { name: '坐姿抬臂', exact: true })).toBeVisible()
   await expect(p.locator('html')).not.toHaveAttribute('data-calls')
   await p.getByRole('link', { name: '返回运动' }).click()
   await card.getByRole('button', { name: '本次不再推荐' }).click()

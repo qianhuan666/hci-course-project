@@ -9,14 +9,16 @@ import {
   Play,
   Pause,
   Square,
-  Sprout,
+  ArrowLeftRight,
+  SlidersHorizontal,
+  X,
+  Timer,
+  Repeat2,
 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { missingPart } from '../../domain/framing'
-import { practiceDays } from '../../domain/selectors/coachGrowth'
 import { elapsed, timerText } from '../../domain/time'
 import { currentActivity, currentStudy } from '../../domain/selectors'
-import { CampusHeader } from '../../ui/Campus'
 import campus from '../../ui/Campus.module.css'
 import { Ongoing } from '../../ui/common'
 import { CoachCue } from '../../ui/CoachCue'
@@ -43,6 +45,8 @@ import { Skeleton } from './ExerciseRecognition'
 import { Results } from './Workout'
 import { Buddy } from './Mirror'
 import css from './Studio.module.css'
+import { CampusView, CampusPicker, useCampusView } from '../campus/CampusView'
+import { campusSites, studyLight } from '../../domain/campusView'
 
 const groups = [...new Set(routines.map((id) => lessons[id][1]))]
 const instructions: Record<Gesture, string> = {
@@ -150,11 +154,12 @@ export default function Studio() {
   const { open } = useAssistant()
   const now = useNow()
   const activity = currentActivity(state)
-  const [params] = useSearchParams()
-  const [chosen, pick] = useState<Routine>(
-    () => routines.find((k) => k === params.get('routine')) ?? 'lift',
-  )
-  const id = activity?.campus ?? chosen
+  const [params, setParams] = useSearchParams()
+  const id = activity?.campus ?? routines.find((k) => k === params.get('routine')) ?? 'lift'
+  const environment = useCampusView(id)
+  const [choosingView, showView] = useState(false)
+  const picker = useRef<HTMLDialogElement>(null)
+  const settings = useRef<HTMLDialogElement>(null)
   const [name, group, tip] = lessons[id]
   const options = routines.filter((k) => lessons[k][1] === group)
   const [before, feel] = useState<string>()
@@ -225,9 +230,16 @@ export default function Studio() {
     )
     return () => window.clearInterval(t)
   }, [id, running, speed])
+  function showDialog(dialog: HTMLDialogElement | null) {
+    tracker.current = null
+    gestures.current = new GestureControl()
+    confirm(undefined)
+    draw(undefined)
+    dialog?.showModal()
+  }
   function start() {
     if (activity) return
-    tracker.current = new StudioTracker(id)
+    tracker.current ??= new StudioTracker(id)
     setCount(undefined)
     send({
       type: 'startActivity',
@@ -248,7 +260,9 @@ export default function Studio() {
   function choose(k: Routine) {
     gestures.current = new GestureControl()
     if (k === 'heel') release()
-    pick(k)
+    tracker.current = null
+    setParams({ routine: k }, { replace: true })
+    picker.current?.close()
     confirm(undefined)
     draw(undefined)
     tell('')
@@ -256,7 +270,14 @@ export default function Studio() {
   const process = useRef<(points: readonly Landmark[], at: number) => void>(() => {})
   process.current = (points, at) => {
     const el = video.current
-    if (!el || !controller.current) return
+    if (
+      !el ||
+      !controller.current ||
+      choosingView ||
+      settings.current?.open ||
+      picker.current?.open
+    )
+      return
     const gesture = hands ? gestures.current.update(points, at, running) : undefined
     confirm(gesture?.candidate)
     if (gesture?.confirmed) {
@@ -279,7 +300,11 @@ export default function Studio() {
     const width = el.videoWidth || 640,
       height = el.videoHeight || 480
     let view: StudioFrame | undefined
-    if (running && activity) {
+    if (!activity && !hands) {
+      // Carry the countdown into training so there is no second wait.
+      view = (tracker.current ??= new StudioTracker(id)).update(points, at)
+      if (view.ready) start()
+    } else if (running && activity) {
       const current = (tracker.current ??= new StudioTracker(id, count))
       const old = current.count
       // Never score a pending command as a repetition.
@@ -351,96 +376,117 @@ export default function Studio() {
         : !running && training
           ? '训练已暂停 · 相机已关闭'
           : issue || view?.hint || tip)
-  const growth = training ? 0 : practiceDays(state.activities)
+  const speedOptions = id === 'beat' && (
+    <div className={css.options} role="group" aria-label="节拍速度">
+      {['慢速', '标准', '轻快'].map((label, i) => (
+        <button key={label} aria-pressed={speed === i} onClick={() => tempo(i)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+  const gestureControl = (
+    <label className={css.gesture}>
+      <input
+        type="checkbox"
+        checked={hands}
+        onChange={(e) => {
+          gestures.current = new GestureControl()
+          if (!training) tracker.current = null
+          enable(e.target.checked)
+          confirm(undefined)
+        }}
+      />
+      启用手势控制
+    </label>
+  )
   const target = view?.goal
   return (
-    <div
-      className={training ? campus.page + ' ' + css.session : campus.page}
-      data-focus={training || undefined}
-    >
-      {!training && <CampusHeader title="体感练习室" now={now} />}
+    <div className={campus.page + ' ' + css.session} data-focus data-training={training}>
       <header className={css.bar}>
         {training ? (
-          <>
-            <b>{name}</b>
-            <strong role="timer">{timerText(duration)}</strong>
-            <Fullscreen />
-          </>
+          <span className={css.state} data-active={active}>
+            {active ? '训练中' : '已暂停'}
+          </span>
         ) : (
-          <>
-            <Link to="/move">
-              <ArrowLeft size={18} />
-              返回运动
-            </Link>
-            <Link to="/today/report">
-              <Sprout size={19} />
-              杉团成长记 · {growth} 天
-            </Link>
-          </>
+          <Link to="/move">
+            <ArrowLeft size={18} />
+            返回运动
+          </Link>
         )}
+        <h1>{name}</h1>
+        <div>
+          <CampusPicker
+            view={environment}
+            onOpen={() => {
+              showView(true)
+              tracker.current = null
+              gestures.current = new GestureControl()
+              confirm(undefined)
+              draw(undefined)
+            }}
+            onClose={() => showView(false)}
+          />
+          <Fullscreen autoEnter={training} />
+        </div>
       </header>
-      {!training && (
-        <nav className={css.groups} aria-label="练习场景">
-          {groups.map((g) => (
-            <button
-              key={g}
-              aria-pressed={group === g}
-              onClick={() => choose(routines.find((k) => lessons[k][1] === g)!)}
-            >
-              {g}
-            </button>
-          ))}
-        </nav>
-      )}
-      <div className={css.layout} data-training={training}>
+      <div className={css.layout}>
         <div className={css.stage} data-camera={camera}>
-          <video muted playsInline ref={video} aria-label="体感练习镜像" />
-          {camera ? (
-            <>
-              {frame && (
-                <Skeleton
-                  required={jointsFor(id)}
-                  frame={{ ...frame, pose: { valid: true, count: 0, phase: 'start' } }}
-                />
-              )}
-              {guide && (
-                <CameraGuide
-                  full={fullBody(id)}
-                  countdown={view?.countdown}
-                  lost={view?.lost || !!issue}
-                />
-              )}
-              {target && frame && (
-                <svg className={css.targets} viewBox={'0 0 ' + frame.width + ' ' + frame.height}>
-                  <g
-                    transform={
-                      'translate(' +
-                      target.x * frame.width +
-                      ' ' +
-                      target.y * frame.height +
-                      ') scale(' +
-                      frame.height / 390 +
-                      ')'
-                    }
-                  >
-                    <circle
-                      r="25"
-                      fill={view?.active ? '#ffe797' : '#024f43'}
-                      stroke="#fff"
-                      strokeWidth="2"
-                    />
-                    {id === 'fruit' ? (
-                      <Apple x={-15} y={-15} size={30} fill="#ff9079" color="#642f26" />
-                    ) : (
-                      <Leaf x={-15} y={-15} size={30} fill="#bce98b" color="#275d2c" />
-                    )}
-                  </g>
-                </svg>
-              )}
-              <b className={css.badge}>相机已开启</b>
-              <CoachCue cue={hint} count={count} />
-            </>
-          ) : (
+          <CampusView
+            view={environment}
+            paused={training && !active}
+            night={studyLight(now) === 'night'}
+          />
+          <div className={css.mirror}>
+            <video muted playsInline ref={video} aria-label="体感练习镜像" />
+            {camera ? (
+              <>
+                {frame && (
+                  <Skeleton
+                    required={jointsFor(id)}
+                    frame={{ ...frame, pose: { valid: true, count: 0, phase: 'start' } }}
+                  />
+                )}
+                {guide && (
+                  <CameraGuide
+                    full={fullBody(id)}
+                    countdown={view?.countdown}
+                    lost={view?.lost || !!issue}
+                  />
+                )}
+                {target && frame && (
+                  <svg className={css.targets} viewBox={'0 0 ' + frame.width + ' ' + frame.height}>
+                    <g
+                      transform={
+                        'translate(' +
+                        target.x * frame.width +
+                        ' ' +
+                        target.y * frame.height +
+                        ') scale(' +
+                        frame.height / 390 +
+                        ')'
+                      }
+                    >
+                      <circle
+                        r="25"
+                        fill={view?.active ? '#ffe797' : '#024f43'}
+                        stroke="#fff"
+                        strokeWidth="2"
+                      />
+                      {id === 'fruit' ? (
+                        <Apple x={-15} y={-15} size={30} fill="#ff9079" color="#642f26" />
+                      ) : (
+                        <Leaf x={-15} y={-15} size={30} fill="#bce98b" color="#275d2c" />
+                      )}
+                    </g>
+                  </svg>
+                )}
+                <b className={css.badge}>相机已开启</b>
+                <CoachCue cue={hint} count={count} />
+              </>
+            ) : null}
+          </div>
+          {!camera && (
             <>
               <Guide key={id} id={id} beat={running && id === 'beat' ? beat : undefined} />
               <b className={css.badge}>
@@ -448,6 +494,10 @@ export default function Studio() {
               </b>
             </>
           )}
+          <span className={css.location}>
+            {campusSites.find((s) => s[0] === environment.spot)?.[1]} ·{' '}
+            {environment.light ? '静景' : '杉境'}
+          </span>
           {id === 'beat' && running && (
             <span className={css.pulse} data-lit={lit}>
               {lit ? '跟拍' : '准备'}
@@ -455,75 +505,74 @@ export default function Studio() {
           )}
         </div>
         <section className={css.side}>
-          {!training ? (
-            <>
-              <div className={css.options}>
-                {options.map((k) => (
-                  <button key={k} aria-pressed={k === id} onClick={() => choose(k)}>
-                    {lessons[k][0]}
-                  </button>
-                ))}
-              </div>
-              <h2>{name}</h2>
-            </>
-          ) : (
-            <>
-              {camera && (id === 'copy' || id === 'beat') && (
-                <Guide id={id} target={view?.target} />
-              )}
-              <strong className={css.big}>
-                {count === undefined ? (camera ? '准备中' : '仅计时') : count + ' 次'}
-              </strong>
-            </>
+          {training && camera && (id === 'copy' || id === 'beat') && (
+            <Guide id={id} target={view?.target} />
           )}
+          <div className={css.metrics}>
+            <div>
+              <small>
+                <Timer size={16} />
+                训练时长
+              </small>
+              <strong role={training ? 'timer' : undefined}>{timerText(duration)}</strong>
+            </div>
+            <div>
+              <small>
+                <Repeat2 size={16} />
+                动作计次
+              </small>
+              <strong>
+                {count !== undefined
+                  ? count + ' 次'
+                  : camera
+                    ? '准备中'
+                    : training || id === 'heel'
+                      ? '仅计时'
+                      : '0 次'}
+              </strong>
+            </div>
+          </div>
           <strong role="status" className={css.tip}>
             {hint}
           </strong>
-          {id === 'beat' && (
-            <div className={css.options}>
-              {['慢速', '标准', '轻快'].map((label, i) => (
-                <button key={label} aria-pressed={speed === i} onClick={() => tempo(i)}>
-                  {label}
-                </button>
-              ))}
-            </div>
+          {!training && (
+            <small>
+              {id === 'heel' ? (
+                '此动作提供侧面示范与计时，暂不计次。'
+              ) : camera ? (
+                hands ? (
+                  '双手分开举高开始，右手来回挥动换示范。'
+                ) : (
+                  '请保持稳定，倒计时结束后自动开始。'
+                )
+              ) : (
+                <>
+                  相机仅在本机识别，不录音、不上传画面。
+                  {hands ? '可用手势开始。' : '稳定入镜 3 秒后自动开始。'}
+                </>
+              )}
+              {currentStudy(state) && '开始后会暂停学习。'}
+            </small>
+          )}
+          {training && speedOptions}
+          {camera && gestureControl}
+          {camera && hands && (
+            <small>
+              {running && '双臂交叉暂停。'}双手在头顶合拢呼出杉团。静止手势保持约 1.4
+              秒确认，放下可取消。
+            </small>
           )}
           {!training && (
-            <>
-              <small>
-                {id === 'heel'
-                  ? '此动作提供示范与计时，脚尖不易看清，暂不计次。'
-                  : '相机可选，仅在本机识别，不录音、不上传画面。'}
-                {id !== 'heel' &&
-                  (id === 'bend' || id === 'fruit'
-                    ? '请让肩膀和髋部入镜。'
-                    : fullBody(id)
-                      ? '请留出迈步空间，确保髋、膝和脚踝入镜。'
-                      : '请让肩、肘和手腕都入镜。')}
-                {currentStudy(state) && '开始后会暂停学习。'}
-              </small>
-              <BeforeFeeling value={before} onChange={feel} />
-            </>
-          )}
-          {camera && (
-            <label className={css.gesture}>
-              <input
-                type="checkbox"
-                checked={hands}
-                onChange={(e) => {
-                  gestures.current = new GestureControl()
-                  enable(e.target.checked)
-                  confirm(undefined)
-                }}
-              />
-              启用手势控制
-            </label>
-          )}
-          {hands && (
-            <small>
-              {running ? '双臂交叉暂停。' : '双手分开举高开始，右手来回挥动换示范。'}
-              双手在头顶合拢呼出杉团。静止手势保持约 1.4 秒确认，放下可取消。
-            </small>
+            <div className={css.tools}>
+              <button aria-haspopup="dialog" onClick={() => showDialog(picker.current)}>
+                <ArrowLeftRight size={17} />
+                换个动作
+              </button>
+              <button aria-haspopup="dialog" onClick={() => showDialog(settings.current)}>
+                <SlidersHorizontal size={17} />
+                训练设置
+              </button>
+            </div>
           )}
         </section>
       </div>
@@ -535,10 +584,12 @@ export default function Studio() {
           </button>
         )}
         {!training ? (
-          <button onClick={start} disabled={status === 'loading'}>
-            <Play />
-            开始训练
-          </button>
+          !(camera && !hands) && (
+            <button onClick={start} disabled={status === 'loading'}>
+              <Play />
+              开始训练
+            </button>
+          )
         ) : (
           <>
             <button onClick={pause}>
@@ -561,9 +612,56 @@ export default function Studio() {
         )}
       </div>
       {!training && (
-        <small>
-          成长按已保存的陪练天数累计，同一天只记一次，休息不会清零。镜头只估算动作，按舒适幅度练习，可随时停止。
-        </small>
+        <>
+          <dialog ref={picker} aria-label="换个动作" className={css.modal}>
+            <header>
+              <h2>换个动作</h2>
+              <button aria-label="关闭动作选择" onClick={() => picker.current?.close()}>
+                <X />
+              </button>
+            </header>
+            {groups.map((g) => (
+              <section key={g}>
+                <h3>{g}</h3>
+                <div className={css.options}>
+                  {routines
+                    .filter((k) => lessons[k][1] === g)
+                    .map((k) => (
+                      <button key={k} aria-pressed={k === id} onClick={() => choose(k)}>
+                        {lessons[k][0]}
+                      </button>
+                    ))}
+                </div>
+              </section>
+            ))}
+          </dialog>
+          <dialog ref={settings} aria-label="训练设置" className={css.modal}>
+            <header>
+              <h2>训练设置</h2>
+              <button aria-label="关闭训练设置" onClick={() => settings.current?.close()}>
+                <X />
+              </button>
+            </header>
+            {speedOptions && (
+              <>
+                <h3>节拍速度</h3>
+                {speedOptions}
+              </>
+            )}
+            <BeforeFeeling value={before} onChange={feel} />
+            {id !== 'heel' && (
+              <>
+                {!camera && gestureControl}
+                <small>
+                  {hands
+                    ? '开启相机后，双手分开举高开始，挥动右手换动作。'
+                    : '开启相机后，稳定入镜 3 秒自动开始。'}
+                </small>
+              </>
+            )}
+            <button onClick={() => settings.current?.close()}>完成</button>
+          </dialog>
+        </>
       )}
     </div>
   )

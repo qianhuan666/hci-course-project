@@ -171,7 +171,7 @@ export function Results({
   const mode = recognitionMode(activity)
   const steps = mode === 'steps'
   const study = currentStudy(state)
-  const to = study ? '/study/' + study.id : '/today'
+  const to = study ? '/study/' + study.id : activity.campus ? '/move' : '/today'
   return (
     <section className={css.result} aria-label="运动成果">
       <div className={css.resultHeading}>

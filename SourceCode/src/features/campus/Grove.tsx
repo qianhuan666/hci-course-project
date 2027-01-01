@@ -52,13 +52,19 @@ export default function Grove({ type }: { type: Module | 'explore' }) {
   const { state } = useApp()
   if (type !== 'explore') return <Practice type={type} />
   return (
-    <div className={css.page}>
+    <div className={css.page} data-grove="">
       <Link to="/rest">
         <ArrowLeft size={18} /> 返回休息
       </Link>
       <h1>探索杉境</h1>
       <p>选一段适合此刻的校园时光</p>
-      <Scene light={state.preferences.reducedMotion} spot={6} />
+      <Scene
+        light={
+          state.preferences.reducedMotion ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        }
+        spot={6}
+      />
       <div className={css.grid}>
         {keys.map((key) => {
           const [title, desc, path] = modules[key],
@@ -135,7 +141,6 @@ export function Practice({
   const [preview, previewStep] = useState(0)
   const [camera, enable] = useState(false)
   const [notice, note] = useState('')
-  const [stationary, freeze] = useState(false)
   const [hint, guide] = useState('')
   const [idle, since] = useState<number>()
   const [now, updateClock] = useState(() => clock.now())
@@ -342,7 +347,9 @@ export function Practice({
       light={light}
       pulse={walk ? 0 : (p.count ?? 0)}
       breathing={breath && active && !!o.cycle ? (inhale ? 1 : 2) : 0}
-      route={walk && !stationary ? route.index : -1}
+      route={walk ? route.index : -1}
+      preview={!run}
+      calm={breath}
       position={progress}
       spot={[6, 2, 4, 3, 11][p.spot] ?? 6}
       paused={!!run && !active}
@@ -727,13 +734,6 @@ export function Practice({
                       {Math.round(progress * 100)}%
                     </p>
                     <div className={css.choices}>
-                      <button
-                        className="secondary"
-                        aria-pressed={stationary}
-                        onClick={() => freeze(!stationary)}
-                      >
-                        固定视角
-                      </button>
                       {tracked && canSense && (
                         <button
                           className="secondary"

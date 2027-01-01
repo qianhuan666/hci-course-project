@@ -273,3 +273,16 @@
     letter-spacing: -0.02em;
   }
 }
+
+@media (min-width: 901px) {
+  .content:has([data-grove]):not(:has([data-focus])) {
+    width: min(calc(100% - var(--rail)), 1560px);
+    margin-left: max(0px, calc((100% - var(--rail) - 1560px) / 2));
+    padding: 24px clamp(16px, 2vw, 30px) 40px;
+  }
+}
+@media (max-width: 900px) {
+  .content:has([data-grove]):not(:has([data-focus])) {
+    padding: max(12px, env(safe-area-inset-top)) 10px calc(106px + env(safe-area-inset-bottom));
+  }
+}

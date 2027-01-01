@@ -96,21 +96,6 @@
   gap: 10px;
   min-width: 0;
 }
-.panel header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding-right: 0;
-}
-.panel header a {
-  display: flex;
-  align-items: center;
-  font-size: 14px;
-  color: var(--main);
-  font-weight: 600;
-  min-height: 44px;
-}
 .panel h3 {
   margin: 0 0 6px;
   font-size: 15px;
@@ -325,9 +310,6 @@
   font-size: 12px;
   font-weight: 500;
   margin-inline-start: 6px;
-}
-.panel header a {
-  min-width: 0;
 }
 @media (max-width: 540px) {
   .filters {

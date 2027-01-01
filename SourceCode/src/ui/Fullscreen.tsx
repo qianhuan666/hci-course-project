@@ -4,7 +4,7 @@ import { Maximize, Minimize } from 'lucide-react'
 
 const android = Capacitor.getPlatform() === 'android'
 
-export function Fullscreen() {
+export function Fullscreen({ autoEnter = false }: { autoEnter?: boolean }) {
   const [active, setActive] = useState(!android && !!document.fullscreenElement)
   const [failed, setFailed] = useState(false)
   const owned = useRef(false)
@@ -49,6 +49,23 @@ export function Fullscreen() {
       void SystemBars.show().catch(() => {})
     }
   }, [active])
+  // Camera countdown may finish without a browser user gesture. Keep manual fullscreen available.
+  useEffect(() => {
+    if (!autoEnter) return
+    if (android) setActive(true)
+    else if (
+      document.fullscreenEnabled &&
+      !document.fullscreenElement &&
+      navigator.userActivation?.isActive
+    ) {
+      void document.documentElement
+        .requestFullscreen()
+        .then(() => {
+          owned.current = true
+        })
+        .catch(() => {})
+    }
+  }, [autoEnter])
   if (!android && !document.fullscreenEnabled) return null
   async function toggle() {
     try {

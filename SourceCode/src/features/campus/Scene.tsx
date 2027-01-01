@@ -3,26 +3,36 @@ import { places } from '../../domain/campusSession'
 import css from './Grove.module.css'
 
 export function Scene({
+  embedded = false,
+  fixedView,
   spot,
   pulse = 0,
   breathing = 0,
   route = -1,
   position = 0,
   paused = false,
+  preview = true,
+  calm = false,
   light,
   night = false,
   children,
 }: {
+  embedded?: boolean
+  fixedView?: boolean
   pulse?: number
   breathing?: number
   spot: number
   route?: number
   position?: number
   paused?: boolean
+  preview?: boolean
+  calm?: boolean
   light: boolean
   night?: boolean
   children?: React.ReactNode
 }) {
+  const [locked, freeze] = useState(false)
+  const fixed = fixedView ?? locked
   const ref = useRef<HTMLIFrameElement>(null)
   const [status, set] = useState<'loading' | 'ready' | 'slow' | 'lost'>('loading')
   useEffect(() => {
@@ -49,6 +59,9 @@ export function Scene({
         type: 'campus-view',
         spot,
         route,
+        preview,
+        calm,
+        fixed,
         position,
         paused: paused && status === 'ready',
         night,
@@ -58,10 +71,27 @@ export function Scene({
       '*',
     )
   }
-  useEffect(sync, [spot, route, position, paused, night, status, pulse, breathing])
+  useEffect(sync, [
+    spot,
+    route,
+    position,
+    paused,
+    night,
+    status,
+    pulse,
+    breathing,
+    preview,
+    calm,
+    fixed,
+  ])
   const show = !light && (status === 'ready' || status === 'loading')
   return (
-    <div className={css.scene} data-place={spot}>
+    <div
+      className={embedded ? undefined : css.scene}
+      data-render={light ? 'light' : status}
+      data-place={spot}
+      data-drift={!light && !show && !fixed && !paused ? '' : undefined}
+    >
       <svg
         className={css.forest}
         viewBox="0 0 800 400"
@@ -104,18 +134,25 @@ export function Scene({
           style={{ opacity: status === 'ready' ? 1 : 0 }}
         />
       )}
-      <div className={css.badge}>
-        {places[[6, 2, 4, 3, 11].indexOf(spot)]} ·{' '}
-        {light
-          ? '静景'
-          : status === 'ready'
-            ? '雪落南理'
-            : status === 'loading'
-              ? '布置雪景中…'
-              : '已切换轻量景'}
-      </div>
+      {!embedded && (
+        <div className={css.badge}>
+          {places[[6, 2, 4, 3, 11].indexOf(spot)]} ·{' '}
+          {light
+            ? '静景'
+            : status === 'ready'
+              ? '雪落南理'
+              : status === 'loading'
+                ? '布置雪景中…'
+                : '已切换轻量景'}
+        </div>
+      )}
+      {!light && !embedded && (
+        <button type="button" className={css.angle} onClick={() => freeze(!fixed)}>
+          {fixed ? '恢复运镜' : '固定视角'}
+        </button>
+      )}
       {children}
-      <small className={css.credit}>Dragon7 · © OpenStreetMap contributors</small>
+      {!embedded && <small className={css.credit}>Dragon7 · © OpenStreetMap contributors</small>}
     </div>
   )
 }
