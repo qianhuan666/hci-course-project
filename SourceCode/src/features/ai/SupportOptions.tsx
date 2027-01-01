@@ -1,3 +1,4 @@
+import { CampusBreak } from '../campus/CampusBreak'
 import { carePreferences } from '../../domain/carePreferences'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
@@ -35,6 +36,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
   const choice = options[kind]
   const duration = allowed.length ? Math.min(choice.minutes, gap.minutes ?? Infinity) : 0
   const chat = need === 'listen' || need === 'mood'
+  const campusOnly = need === 'play' || need === 'seated'
   return (
     <section className={css.form} aria-label="可选健康行动">
       {!chat && path && (
@@ -43,19 +45,19 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
         </Link>
       )}
       <div className={css.row}>
-        {chat ? (
+        {campusOnly ? null : chat ? (
           <button onClick={listen}>我想聊聊</button>
         ) : (
           <>
             {need === 'shoulder' || need === 'move' ? (
-              <>
-                <Link to="/study/stretch?course=desk" state={{ from: '/agent' }} onClick={close}>
-                  杉团帮我选课
-                </Link>
-                <Link className="button" to="/study/stretch" onClick={close}>
-                  肩颈放松
-                </Link>
-              </>
+              <Link
+                className="button"
+                to="/study/stretch"
+                state={fromAgent ? { from: '/agent' } : undefined}
+                onClick={close}
+              >
+                肩颈放松
+              </Link>
             ) : null}
             {!path && !gap.inClass && duration > 0 && (
               <button
@@ -103,9 +105,6 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
         )}
         {need === 'mood' && !path && (
           <>
-            <Link to="/rest/breathe" state={{ fromAgent }} onClick={close}>
-              呼吸放松
-            </Link>
             <Link to="/agent/day?recover=1" onClick={close}>
               预览减量
             </Link>
@@ -118,9 +117,10 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
           暂时不用
         </button>
       </div>
+      <CampusBreak need={need} close={close} />
       {chat && <small>日记需自行保存。倾听页只在你选择发送时分享该段文字。</small>}
       {!chat && pref.enabled && pref.reason && <small>{pref.reason}</small>}
-      {!chat && (
+      {!chat && !campusOnly && (
         <small>
           {path
             ? '保留当前计时，切换页面不会结束它。'

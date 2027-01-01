@@ -1,3 +1,4 @@
+import { CampusBreak } from '../campus/CampusBreak'
 import { studyOffer } from '../../domain/selectors/health'
 import { useAssistant } from '../ai/Assistant'
 import { ReminderSwitch } from '../../app/AndroidReminders'
@@ -640,6 +641,7 @@ function Reminder({ open, focused }: { open: () => void; focused: boolean }) {
               本次静音
             </button>
           </div>
+          <CampusBreak />
         </>
       )}
     </section>

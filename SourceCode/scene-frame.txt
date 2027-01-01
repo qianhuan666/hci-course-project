@@ -33,6 +33,55 @@ return (s,flash)=>{
  }
 }
 })();
+// A virtual orchard on silver plaza terrain. Draw repeated geometry in batches.
+const gardenView=(()=>{
+ const group=new THREE.Group();
+ scene.add(group);
+ const geometry=[new THREE.SphereGeometry(1,10,8),new THREE.BoxGeometry(),new THREE.CylinderGeometry(.7,1,1,7)];
+ const batches=new Map();
+ const matrix=new THREE.Object3D();
+ function add(g,color,x,y,z,w,h,d){
+   const key=g+':'+color;
+   if(!batches.has(key))batches.set(key,{g,color,items:[]});
+   matrix.position.set(x,y,z);matrix.scale.set(w,h,d);matrix.updateMatrix();
+   batches.get(key).items.push(matrix.matrix.clone());
+ }
+ for(const side of [-1,1]){
+   for(let j=0;j<5;j++){
+     const x=side*(3.6+j*.76),z=-7-j*5.8,y=3.4+(j%2)*.6;
+     add(2,0x745238,x,1.39,z,.23,2.86,.23);
+     add(0,0x326f51,x,y,z,2,1.5,1.95);
+     add(0,0x549552,x-side*.74,y+.54,z+.4,1.45,1.25,1.38);
+     add(0,0x86b45a,x+.42,y+1.08,z-.12,1.32,1.02,1.21);
+     for(let n=0;n<8;n++){
+       const angle=n*2.39;
+       add(0,n%3?0xf1703c:0xf4bd4a,x+1.85*cos(angle),y-.43+.31*sin(n*3),z+1.85*sin(angle),.115,.14,.115);
+     }
+   }
+   for(let j=0;j<4;j++)add(1,0xb07b48,side*3,.56+j*.19,-12,1.98,.13,.16);
+   add(1,0xd49961,side*3,.48,-11.7,2,.1,.54);
+   for(const n of [-.76,.76])add(1,0x385049,side*3+n,.28,-11.75,.11,.52,.48);
+   add(1,0x78a255,side*6,.016,-15,7.6,.04,27);
+ }
+ for(const {g,color,items} of batches.values()){
+   const mesh=new THREE.InstancedMesh(geometry[g],new THREE.MeshBasicMaterial({color}),items.length);
+   items.forEach((item,i)=>mesh.setMatrixAt(i,item));
+   group.add(mesh)
+ }
+ group.visible=false;
+ return (spot,s)=>{
+   group.visible=spot===18;
+   if(group.visible){group.position.set(s.x,s.y-1.67,s.z);group.rotation.y=-s.yaw}
+ };
+})();
+let ecoLevel=0,frameBudget=32;
+function fitResolution(){
+ const budget=ecoLevel>0?420000:1150000;
+ renderer.setPixelRatio(Math.min(ecoLevel>0 ? .76:1,devicePixelRatio,Math.sqrt(budget/Math.max(1,innerWidth*innerHeight))));
+ renderer.setSize(innerWidth,innerHeight,false);
+}
+window.addEventListener('resize',()=>{fitResolution();dirty=true})
+document.addEventListener('visibilitychange',()=>{sampleStart=0;lastPaint=performance.now()-100;dirty=true});
 let pulseUntil=0,training, distance=0, lastPaint=0, countFrames=0, sampleStart=0;
 window.addEventListener('message',e=>{
   if(e.source!==parent || e.data?.type!=='campus-view')return;
@@ -40,7 +89,19 @@ window.addEventListener('message',e=>{
   if(!training || training.route!==next.route || training.spot!==next.spot){
     distance=next.position;
     routeStart=true;walkOffset=0;
-    if(next.route<0)orient(...spots[next.spot].slice(3));
+    if(next.route<0){
+      if(next.spot===18)orient(-622,86,-620,222,9.7,61);
+      else orient(...spots[next.spot].slice(3));
+    }
+    gardenView(next.spot,state);
+    if(!training){
+      ecoLevel=navigator.hardwareConcurrency<=4?1:0;
+      fitResolution()
+    }
+    dirty=true;
+  }
+  if(next.sky!==training?.sky||next.snow!==training?.snow||next.night!==training?.night){
+    dirty=true;U.campusGreen.value=next.snow===false?1:0;
   }
   if(next.paused)sampleStart=0;
   if(training&&next.pulse&&next.pulse>training.pulse&&next.activity===training.activity)pulseUntil=elapsed+1.5;
@@ -55,7 +116,9 @@ canvas.addEventListener('webglcontextlost',()=>inform('lost'));
 window.addEventListener('pagehide',()=>{renderer.dispose();renderer.forceContextLoss()});
 function frame(now){
   requestAnimationFrame(frame);
-  if(document.hidden||!training||training.paused||now-lastPaint<30)return;
+  if(document.hidden||!training||(training.paused&&!dirty))return;
+  frameBudget=training.studying?(ecoLevel?96:64):(ecoLevel?47:30);
+  if(!dirty&&now-lastPaint<frameBudget)return;
   let dt=Math.min(.08,(now-lastPaint)/1000);
   lastPaint=now; elapsed+=dt;
   const s=state,r=tracks[training.route];
@@ -71,13 +134,13 @@ function frame(now){
     s.x=x;s.z=z;s.y=1.67+ground(x,z);s.pitch=.05;
   }
   const flash=clamp((pulseUntil-elapsed)/1.5,0,1)
-  flakes=flash>0 && (training.spot===2||training.activity==='seated')?3:training.flakes;
+  flakes=flash>0&&(training.spot===2||training.activity==='seated')?(ecoLevel?1:3):training.snow===false?0:ecoLevel?1:training.flakes;
   movementCues(s,flash);
   const lighting=({'清晨':.26,'日间':.05,'黄昏':.58,'夜晚':.86,'深夜':1})[training.sky]??nightValue();
-  U.night.value=mix(U.night.value,Math.max(0,lighting-flash*.22),1-Math.exp(-dt*2));
+  U.night.value=dirty?lighting:mix(U.night.value,Math.max(0,lighting-flash*.22),1-Math.exp(-dt*2));
   // A short, slow dolly and pan around the authored viewpoint. A walk in
   // progress always follows its actual route and never advances on its own.
-  if(!locked){
+  if(!locked&&!training.paused){
     viewTime+=dt*(training.calm ? .56 : 1);
     viewBlend+=((!r||training.preview?1:0)-viewBlend)*(1-Math.exp(-dt*2.4));
   }
@@ -97,7 +160,11 @@ function frame(now){
   if(!sampleStart){sampleStart=now;countFrames=0}
   countFrames++;
   if(now-sampleStart>5000){
-    if(countFrames<60)inform('slow');
+    // Reduce GPU work before falling back to the static illustration.
+    const fps=countFrames*1000/(now-sampleStart);
+    if(!ecoLevel&&fps<(training.studying?10:17)){
+      ecoLevel=1;fitResolution();dirty=true;
+    }else if(ecoLevel&&fps<6)inform('slow');
     sampleStart=now;countFrames=1;
   }
 }

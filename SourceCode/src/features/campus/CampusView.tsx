@@ -28,6 +28,11 @@ export function useCampusView(id: Routine | 'study') {
   const { state } = useApp()
   const study = id === 'study'
   const scope = study ? 'study' : 'studio'
+  const [season, chooseSeason] = useChoice(
+    scope + '.season',
+    ['跟随场景', '晴日', '落雪'] as const,
+    '跟随场景',
+  )
   const [mode, changeMode] = useChoice<CameraMode>(
     scope + '.motion',
     ['auto', 'fixed', 'light'],
@@ -60,6 +65,9 @@ export function useCampusView(id: Routine | 'study') {
     : (campusSites.find((s) => String(s[0]) === pick)?.[0] ?? defaultSite[id])
   return {
     study,
+    season,
+    chooseSeason,
+    snow: season === '落雪' || (season === '跟随场景' && study && room === 'snow'),
     room,
     chooseRoom,
     sky,
@@ -99,11 +107,14 @@ export function CampusView({
       className={css.world}
       data-campus={view.spot}
       data-sky={sky}
+      data-weather={view.snow ? 'snow' : 'clear'}
       data-room={view.study ? view.room : undefined}
       data-camera-mode={view.light ? 'light' : view.fixed ? 'fixed' : 'auto'}
     >
       <Scene
         embedded
+        snow={view.snow}
+        studying={view.study}
         sky={sky}
         activity={activity}
         pulse={pulse}
@@ -204,6 +215,15 @@ export function CampusPicker({
               </div>
             </>
           )}
+          {view.spot === 18 && <p>和平园为校园地形上的虚拟园景示意。</p>}
+          <h3>天气</h3>
+          <div className={css.list}>
+            {(['跟随场景', '晴日', '落雪'] as const).map((s) => (
+              <button key={s} aria-pressed={view.season === s} onClick={() => view.chooseSeason(s)}>
+                {s}
+              </button>
+            ))}
+          </div>
           <h3>视角</h3>
           <div className={css.list}>
             {(['auto', 'fixed', 'light'] as const).map((mode, i) => (

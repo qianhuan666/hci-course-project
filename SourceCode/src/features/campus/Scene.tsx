@@ -4,6 +4,8 @@ import css from './Grove.module.css'
 
 export function Scene({
   embedded = false,
+  snow = true,
+  studying = false,
   sky,
   activity,
   beat,
@@ -22,6 +24,8 @@ export function Scene({
   children,
 }: {
   embedded?: boolean
+  snow?: boolean
+  studying?: boolean
   sky?: string
   activity?: string
   beat?: number
@@ -68,6 +72,8 @@ export function Scene({
         spot,
         route,
         preview,
+        snow,
+        studying,
         calm,
         fixed,
         position,
@@ -97,6 +103,8 @@ export function Scene({
     beat,
     step,
     preview,
+    snow,
+    studying,
     calm,
     fixed,
   ])
@@ -109,6 +117,7 @@ export function Scene({
       data-drift={!light && !show && !fixed && !paused ? '' : undefined}
     >
       <svg
+        data-weather={snow ? 'snow' : 'clear'}
         className={css.forest}
         viewBox="0 0 800 400"
         preserveAspectRatio="xMidYMax slice"

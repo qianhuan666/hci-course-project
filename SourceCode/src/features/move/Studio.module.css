@@ -635,3 +635,56 @@
     inset: 22% 46% 5% 2%;
   }
 }
+
+.series,
+.series > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.series span {
+  font-size: 13px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-weight: 650;
+}
+.series span[data-current='true'] {
+  background: var(--primary);
+  color: white;
+}
+.series button {
+  font-size: 13px;
+  padding: 5px 9px;
+  margin-left: auto;
+}
+
+.stage[data-routine='fruit'] .coach,
+.stage[data-routine='leaves'] .coach {
+  top: 18%;
+  bottom: 5%;
+}
+.stage[data-mirror='小窗'] .location {
+  left: 8px;
+  right: auto;
+}
+.stage[data-mirror='小窗'][data-routine='beat'] .location {
+  display: none;
+}
+.stage[data-mirror='小窗'] .basket {
+  bottom: 10%;
+}
+.stage[data-routine='fruit'] .coach .demo:after,
+.stage[data-routine='leaves'] .coach .demo:after {
+  content: '';
+  position: absolute;
+  bottom: 2%;
+  left: 22%;
+  width: 56%;
+  height: 4%;
+  border-radius: 50%;
+  background: #0b263e45;
+  filter: blur(4px);
+  z-index: -1;
+}

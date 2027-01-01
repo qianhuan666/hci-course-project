@@ -136,3 +136,37 @@
   color: white;
   background: var(--primary);
 }
+
+.world[data-weather='clear'] [data-render] {
+  background: linear-gradient(#669ec3, #f0edd4);
+}
+.world[data-weather='clear'] svg path[fill='#304e60'] {
+  fill: #245b4a;
+}
+.world[data-weather='clear'] svg path[fill='#deeced'] {
+  fill: #629461;
+}
+.world[data-weather='clear'] svg path[fill='#b3ced9'] {
+  fill: #9ebd75;
+}
+.world[data-weather='clear'] svg path[fill='#e7f2fa'] {
+  fill: #efd8ac;
+}
+.world[data-weather='clear'][data-room='lake'] svg path[fill='#e7f2fa'] {
+  fill: #699fc9;
+}
+.world[data-weather='clear'] svg path[fill='#668699'] {
+  fill: #628570;
+}
+.world[data-weather='clear'] [data-render='slow']::after,
+.world [data-render='lost']::after {
+  content: '轻量景';
+  position: absolute;
+  bottom: 12px;
+  left: 14px;
+  font-size: 11px;
+  color: white;
+  background: #142a39cb;
+  padding: 4px 8px;
+  border-radius: 14px;
+}

@@ -19,10 +19,13 @@ export type Draft =
   | { type: 'sport'; value: SportDraft }
   | { type: 'timer'; value: HealthAction }
   | { type: 'memory'; value: MemoryInput[] }
-export type Support = 'rest' | 'shoulder' | 'move' | 'mood' | 'listen' | 'sleep' | 'eyes'
+export type Support =
+  'rest' | 'shoulder' | 'move' | 'mood' | 'listen' | 'sleep' | 'eyes' | 'play' | 'seated'
 export const quietReply = '好，我会安静陪着你。想说时再来。'
 export const supportText: Record<Support, string> = {
   rest: '听起来你有点累。可以先离开屏幕休息一会儿，也可以把这段时间留空。',
+  play: '想来点趣味互动？可以先看杉团示范，想停就停。',
+  seated: '坐了一段时间，可以换个姿势，试试短时舒展。',
   shoulder: '肩颈有点紧吗？如果想动一动，可以试试肩颈放松，跟做时可以随时停下。',
   move: '想出去走走，还是在原地放松一下肩颈？',
   mood: '我在听。你想说说发生了什么，还是先安静一会儿？',
@@ -38,7 +41,11 @@ function supportFor(q: string): Support | undefined {
   if (/眼睛|眼累|眼疲劳|用眼/.test(q)) return 'eyes'
   if (/没睡好|睡不好|睡眠不足|想午睡|想午休|没睡够/.test(q)) return 'sleep'
   if (/好累|累了|疲惫|有点累|很累|疲劳|困了|有点困|想休息/.test(q)) return 'rest'
-  if (/想活动|动一动|想要?(?:出去|出门|去)?(?:走一?走|散散?步)/.test(q)) return 'move'
+  if (/不想玩|不想运动|别推荐/.test(q)) return 'listen'
+  if (/久坐|坐太久|坐久了|坐得太久/.test(q)) return 'seated'
+  if (/趣味体感|体感游戏|想玩|模仿秀|想互动/.test(q)) return 'play'
+  if (/想运动|轻松活动|想活动|动一动|想要?(?:出去|出门|去)?(?:走一?走|散散?步)/.test(q))
+    return 'move'
 }
 export type Intent =
   | { type: 'support'; need: Support }

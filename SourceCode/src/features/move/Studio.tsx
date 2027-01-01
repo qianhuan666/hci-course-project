@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   Camera,
@@ -30,6 +30,9 @@ import { Cadence, pace } from '../../domain/coach'
 import { sample } from '../../domain/mirror'
 import type { Landmark } from '../../domain/posture'
 import {
+  levels,
+  copySet,
+  actionWords,
   lessons,
   routines,
   fullBody,
@@ -45,8 +48,8 @@ import { Skeleton } from './ExerciseRecognition'
 import { Results } from './Workout'
 import { Buddy } from './Mirror'
 import css from './Studio.module.css'
-import { CampusView, CampusPicker, useCampusView } from '../campus/CampusView'
-import { campusSites, studyLight, beatPeriods } from '../../domain/campusView'
+import { CampusView, CampusPicker, useCampusView, useChoice } from '../campus/CampusView'
+import { campusSites, studyLight, beatPeriods, campusSky } from '../../domain/campusView'
 
 const groups = [...new Set(routines.map((id) => lessons[id][1]))]
 const instructions: Record<Gesture, string> = {
@@ -154,6 +157,7 @@ export default function Studio() {
   const { open } = useAssistant()
   const now = useNow()
   const activity = currentActivity(state)
+  const { state: origin } = useLocation()
   const [params, setParams] = useSearchParams()
   const id = activity?.campus ?? routines.find((k) => k === params.get('routine')) ?? 'lift'
   const environment = useCampusView(id)
@@ -171,6 +175,10 @@ export default function Studio() {
   const [frame, draw] = useState<Frame>()
   const [status, setStatus] = useState<'off' | 'loading' | 'on'>('off')
   const [notice, tell] = useState('')
+  const [level, setLevel] = useChoice('games.level', levels, '标准')
+  const [showStep, demoStep] = useState<number>()
+  const routineSet = copySet(count ?? 0, level)
+  const previewing = id === 'copy' && showStep !== undefined
   const [speed, tempo] = useState(1)
   const [mirror, resizeMirror] = useState<'小窗' | '放大' | '隐藏'>('小窗')
   const [beat, flash] = useState(0)
@@ -192,6 +200,7 @@ export default function Studio() {
       controller.current?.abort()
       controller.current = null
       tracker.current = null
+      demoStep(undefined)
       cadence.interrupt()
       draw(undefined)
       setStatus('off')
@@ -232,6 +241,12 @@ export default function Studio() {
     )
     return () => window.clearInterval(t)
   }, [id, running, speed])
+  useEffect(() => {
+    if (!previewing || showStep === undefined) return
+    const next = showStep + 1
+    const timer = setTimeout(() => demoStep(next < routineSet.length ? next : undefined), 1300)
+    return () => clearTimeout(timer)
+  }, [previewing, showStep, routineSet.length])
   function showDialog(dialog: HTMLDialogElement | null) {
     tracker.current = null
     gestures.current = new GestureControl()
@@ -241,7 +256,8 @@ export default function Studio() {
   }
   function start() {
     if (activity) return
-    tracker.current ??= new StudioTracker(id)
+    if (id === 'copy') demoStep(0)
+    tracker.current ??= new StudioTracker(id, 0, level)
     setCount(undefined)
     send({
       type: 'startActivity',
@@ -261,9 +277,10 @@ export default function Studio() {
   }
   function choose(k: Routine) {
     gestures.current = new GestureControl()
+    demoStep(undefined)
     if (k === 'heel') release()
     tracker.current = null
-    setParams({ routine: k }, { replace: true })
+    setParams({ routine: k }, { replace: true, state: origin })
     picker.current?.close()
     confirm(undefined)
     draw(undefined)
@@ -271,6 +288,7 @@ export default function Studio() {
   }
   const process = useRef<(points: readonly Landmark[], at: number) => void>(() => {})
   process.current = (points, at) => {
+    if (previewing) return
     const el = video.current
     if (
       !el ||
@@ -304,15 +322,18 @@ export default function Studio() {
     let view: StudioFrame | undefined
     if (!activity && !hands) {
       // Carry the countdown into training so there is no second wait.
-      view = (tracker.current ??= new StudioTracker(id)).update(points, at)
+      view = (tracker.current ??= new StudioTracker(id, 0, level)).update(points, at)
       if (view.ready) start()
     } else if (running && activity) {
-      const current = (tracker.current ??= new StudioTracker(id, count))
+      const current = (tracker.current ??= new StudioTracker(id, count, level))
       const old = current.count
       // Never score a pending command as a repetition.
       view = current.update(gesture ? [] : points, at, lit)
       if (view.ready && (count === undefined || view.count !== old)) {
-        if (view.count !== old) cadence.record(at)
+        if (view.count !== old) {
+          cadence.record(at)
+          if (id === 'copy' && view.count % routineSet.length === 0) demoStep(0)
+        }
         moveDraft.current = { id: activity.id, count: view.count, source: 'pose' }
         setCount(view.count)
       }
@@ -371,14 +392,16 @@ export default function Studio() {
   const view = frame?.view
   const issue = camera && !training && frame ? missingPart(frame.points, jointsFor(id)) : ''
   const guide = !pending && (!!view?.countdown || view?.lost || !!issue)
-  const hint = pending
-    ? '保持手势确认「' + instructions[pending] + '」，放下取消'
-    : notice ||
-      (status === 'loading'
-        ? '正在连接本机相机…'
-        : !running && training
-          ? '训练已暂停 · 相机已关闭'
-          : issue || view?.hint || tip)
+  const hint = previewing
+    ? '看杉团示范 · ' + actionWords[routineSet[showStep]!]
+    : pending
+      ? '保持手势确认「' + instructions[pending] + '」，放下取消'
+      : notice ||
+        (status === 'loading'
+          ? '正在连接本机相机…'
+          : !running && training
+            ? '训练已暂停 · 相机已关闭'
+            : issue || view?.hint || tip)
   const speedOptions = id === 'beat' && (
     <div className={css.options} role="group" aria-label="节拍速度">
       {['慢速', '标准', '轻快'].map((label, i) => (
@@ -420,9 +443,9 @@ export default function Studio() {
             {active ? '训练中' : '已暂停'}
           </span>
         ) : (
-          <Link to="/move">
+          <Link to={origin?.from ?? '/move'}>
             <ArrowLeft size={18} />
-            返回运动
+            {origin?.from?.startsWith('/study') ? '返回学习' : origin?.from ? '返回' : '返回运动'}
           </Link>
         )}
         <h1>{name}</h1>
@@ -457,6 +480,7 @@ export default function Studio() {
             beat={id === 'beat' && running ? beat : undefined}
             step={id === 'march' && !environment.fixed ? collected : undefined}
             paused={training && !active}
+            sky={campusSky(now)}
             night={studyLight(now) === 'night'}
           />
           {id === 'copy' && <div className={css.podium} data-lit={view?.active} />}
@@ -472,7 +496,9 @@ export default function Studio() {
               className={css.basket}
               style={{
                 left:
-                  (camera && mirror === '小窗' ? 77 : 50) + (id === 'fruit' ? shift * 17 : 0) + '%',
+                  (camera && mirror === '小窗' ? 77 : 50) +
+                  (id === 'fruit' ? shift * (camera && mirror === '小窗' ? 10 : 17) : 0) +
+                  '%',
               }}
               aria-hidden="true"
             >
@@ -569,9 +595,11 @@ export default function Studio() {
                 key={id}
                 id={id}
                 target={
-                  camera && (id === 'copy' || id === 'beat' || id === 'leaves')
-                    ? view?.target
-                    : undefined
+                  previewing
+                    ? routineSet[showStep]
+                    : camera && (id === 'copy' || id === 'beat' || id === 'leaves')
+                      ? view?.target
+                      : undefined
                 }
                 beat={running && id === 'beat' ? beat : undefined}
               />
@@ -629,7 +657,7 @@ export default function Studio() {
         </div>
         <section className={css.side}>
           {training && camera && mirror === '放大' && (id === 'copy' || id === 'beat') && (
-            <Guide id={id} target={view?.target} />
+            <Guide id={id} target={previewing ? routineSet[showStep] : view?.target} />
           )}
           <div className={css.metrics}>
             <div>
@@ -676,6 +704,28 @@ export default function Studio() {
               )}
               {currentStudy(state) && '开始后会暂停学习。'}
             </small>
+          )}
+          {id === 'copy' && (
+            <div className={css.series}>
+              <div aria-label="组合顺序">
+                {routineSet.map((t, i) => (
+                  <span key={i} data-current={i === (showStep ?? (count ?? 0) % routineSet.length)}>
+                    {actionWords[t]}
+                  </span>
+                ))}
+              </div>
+              <button
+                className="secondary"
+                disabled={previewing || (training && !active)}
+                onClick={() => {
+                  tracker.current = null
+                  draw(undefined)
+                  demoStep(0)
+                }}
+              >
+                重看示范
+              </button>
+            </div>
           )}
           {training && speedOptions}
           {camera && gestureControl}
@@ -765,6 +815,37 @@ export default function Studio() {
                 <X />
               </button>
             </header>
+            {group === '趣味挑战' && id !== 'beat' && (
+              <>
+                <h3>游戏难度</h3>
+                <div className={css.options} role="group" aria-label="游戏难度">
+                  {levels.map((v) => (
+                    <button
+                      key={v}
+                      aria-pressed={v === level}
+                      onClick={() => {
+                        setLevel(v)
+                        demoStep(undefined)
+                        tracker.current = null
+                      }}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+                <small>
+                  {id === 'copy'
+                    ? '每组 ' + routineSet.length + ' 个动作，示范时不计次。'
+                    : level === '轻松'
+                      ? '单侧练习，目标靠近身体。'
+                      : level === '标准'
+                        ? '左右交替，回位后再继续。'
+                        : id === 'fruit'
+                          ? '随机方向，增加左右移动距离。'
+                          : '随机方向，尝试不同高度。'}
+                </small>
+              </>
+            )}
             {speedOptions && (
               <>
                 <h3>节拍速度</h3>

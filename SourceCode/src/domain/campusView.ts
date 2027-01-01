@@ -4,6 +4,7 @@ import type { Routine } from './studio'
 // IDs are the authored viewpoints in Dragon7, not selectable real-world locations.
 export const campusSites = [
   [11, '图书馆'],
+  [18, '和平园'],
   [2, '水杉林'],
   [4, '紫霞湖'],
   [3, '时间广场'],
@@ -28,7 +29,7 @@ export const defaultSite: Record<Routine, Site> = {
   high: 9,
   step: 16,
   leaves: 2,
-  fruit: 10,
+  fruit: 18,
   copy: 3,
   beat: 9,
 }

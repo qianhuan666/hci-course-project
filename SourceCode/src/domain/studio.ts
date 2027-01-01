@@ -58,6 +58,20 @@ export function jointsFor(key: Routine): readonly number[] {
 export function fullBody(key: Routine) {
   return key === 'heel' || jointsFor(key)[0]! >= 23
 }
+export const levels = ['轻松', '标准', '挑战'] as const
+export type Level = (typeof levels)[number]
+const sequence: readonly Target[] = ['up', 'left', 'wide', 'right']
+export const actionWords: Record<Target, string> = {
+  up: '双手举起',
+  left: '左手',
+  wide: '展开',
+  right: '右手',
+}
+export function copySet(count: number, level: Level) {
+  const size = levels.indexOf(level) + 1
+  const start = Math.floor(count / size) * size
+  return Array.from({ length: size }, (_, i) => sequence[(start + i) % sequence.length]!)
+}
 type Points = readonly Landmark[]
 export class StudioTracker {
   private gate = new ReadyGate()
@@ -69,6 +83,7 @@ export class StudioTracker {
   constructor(
     readonly key: Routine,
     public count = 0,
+    readonly level: Level = '标准',
   ) {}
   private reset() {
     this.phase = 'base'
@@ -88,7 +103,7 @@ export class StudioTracker {
         return this.count % 2 ? 'right' : 'left'
       case 'copy':
       case 'beat':
-        return (['up', 'left', 'wide', 'right'] as const)[this.count % 4]!
+        return sequence[this.count % sequence.length]!
       case 'open':
       case 'seated':
         return 'wide'
@@ -134,7 +149,15 @@ export class StudioTracker {
     let goal: StudioFrame['goal']
     if (key === 'fruit' || key === 'bend') {
       const distance =
-        key === 'fruit' ? Math.max(0.06, Math.min(0.16, ref.width * 0.5)) : ref.width * 0.18
+        key === 'fruit'
+          ? Math.max(
+              0.06,
+              Math.min(
+                0.16,
+                ref.width * (this.level === '轻松' ? 0.3 : this.level === '挑战' ? 0.65 : 0.5),
+              ),
+            )
+          : ref.width * 0.18
       const shift = center - ref.center - (hip - ref.hip)
       rest = Math.abs(shift) < distance * 0.48
       active = shift * side > distance * 0.83
@@ -186,7 +209,13 @@ export class StudioTracker {
         hint = target === 'up' ? '双手举起' : target === 'wide' ? '双臂展开' : '举起' + dir + '手'
         if (key === 'leaves') {
           const shoulder = left ? a : b
-          const y = Math.max(0.08, shoulder.y - width * 0.38)
+          const rise =
+            this.level === '轻松'
+              ? 0.26
+              : this.level === '标准'
+                ? 0.38
+                : [0.31, 0.48, 0.4][this.count % 3]!
+          const y = Math.max(0.08, shoulder.y - width * rise)
           goal = { x: 1 - shoulder.x, y }
           active = active && (left ? l : r).y <= y
         }
@@ -200,7 +229,8 @@ export class StudioTracker {
       this.since = undefined
       if (returning) {
         this.count++
-        this.left = Math.random() < 0.5
+        if (this.level === '标准') this.left = !this.left
+        if (this.level === '挑战') this.left = Math.random() < 0.5
         this.phase = 'move'
       } else this.phase = this.phase === 'base' ? 'move' : 'return'
     }
