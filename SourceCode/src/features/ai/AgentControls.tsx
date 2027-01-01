@@ -71,7 +71,7 @@ export function AgentSettings() {
         </select>
       </label>
       <small>
-        在杉团页和首页按需显示，可单独开启杉团关怀通知。日程提醒按排期提示，免打扰时静默。
+        在杉团页和首页按需显示，可单独开启杉团关怀通知。健康计划按设定时间提醒，免打扰时静默。
       </small>
       {(profile.dismissed === dayKey(now) || (profile.deferUntil ?? 0) > now) && (
         <button

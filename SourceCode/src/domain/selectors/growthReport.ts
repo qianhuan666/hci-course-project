@@ -1,6 +1,6 @@
 import type { Activity, Snapshot } from '../model'
 import { dayKey } from '../time'
-import { midnight, DAY } from '../timetable'
+import { midnight, DAY } from '../planTime'
 
 export type PeriodDays = 7 | 30
 type Metric = 'sleep' | 'walk' | 'breaks'

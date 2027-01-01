@@ -1,7 +1,7 @@
 import { campusSession } from './campusSession'
 import { routines as studioRoutines } from './studio'
 import { profileSchema } from './agent'
-import { timetableSchema } from './timetable'
+import { timetableSchema } from './legacyTimetable'
 import { diaryEntry, fitSchema, planSchema } from './wellbeing'
 import { z } from 'zod'
 
@@ -243,7 +243,6 @@ export const snapshotSchema = z
       napAlarm: z.boolean().optional(),
       activityNotifications: z.boolean().optional(),
       planNotifications: z.boolean().optional(),
-      courseNotifications: z.boolean().optional(),
       bedNotifications: z.boolean().optional(),
       careNotifications: z.boolean().optional(),
     }),

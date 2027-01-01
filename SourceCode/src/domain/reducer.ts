@@ -12,7 +12,6 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
   draft.savedAt = stamp.now
   switch (c.type) {
     case 'agentProfile':
-    case 'timetable':
     case 'diary':
     case 'editStress':
     case 'healthPlan':

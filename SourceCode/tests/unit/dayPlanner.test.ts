@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { initialState, snapshotSchema, type Snapshot } from '../../src/domain/model'
 import { dayKey, campusTime } from '../../src/domain/time'
-import { emptyTable, slots, busySlots, overlaps } from '../../src/domain/timetable'
 import { buildDay, checkDay, defaults, reviewDay, needsShift } from '../../src/domain/dayPlanner'
 import { careOffer, observations } from '../../src/domain/guidance'
 import { profileSchema } from '../../src/domain/agent'
@@ -14,20 +13,6 @@ const now = at('09:00')
 function fixture() {
   const s = initialState()
   s.agent = profileSchema.parse({ mode: 'agent' })
-  const table = emptyTable(date)
-  table.travel = 10
-  table.courses.push({
-    id: 'a',
-    title: '数学',
-    date,
-    start: '09:30',
-    end: '11:00',
-    repeat: 'once',
-    room: '',
-    skip: [],
-    until: date,
-  })
-  s.timetable = table
   return s
 }
 function study(s: Snapshot, from: string, to: string) {
@@ -45,19 +30,32 @@ function study(s: Snapshot, from: string, to: string) {
   })
 }
 describe('当天计划与动态调整', () => {
-  it('分散两轮、午休和步行，避开课前路程与课程，采纳前复核', () => {
+  it('按对话指定的空闲时间预填，疲惫时缩短专注，采纳前不写入', () => {
+    const s = fixture()
+    const q = '今天下午有两个小时，昨晚没睡好，还要复习数据结构'
+    expect(interpret(q, now)).toMatchObject({ type: 'daily', page: 'new' })
+    const input = defaults(s, now, q)
+    expect(input).toMatchObject({
+      start: '13:00',
+      until: '15:00',
+      study: 20,
+      rest: 10,
+      goal: '复习数据结构',
+    })
+    expect(buildDay(s, now, input, false).preview).toBeDefined()
+    const short = defaults(s, now, '我只有15分钟，帮我安排学习')
+    expect(short.study + short.rest + short.movement).toBe(15)
+    expect(buildDay(s, now, short, false).preview).toBeDefined()
+    expect(s.healthPlan).toBeUndefined()
+  })
+  it('分散两轮、午休和步行，按可用时段生成，采纳前复核', () => {
     const s = fixture()
     const d = buildDay(s, now, defaults(s, now, '帮我安排全天，午休'), false).preview!
     expect(d.plan.steps).toHaveLength(6)
-    expect(d.plan.times![0]).toBe('11:00')
+    expect(d.plan.times![0]).toBe('09:05')
     expect(d.plan.times![2]).toBe('12:00')
-    expect(
-      slots(d.plan).every((slot) => busySlots(s.timetable!, date).every((x) => !overlaps(slot, x))),
-    ).toBe(true)
     expect(checkDay(s, now, d)).toBeUndefined()
     expect(s.healthPlan).toBeUndefined()
-    s.timetable!.courses[0]!.end = '11:30'
-    expect(checkDay(s, now, d)).toContain('路程冲突')
     expect(checkDay(s, at('23:58') + 180000, d)).toContain('跨日')
   })
   it('缺少空档时保留原计划，过期或越限的输入没有执行路径', () => {
@@ -74,7 +72,7 @@ describe('当天计划与动态调整', () => {
   })
   it('学习延期后保留实际时段与独立勾选，顺延其余待办', () => {
     const s = fixture()
-    const p = buildDay(s, now, defaults(s, now), false).preview!.plan
+    const p = buildDay(s, now, { ...defaults(s, now), start: '11:00' }, false).preview!.plan
     s.healthPlan = { ...p, done: [1] }
     study(s, '11:00', '12:00')
     const saved = structuredClone(s)
@@ -128,13 +126,13 @@ describe('当天计划与动态调整', () => {
   })
 })
 describe('主动关怀与画像', () => {
-  it('按可用时长提示，遵守上课、免打扰、暂停、推迟和频率限制', () => {
+  it('按可用时长提示，遵守免打扰、暂停、推迟和频率限制', () => {
     const s = fixture()
     const offer = careOffer(s, now)!
     expect(offer.actions[0]).toMatchObject({ kind: 'break', minutes: 5 })
     expect(offer.actions.some((a) => a.kind === 'study')).toBe(false)
-    expect(careOffer(s, at('09:22'))).toBeUndefined()
-    expect(careOffer(s, at('10:10'))).toBeUndefined()
+    expect(careOffer(s, at('09:22'), undefined, 0)).toBeUndefined()
+    expect(careOffer(s, at('10:10'), undefined, 4)).toBeUndefined()
     s.preferences.quietPlaces = ['library']
     expect(careOffer(s, now, 'library')).toBeUndefined()
     s.agent!.deferUntil = now + 600000
@@ -171,9 +169,9 @@ describe('主动关怀与画像', () => {
   it('计划提醒按时出现，已勾选的任务不再提醒', () => {
     const s = fixture()
     s.healthPlan = buildDay(s, now, { ...defaults(s, now), remind: true }, false).preview!.plan
-    expect(careOffer(s, at('11:00'))?.scheduled).toBe(true)
+    expect(careOffer(s, at('09:05'))?.scheduled).toBe(true)
     s.healthPlan.done = [0]
-    expect(careOffer(s, at('11:00'))).toBeUndefined()
+    expect(careOffer(s, at('09:05'))).toBeUndefined()
   })
   it('画像用自然日去重，缺失睡眠日不按零计入', () => {
     const s = fixture()
@@ -192,7 +190,7 @@ it('空档不足时只按明确选择缩短未完成的待办', () => {
   const opts = defaults(s, now)
   s.healthPlan = buildDay(s, now, opts, false).preview!.plan
   s.healthPlan.done = [0]
-  const update = { ...opts, delay: 5, until: '11:45' }
+  const update = { ...opts, delay: 5, until: '09:50' }
   expect(buildDay(s, now, update, true).issue).toContain('不足')
   const preview = buildDay(s, now, { ...update, maxDuration: 5 }, true).preview!
   expect(preview.plan.steps.map((a) => a.minutes)).toEqual([25, 5, 5])

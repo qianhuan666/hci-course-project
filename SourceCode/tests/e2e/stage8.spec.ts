@@ -110,22 +110,23 @@ test('L08 → 呼吸 → L07 摄像头未授权时可跳过并安全结束', asy
   await page.clock.fastForward(36100)
   await page.getByText('确认记录并返回学习').click()
   await page.getByText('肩颈放松', { exact: true }).click()
-  await page.getByText('站着').click()
-  const region = page.getByRole('region', { name: '肩颈放松练习' })
+  await expect(page.getByLabel('选择课程')).toHaveValue('quick')
+  await page.getByRole('button', { name: '站姿', exact: true }).click()
+  const region = page.locator('[data-grove]')
   await page.evaluate(() => {
     Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
       configurable: true,
       value: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')),
     })
   })
-  await page.getByText('开始摄像头识别').click()
+  await page.getByText('开启相机跟练').click()
   await expect(region).toContainText('未获得摄像头权限')
-  await expect(region).toContainText('本步动作 0/3 次')
-  await page.getByText('跳过本步').click()
-  await page.getByText('结束跟做').click()
+  await expect(region).toContainText('0 / 3 次')
+  await page.getByText('跳过').click()
+  await page.getByRole('button', { name: '结束', exact: true }).click()
   await expect(region).toContainText('00:00:00')
   await expect(region).toContainText('站姿')
-  await page.getByText('返回学习').click()
+  await page.getByText('放弃记录').click()
   await expect(page).toHaveURL(task)
   await page.reload()
   await page.getByRole('button', { name: '结束学习', exact: true }).click()
@@ -141,17 +142,20 @@ test('L07 摄像头识别失败时可以重试或退出，不产生虚假练习�
     })
   })
   await page.getByRole('link', { name: '肩颈放松', exact: true }).click()
-  const region = page.getByRole('region', { name: '肩颈放松练习' })
-  await page.getByText('开始摄像头识别').click()
+  const region = page.locator('[data-grove]')
+  await page.getByText('开启相机跟练').click()
   await expect(region).toContainText('未获得摄像头权限')
-  await page.getByText('重试识别').click()
+  await page.getByRole('button', { name: '继续', exact: true }).click()
   await expect(region).toContainText('未获得摄像头权限')
-  await page.getByText('结束跟做').click()
-  await expect(region).toContainText('00:00:00')
-  await page.getByText('返回学习').click()
+  await page.getByText('关闭相机 · 跟示范').click()
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  await page.clock.fastForward(22000)
+  await expect(region).toContainText('双臂展开')
+  await page.getByRole('button', { name: '暂停', exact: true }).click()
+  await page.getByText('放弃本次练习').click()
   await expect(page).toHaveURL(/#\/study$/)
   await page.getByRole('link', { name: '肩颈放松', exact: true }).click()
-  await expect(page.getByText('开始摄像头识别')).toBeVisible()
+  await expect(page.getByText('开启相机跟练')).toBeVisible()
   const stretches = await page.evaluate(
     () =>
       JSON.parse(localStorage.getItem('campus-health.snapshot') ?? '{"activities":[]}').activities,
@@ -169,9 +173,42 @@ test('L07 夜间肩颈示范和坐姿提示采用深色背景，文字保持浅�
   await expect(panel).toHaveCSS('background-color', 'rgb(32, 42, 69)')
   await page.getByRole('button', { name: '关闭坐姿提示' }).click()
   await page.getByRole('link', { name: '肩颈放松', exact: true }).click()
-  await page.getByRole('button', { name: '展开双臂' }).click()
-  const stage = page.getByRole('img', { name: /展开双臂示范/ }).locator('..')
-  await expect(stage).toHaveCSS('background-image', 'none')
-  await expect(stage).toHaveCSS('background-color', 'rgb(32, 42, 69)')
-  await expect(stage.locator('p')).toHaveCSS('color', 'rgb(255, 248, 237)')
+  await page.getByRole('button', { name: '双臂展开' }).click()
+  await expect(page.getByRole('img', { name: '双臂展开示范' })).toBeVisible()
+  const title = page.locator('[data-grove] h1')
+  await expect(title).toHaveCSS('color', 'rgb(255, 248, 237)')
+  await expect(title.locator('..')).toHaveCSS('background-color', 'rgb(41, 52, 83)')
+})
+
+test('手机学习间歇进入快速放松，三段计时只保存一次并继续原学习', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const task = await start(page)
+  await page.getByText('肩颈放松', { exact: true }).click()
+  await expect(page.getByLabel('选择课程')).toHaveValue('quick')
+  await expect(page.getByLabel('选择课程').locator('option')).toHaveCount(6)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await page.getByRole('button', { name: '开始引导' }).click()
+  await page.clock.fastForward(61000)
+  await expect(page.locator('[data-grove]')).toContainText('3 / 3 段完成')
+  await page.getByText('保存记录').click()
+  await page.getByRole('button', { name: '继续学习' }).click()
+  await expect(page).toHaveURL(task)
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const snapshot = JSON.parse(localStorage.getItem('campus-health.snapshot') ?? '{}')
+        const items = snapshot.activities.filter((a: { kind: string }) => a.kind === 'stretch')
+        return [
+          items.length,
+          items[0]?.actualSec,
+          items[0]?.campusSession.courseId,
+          snapshot.breaks.filter(
+            (b: { id: string; confirmedAt: number }) => b.confirmedAt && b.id === items[0]?.breakId,
+          ).length,
+          snapshot.runtime.activeRef?.kind,
+        ]
+      }),
+    )
+    .toEqual([1, 60, 'quick', 1, 'study'])
 })

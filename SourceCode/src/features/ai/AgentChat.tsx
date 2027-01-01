@@ -304,14 +304,14 @@ export function AgentChat({
               <Send size={19} />
             </button>
           </form>
-          {!draft && !steps && (
+          {!draft && !steps && !(agent.record && notice) && (
             <div className={css.chips}>
               {[
                 '我有点累',
                 '想活动一下',
                 '心情不太好',
                 '睡不好',
-                '帮我安排今天',
+                '帮我安排今天的健康计划',
                 '查今天的记录',
               ].map((q) => (
                 <button key={q} onClick={() => submit(q)}>

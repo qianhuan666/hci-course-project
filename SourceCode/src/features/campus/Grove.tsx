@@ -1,6 +1,6 @@
 import { readDraft, storeDraft, clearDraft } from '../../app/campusDraft'
 import { countable } from '../../domain/campusTracker'
-import { acceptSteps } from '../../domain/campusSession'
+import { acceptSteps, followDemo, recordReps } from '../../domain/campusSession'
 import { CheckIn, CourseAdvice, SkipList } from './Feedback'
 import { Motion } from './Motion'
 import { useState, useEffect } from 'react'
@@ -73,8 +73,11 @@ export default function Grove({ type }: { type: Module | 'explore' }) {
             <Link key={key} to={path} state={{ from: '/rest/grove' }}>
               <Icon />
               <span>
-                <b>{title}</b>
-                <small>{desc}</small>
+                <b>{key === 'stretch' ? '肩颈放松' : title}</b>
+                <small>
+                  {key === 'stretch' ? '杉境舒展 · ' : ''}
+                  {desc}
+                </small>
               </span>
               <ChevronRight />
             </Link>
@@ -105,7 +108,7 @@ export function Practice({
   )
   const study = currentStudy(state)
   const back =
-    location.state?.from ??
+    (location.state?.from === location.pathname ? undefined : location.state?.from) ??
     (type === 'walk'
       ? '/move'
       : type === 'breathe'
@@ -148,7 +151,23 @@ export function Practice({
     walk = type === 'walk',
     wake = type === 'wake'
   const route = paths.find((r) => r.id === o.route) ?? paths[0]!
+  const quick = type === 'stretch' && o.course === 'quick'
   const plan = coursePlan(type, o)
+  const previewActions =
+    !run && !walk && !breath ? (
+      <div className={css.choices}>
+        {plan.map((s, i) => (
+          <button
+            className="secondary"
+            key={i}
+            aria-pressed={i === preview}
+            onClick={() => previewStep(i)}
+          >
+            {s.name}
+          </button>
+        ))}
+      </div>
+    ) : null
   const active = run?.status === 'playing',
     review = run?.status === 'review'
   const saved =
@@ -182,7 +201,8 @@ export function Practice({
   )
   const total = run ? duration(run) : plan.reduce((n, p) => n + p.sec, 0)
   const elapsed = run ? Math.floor(totalMs(run) / 1000) : 0
-  const progress = run?.data.progress ?? p.ms / (p.sec * 1000)
+  const progress =
+    run?.data.progress ?? (p.target ? (p.count ?? 0) / p.target : p.ms / (p.sec * 1000))
   function forget() {
     discard(undefined)
     clearDraft()
@@ -210,6 +230,10 @@ export function Practice({
       seated: o.seated,
       cycle: breath ? o.cycle : undefined,
       route: walk ? route.id : undefined,
+    }
+    if (quick && source === 'pose') {
+      for (const segment of data.segments)
+        if (countable.includes(segment.move ?? 0)) segment.target = 3
     }
     const run = createRun(data, clock.now(), study?.id, tour)
     if (source !== 'timer') {
@@ -270,14 +294,7 @@ export function Practice({
     set((r) => {
       if (!r || r.status !== 'playing' || r.index !== run?.index || !r.tracking) return r
       if (!ready) return wake || r.since === null ? r : { ...r, since: null }
-      const old = r.data.segments[r.index]!
-      if (old.count !== null && !count && r.since !== null) return r
-      const next = structuredClone(r)
-      const entry = next.data.segments[next.index]!
-      entry.source = 'pose'
-      entry.count = (entry.count ?? 0) + count
-      next.since ??= at
-      return next
+      return recordReps(r, at, count)
     })
   }
   useEffect(() => {
@@ -369,9 +386,10 @@ export function Practice({
           sequence={run?.index ?? 0}
           move={p.move ?? 17}
           step={step}
-          fail={() => {
+          fail={(reason) => {
             update('pause')
-            note('相机不可用，可切换为仅计时，或点击继续重试。')
+            const cause = reason === 'denied' && !walk ? '未获得摄像头权限' : '相机不可用'
+            note(cause + '，可切换为' + (walk ? '仅计时' : '示范计时') + '，或点击继续重试。')
           }}
         />
       )}
@@ -393,7 +411,8 @@ export function Practice({
       )}
       {active && p.count !== null && !walk && (
         <div className={css.feedback} key={p.count}>
-          {['✦ 灯火', '❄ 落雪', '◎ 湖光', '✧ 星图', '✦ 窗灯'][p.spot]} · {p.count} 组
+          {['✦ 灯火', '❄ 落雪', '◎ 湖光', '✧ 星图', '✦ 窗灯'][p.spot]} · {p.count}{' '}
+          {p.target ? '次' : '组'}
         </div>
       )}
       {p.move !== undefined && p.move > 0 && (
@@ -420,10 +439,11 @@ export function Practice({
           </button>
         ) : (
           <Link to={back}>
-            <ArrowLeft size={18} /> 返回
+            <ArrowLeft size={18} />{' '}
+            {type === 'stretch' && back.startsWith('/study') ? '返回学习' : '返回'}
           </Link>
         )}
-        <span>{title}</span>
+        <span>{type === 'stretch' ? '肩颈放松' : title}</span>
         <div>
           <button className="secondary" onClick={() => toggle(!light)}>
             {light ? '启用雪景' : '轻量静景'}
@@ -435,6 +455,11 @@ export function Practice({
         <section className={css.card}>
           <h1>{run.tour ? '游览结束' : saved ? '已保存' : '本次练习'}</h1>
           <strong>{timerText(elapsed)}</strong>
+          {type === 'stretch' && (
+            <small>
+              {run.data.seated ? '坐姿' : '站姿'} · {quick ? '快速放松' : title}
+            </small>
+          )}
           <p>
             {run.tour
               ? '自动游览不计入运动记录。'
@@ -474,7 +499,7 @@ export function Practice({
               <p>
                 {run.data.segments
                   .filter((s) => s.count !== null)
-                  .map((s) => s.name + ' ' + s.count + (walk ? ' 步' : ' 组'))
+                  .map((s) => s.name + ' ' + s.count + (walk ? ' 步' : quick ? ' 次' : ' 组'))
                   .join(' · ')}
               </p>
               {!saved && elapsed > 0 && <CheckIn type={type} answer={after} change={post} />}
@@ -507,12 +532,21 @@ export function Practice({
       ) : (
         <div className={css.layout}>
           {scene}
-          <div className={css.card}>
+          <div
+            className={css.card}
+            data-stretch-setup={type === 'stretch' && !run ? '' : undefined}
+          >
             {!run ? (
               <>
-                <small>南京理工大学 · 冬日校园</small>
+                {type !== 'stretch' && <small>南京理工大学 · 冬日校园</small>}
                 <h1>{title}</h1>
-                <p>{modules[type][1]}</p>
+                <p>
+                  {quick
+                    ? plan.some((s) => countable.includes(s.move ?? 0))
+                      ? '每段相机跟练 3 次，或跟示范 20 秒。'
+                      : '跟随示范，每段 20 秒。'
+                    : modules[type][1]}
+                </p>
                 {draft &&
                   draft.run.studyId === study?.id &&
                   !state.activities.some(
@@ -537,16 +571,6 @@ export function Practice({
                       </div>
                     </div>
                   )}
-                {suggest && type === 'stretch' && (
-                  <CourseAdvice
-                    pick={(course) => {
-                      patch({ course })
-                      previewStep(0)
-                      show(false)
-                    }}
-                    hide={() => show(false)}
-                  />
-                )}
                 <OptionsPanel
                   type={type}
                   o={o}
@@ -556,6 +580,45 @@ export function Practice({
                     trial(undefined)
                   }}
                 />
+                {!walk && !breath && (
+                  <>
+                    {quick ? (
+                      previewActions
+                    ) : (
+                      <details>
+                        <summary>
+                          {plan.length} 段 · 约 {total / 60} 分钟 · 查看动作
+                        </summary>
+                        {previewActions}
+                      </details>
+                    )}
+                    <p>
+                      {!quick && p.name + ' · '}
+                      {instruction}
+                      {type === 'stretch' && (
+                        <small>
+                          {' '}
+                          {countable.includes(p.move ?? 0)
+                            ? quick
+                              ? null
+                              : '支持相机计组'
+                            : '仅示范'}
+                        </small>
+                      )}
+                    </p>
+                  </>
+                )}
+                {suggest && type === 'stretch' && (
+                  <CourseAdvice
+                    selected={o.course}
+                    pick={(course) => {
+                      patch({ course })
+                      previewStep(0)
+                      show(false)
+                    }}
+                    hide={() => show(false)}
+                  />
+                )}
                 {breath && (
                   <>
                     <Choices
@@ -605,50 +668,24 @@ export function Practice({
                     </p>
                   </>
                 )}
-                {!walk && !breath && (
-                  <>
-                    <details>
-                      <summary>
-                        {plan.length} 段 · 约 {total / 60} 分钟 · 查看动作
-                      </summary>
-                      <div className={css.choices}>
-                        {plan.map((s, i) => (
-                          <button
-                            className="secondary"
-                            key={i}
-                            aria-pressed={i === preview}
-                            onClick={() => previewStep(i)}
-                          >
-                            {s.name}
-                          </button>
-                        ))}
-                      </div>
-                    </details>
-                    <p>
-                      {p.name} · {instruction}
-                      {type === 'stretch' && (
-                        <small>
-                          {' '}
-                          {countable.includes(p.move ?? 0) ? '支持相机计组' : '仅示范'}
-                        </small>
-                      )}
-                    </p>
-                  </>
-                )}
                 {type === 'stretch' && (
                   <>
                     <SkipList
                       excluded={o.excluded ?? []}
                       update={(excluded) => patch({ excluded })}
                     />
-                    <CheckIn type={type} before answer={before} change={pre} />
+                    <details>
+                      <summary>练习前的紧绷感 · {before ?? '选填'}</summary>
+                      <CheckIn type={type} before answer={before} change={pre} />
+                    </details>
+                    {study && <small>练习期间暂停学习计时，保存后计入学习间歇。</small>}
                   </>
                 )}
                 {!breath && !walk && plan.some((s) => countable.includes(s.move ?? 0)) && (
                   <>
                     <small>
                       可选相机辅助，仅本机识别。请让{wake && !o.seated ? '全身' : '头肩、手臂'}
-                      入镜。仅示范的段落不计组。
+                      入镜。{!quick && '仅示范的段落不计组。'}
                     </small>
                   </>
                 )}
@@ -715,18 +752,17 @@ export function Practice({
                 </small>
                 <h1>{breath && active ? instruction : p.name}</h1>
                 <strong>
-                  {timerText(
-                    run.data.destination
-                      ? elapsed
-                      : breath
-                        ? total - elapsed
-                        : Math.ceil(p.sec - p.ms / 1000),
-                  )}
+                  {p.target
+                    ? (p.count ?? 0) + ' / ' + p.target + ' 次'
+                    : timerText(
+                        run.data.destination
+                          ? elapsed
+                          : breath
+                            ? total - elapsed
+                            : Math.ceil(p.sec - p.ms / 1000),
+                      )}
                 </strong>
-                <progress
-                  value={breath ? elapsed : walk ? progress : p.ms}
-                  max={breath ? total : walk ? 1 : p.sec * 1000}
-                />
+                <progress value={breath ? elapsed : progress} max={breath ? total : 1} />
                 {walk && (
                   <>
                     <p>
@@ -822,7 +858,7 @@ export function Practice({
                         onClick={() => {
                           enable(false)
                           note('已切换为示范计时')
-                          set({ ...run, tracking: false, since: active ? clock.now() : null })
+                          set(followDemo(run, clock.now()))
                         }}
                       >
                         关闭相机 · 跟示范

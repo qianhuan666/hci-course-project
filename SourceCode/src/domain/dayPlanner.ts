@@ -2,7 +2,7 @@ import type { Snapshot } from './model'
 import { activeMemories, defaultProfile, type Reaction } from './agent'
 import { type HealthAction, type HealthPlan, planSchema } from './wellbeing'
 import { dayKey, campusTime, timeOf } from './time'
-import { emptyTable, busySlots, overlaps, slots, midnight, DAY, type Slot } from './timetable'
+import { slots, midnight, DAY, freeMinutes, type Slot } from './planTime'
 import { dailySummary, isMove } from './selectors'
 import { goalsAt, weeklyMovement } from './selectors/progress'
 import { usageDay } from './selectors/usage'
@@ -17,13 +17,6 @@ export const paceText: Record<Reaction, string> = {
 }
 export function todayPlan(s: Snapshot, now: number) {
   return s.healthPlan?.date === dayKey(now) ? s.healthPlan : undefined
-}
-export function activeBlocks(s: Snapshot, date: string) {
-  return s.timetable ? busySlots(s.timetable, date) : []
-}
-export function overlapsClass(s: Snapshot, p: HealthPlan, i: number) {
-  const span = p.times && slots(p)[i]
-  return !!span && activeBlocks(s, p.date).some((b) => overlaps(span, b))
 }
 // Match actual time within a scheduled block only. A check mark never creates a timed record.
 export function recordedDuring(s: Snapshot, p: HealthPlan, now: number): number[] {
@@ -95,9 +88,7 @@ export function needsShift(s: Snapshot, now: number) {
   const p = todayPlan(s, now)
   if (!p?.times) return false
   const actual = recordedDuring(s, p, now)
-  return slots(p).some(
-    (slot, i) => !p.done.includes(i) && !actual[i] && (slot.end <= now || overlapsClass(s, p, i)),
-  )
+  return slots(p).some((slot, i) => !p.done.includes(i) && !actual[i] && slot.end <= now)
 }
 export type DayInput = {
   rhythm?: Rhythm
@@ -156,7 +147,9 @@ export function defaults(s: Snapshot, now: number, request = ''): DayInput {
     /没睡好|很累|有点累|困了/.test(request) ||
     (energy !== undefined && energy <= 2)
   const explicitEvening = /晚上|晚间/.test(request) && !/不想晚上|晚上不|不要晚上/.test(request)
-  const afternoon = /安排(?:一下)?下午|下午的安排/.test(request)
+  const budget = freeMinutes(request)
+  const afternoon =
+    /安排(?:一下)?下午|下午的安排/.test(request) || (!!budget && request.includes('下午'))
   const evening = explicitEvening || (!afternoon && !!pref && /晚上|晚间/.test(pref.text))
   const earliest = Math.min(
     midnight(date) + DAY - minute,
@@ -171,15 +164,23 @@ export function defaults(s: Snapshot, now: number, request = ''): DayInput {
     !target.paused &&
     (target.current.unit === 'count' ? weekly.count : weekly.seconds / 60) >= target.current.target
   const noExtra = pace === '不符合习惯'
-  return {
-    goal: (focus ?? goal?.text ?? '自主学习').slice(0, 60),
-    start: afternoon && timeOf(earliest) < '13:00' ? '13:00' : timeOf(earliest),
-    until: afternoon
-      ? '18:00'
-      : s.preferences.closeTime?.match(/^(?:[01]\d|2[0-3]):[0-5]\d$/) &&
-          s.preferences.closeTime > '17:00'
-        ? s.preferences.closeTime
-        : '23:59',
+  const from = Math.max(
+    earliest,
+    afternoon ? campusTime(date + 'T13:00') : budget && evening ? campusTime(date + 'T19:00') : 0,
+  )
+  const cutoff = afternoon
+    ? '18:00'
+    : s.preferences.closeTime?.match(/^(?:[01]\d|2[0-3]):[0-5]\d$/) &&
+        s.preferences.closeTime > '17:00'
+      ? s.preferences.closeTime
+      : '23:59'
+  const until = budget
+    ? timeOf(Math.min(from + budget * minute, campusTime(date + 'T' + cutoff)))
+    : cutoff
+  const input: DayInput = {
+    goal: (focus || goal?.text || '自主学习').slice(0, 60),
+    start: timeOf(from),
+    until,
     delay: 15,
     rounds: /全天|一整天/.test(request) && timeOf(now) < '16:00' && !evening && !noExtra ? 2 : 1,
     nap:
@@ -199,6 +200,22 @@ export function defaults(s: Snapshot, now: number, request = ''): DayInput {
     evening,
     remind: todayPlan(s, now)?.foregroundReminder ?? false,
   }
+  if (budget) {
+    const room = Math.max(
+      0,
+      Math.floor((campusTime(date + 'T' + until) - from) / minute) - input.nap,
+    )
+    if ((input.study + input.rest) * input.rounds > room) input.rounds = 1
+    if (!time && input.study + input.rest > room) {
+      input.rest = Math.min(input.rest, Math.floor(room / 4))
+      input.study = room - input.rest
+    }
+    input.movement = Math.min(
+      input.movement,
+      Math.max(0, room - (input.study + input.rest) * input.rounds),
+    )
+  }
+  return input
 }
 export type Preview = {
   plan: HealthPlan
@@ -230,13 +247,7 @@ export function buildDay(
   if (shift && !prior) return { issue: '今天还没有计划，请先生成。' }
   if (shift && (!Number.isInteger(delay) || delay < 0 || delay > 360))
     return { issue: '请填写 0 至 360 分钟的延期时间。' }
-  const table = s.timetable ?? emptyTable(date)
-  const blocks = busySlots(table, date)
-  const reasons = [
-    table.courses.length
-      ? '按课表避开课程和每次课前 ' + table.travel + ' 分钟路程。'
-      : '暂无课表，暂按可用时段安排。',
-  ]
+  const reasons = ['按你确认的可用时段安排学习、运动和休息。']
   const profile = s.agent ?? defaultProfile
   const summary = dailySummary(s, now)
   const locked: number[] = []
@@ -249,7 +260,7 @@ export function buildDay(
     if (!shift && locked.length)
       return { issue: '已有勾选或执行记录，请使用“顺延待办”保留这些安排。' }
     if (shift && locked.length && !prior.times)
-      return { issue: '已勾选的计划没有原始时段，请先在日程中排期。' }
+      return { issue: '已勾选的计划没有原始时段，请在健康计划中核对进度后重新规划。' }
   }
   const tasks: HealthAction[] = []
   const targets = new Map<number, number>()
@@ -339,15 +350,10 @@ export function buildDay(
     if (shift && prev) cursor = Math.max(cursor, prev.start + delay * minute)
     if (!shift && a.kind === 'study' && evening) cursor = Math.max(cursor, at('19:00'))
     const span = a.minutes * minute
-    const gapAt = (start: number) => {
-      let at = start
-      for (const block of blocks) if (overlaps({ start: at, end: at + span }, block)) at = block.end
-      return at
-    }
     const preferred = targets.get(i)
-    const next = gapAt(Math.max(cursor, preferred ?? 0))
+    const next = Math.max(cursor, preferred ?? 0)
     const remaining = tasks.slice(i).reduce((n, x) => n + x.minutes * minute, 0)
-    cursor = preferred && a.kind !== 'nap' && next + remaining > end ? gapAt(cursor) : next
+    cursor = preferred && a.kind !== 'nap' && next + remaining > end ? cursor : next
     if (!shift && a.kind === 'nap' && cursor + span > at('14:30'))
       return { issue: '午间没有足够空档，请缩短午休或填 0 跳过。' }
     if (cursor + span > end) return { issue: noRoom }
@@ -388,6 +394,5 @@ export function checkDay(s: Snapshot, now: number, d: Preview) {
       slot.end > d.until
     )
       return '时段已过或超出截止时间，请修改时间。'
-    if (overlapsClass(s, p, i)) return '第 ' + (i + 1) + ' 段与课程或路程冲突，请调整时间。'
   }
 }

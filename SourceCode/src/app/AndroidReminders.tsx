@@ -41,10 +41,9 @@ const categories = {
   activity: ['activityNotifications', '运动与折返提醒', '定时运动结束或往返步行到达折返点时提醒。'],
   plan: [
     'planNotifications',
-    '今日日程通知',
+    '今日健康计划通知',
     '仅提醒勾选了提醒的计划，专注、午休和免打扰期间暂停。',
   ],
-  course: ['courseNotifications', '课程出发提醒', '按课表中的课前预留时间提醒。'],
   bed: ['bedNotifications', '睡前收尾通知', '按休息页设置的每日收尾时间提醒。'],
   care: [
     'careNotifications',
@@ -222,9 +221,9 @@ export function SystemSettings() {
       <h2>{isAndroid ? '安卓系统提醒' : '桌面通知'}</h2>
       <small>
         {isAndroid
-          ? '请在手机系统中允许锁屏通知。课表与睡前提醒每次打开时更新未来 7 天，重启后恢复未到期提醒。系统勿扰、省电或强行停止可能影响送达。'
+          ? '请在手机系统中允许锁屏通知。睡前提醒每次打开时更新未来 7 天，重启后恢复未到期提醒。系统勿扰、省电或强行停止可能影响送达。'
           : '请保留此标签页。切到后台时可接收桌面通知，关闭页面或浏览器休眠后可能无法送达。'}
-        通知不显示课程名、地点或健康记录。
+        通知不显示计划内容、地点或健康记录。
       </small>
       {(Object.keys(categories) as Category[]).map((type) => (
         <ReminderSwitch key={type} type={type} inSettings />
@@ -309,11 +308,9 @@ export function ReminderSwitch({
   const missing =
     type === 'bed' && !state.preferences.closeTime
       ? '请先在休息页设置每日收尾时间。'
-      : type === 'course' && !state.timetable?.courses.length
-        ? '请先在课表中添加课程。'
-        : type === 'care' && !state.agent?.care
-          ? '请先开启上方的空档关怀建议。'
-          : undefined
+      : type === 'care' && !state.agent?.care
+        ? '请先开启上方的空档关怀建议。'
+        : undefined
   const message =
     error || failed
       ? '暂时无法设置系统提醒，请另设闹钟。'

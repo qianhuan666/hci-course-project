@@ -12,7 +12,7 @@ export function Camera({
   move: number
   sequence: number
   step: (count: number, ready: boolean, hint: string) => void
-  fail: () => void
+  fail: (reason: import('../../ports').CameraFailure) => void
 }) {
   const tracker = useRef<Combination | null>(null)
   useEffect(() => {
@@ -37,8 +37,8 @@ export function Camera({
           const f = tracker.current!.update(points, at)
           callback.current.step(f.increment, f.ready, f.hint)
         },
-        () => {
-          if (!control.signal.aborted) callback.current.fail()
+        (reason) => {
+          if (!control.signal.aborted) callback.current.fail(reason)
         },
       )
     })

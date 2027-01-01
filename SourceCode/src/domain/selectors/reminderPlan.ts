@@ -3,8 +3,8 @@ import { defaultProfile } from '../agent'
 import type { Place, Snapshot } from '../model'
 import { activePath, isMove, currentActivity, currentReminder, prefersQuiet } from './index'
 import { elapsedMs, dayKey, campusTime, timeOf } from '../time'
-import { lessons, plusDays, slots, available } from '../timetable'
-import { overlapsClass, todayPlan, recordedDuring } from '../dayPlanner'
+import { plusDays, slots } from '../planTime'
+import { todayPlan, recordedDuring } from '../dayPlanner'
 import { careOffer } from '../guidance'
 
 export type ReminderPlan = {
@@ -60,7 +60,7 @@ export function reminderPlan(
 }
 
 export type ExtraReminder = {
-  kind: 'plan' | 'course' | 'bed' | 'care' | 'turn'
+  kind: 'plan' | 'bed' | 'care' | 'turn'
   session: string
   due: number
   expires: number
@@ -73,8 +73,7 @@ export const descriptions: Record<SystemReminder['kind'], [string, string]> = {
   break: ['短休结束了', '轻触返回，继续刚才的任务。'],
   activity: ['运动计时到点', '轻触查看进度并核对记录。'],
   turn: ['步行折返提醒', '已到预计折返时间，请按实际情况决定。'],
-  plan: ['日程提醒', '有一项安排即将开始或已到时间，轻触查看。'],
-  course: ['课程提醒', '下一节课快开始了，请查看课表。'],
+  plan: ['健康计划提醒', '有一项安排即将开始或已到时间，轻触查看。'],
   bed: ['睡前收尾提醒', '轻触打开睡前收尾。'],
   care: ['杉团提醒', '有一条日常建议，轻触查看。'],
 }
@@ -88,7 +87,6 @@ export function additionalReminders(
   const p = state.preferences
   const list: ExtraReminder[] = []
   const today = dayKey(now)
-  const table = state.timetable
   const a = currentActivity(state)
   const quiet = state.windDowns[0]?.quietUntil ?? 0
   const timer = reminderPlan(state, place, now)
@@ -130,14 +128,7 @@ export function additionalReminders(
     const recorded = recordedDuring(state, plan, now)
     for (const [i, slot] of slots(plan).entries()) {
       const due = Math.max(slot.start, pausedUntil)
-      if (
-        busyAt(due) ||
-        recorded[i] ||
-        plan.done.includes(i) ||
-        overlapsClass(state, plan, i) ||
-        held(due) ||
-        due >= slot.end
-      )
+      if (busyAt(due) || recorded[i] || plan.done.includes(i) || held(due) || due >= slot.end)
         continue
       if (
         state.agent?.lastPrompt?.key ===
@@ -149,19 +140,6 @@ export function additionalReminders(
   }
   for (let offset = 0; offset < horizon; offset++) {
     const date = plusDays(today, offset)
-    if (table && p.courseNotifications) {
-      for (const lesson of lessons(table, date)) {
-        const due = lesson.start - table.travel * minute
-        if (due < quiet || (a?.kind === 'nap' && busyAt(due))) continue
-        add(
-          'course',
-          due,
-          Math.min(lesson.end, lesson.start + 5 * minute),
-          'course-' + lesson.start,
-          busyAt(due) || prefersQuiet(state, place, due),
-        )
-      }
-    }
     if (p.bedNotifications && p.closeTime && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.closeTime)) {
       const due = campusTime(date + 'T' + p.closeTime)
       const last = state.windDowns[0]
@@ -189,8 +167,6 @@ export function additionalReminders(
         timeOf(due) >= '22:30'
       )
         continue
-      const gap = table && available(table, due)
-      if (gap && (gap.inClass || (gap.minutes ?? 60) < 5)) continue
       const offer = careOffer(state, due, place)
       if (offer?.scene === 'support' || (offer && state.agent?.lastPrompt?.key === offer.key))
         continue
@@ -224,38 +200,22 @@ export function notificationTarget(
   now: number,
 ) {
   if (!session) return
-  if (kind === 'plan' || kind === 'course') {
-    const table = state.timetable
-    if (kind === 'plan') {
-      const plan = todayPlan(state, now)
-      if (
-        !state.preferences.planNotifications ||
-        !plan?.foregroundReminder ||
-        !plan.times ||
-        !slots(plan).some(
-          (slot, i) =>
-            'plan-' + slot.start === session &&
-            !plan.done.includes(i) &&
-            !overlapsClass(state, plan, i) &&
-            slot.start <= now &&
-            slot.end > now,
-        )
-      )
-        return
-    } else if (
-      !state.preferences.courseNotifications ||
-      !table ||
-      ![dayKey(now), plusDays(dayKey(now), 1)].some((d) =>
-        lessons(table, d).some(
-          (l) =>
-            'course-' + l.start === session &&
-            l.start - table.travel * minute <= now &&
-            Math.min(l.end, l.start + 5 * minute) > now,
-        ),
+  if (kind === 'plan') {
+    const plan = todayPlan(state, now)
+    if (
+      !state.preferences.planNotifications ||
+      !plan?.foregroundReminder ||
+      !plan.times ||
+      !slots(plan).some(
+        (slot, i) =>
+          'plan-' + slot.start === session &&
+          !plan.done.includes(i) &&
+          slot.start <= now &&
+          slot.end > now,
       )
     )
       return
-    return '/today/schedule'
+    return '/agent?tab=plan'
   }
   if (kind === 'bed')
     return state.preferences.bedNotifications &&

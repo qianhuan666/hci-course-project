@@ -1,10 +1,10 @@
 import { carePreferences, careTiming } from './carePreferences'
 import type { Place, Snapshot } from './model'
 import { dayKey, timeOf } from './time'
-import { available, emptyTable, slots, midnight, DAY } from './timetable'
+import { slots, midnight, DAY } from './planTime'
 import { activePath, dailySummary, isMove, prefersQuiet, studySeconds } from './selectors'
 import { goalsAt } from './selectors/progress'
-import { todayPlan, overlapsClass, recordedDuring } from './dayPlanner'
+import { todayPlan, recordedDuring } from './dayPlanner'
 import { activeMemories, defaultProfile } from './agent'
 import { examActive, type HealthAction } from './wellbeing'
 
@@ -66,16 +66,12 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
     (typeof pause === 'number' && pause > now)
   )
     return
-  const gap = available(s.timetable ?? emptyTable(date), now, limit)
-  if (gap.inClass || gap.minutes === 0) return
+  if (limit === 0) return
   const plan = todayPlan(s, now)
   const schedule = plan?.times ? slots(plan) : []
   const active = schedule.findIndex((r) => r.start <= now && now < r.end)
   const next = schedule.find((r) => r.start > now)
-  const free = Math.min(
-    gap.minutes ?? Infinity,
-    next ? Math.floor((next.start - now) / 60000) : Infinity,
-  )
+  const free = Math.min(limit ?? Infinity, next ? Math.floor((next.start - now) / 60000) : Infinity)
   const actions: HealthAction[] = []
   let reason: string, key: string
   let basis = ''
@@ -85,20 +81,16 @@ export function careOffer(s: Snapshot, now: number, place?: Place, limit?: numbe
     if (
       !plan.foregroundReminder ||
       plan.done.includes(active) ||
-      overlapsClass(s, plan, active) ||
       recordedDuring(s, plan, now)[active]
     )
       return
     key = date + '-plan-' + plan.times![active] + '-' + a.kind
-    reason = '日程到了 · ' + plan.times![active] + ' – ' + timeOf(schedule[active]!.end)
+    reason = '健康计划到了 · ' + plan.times![active] + ' – ' + timeOf(schedule[active]!.end)
     const remaining = Math.ceil((schedule[active]!.end - now) / 60000)
     actions.push({ ...a, minutes: Math.min(a.minutes, remaining) })
   } else {
     if (!p.care || timeOf(now) < '07:00' || timeOf(now) >= '22:30' || free < 5) return
-    key =
-      gap.next && gap.minutes !== undefined && gap.minutes <= 90
-        ? date + '-lesson-' + gap.next.start
-        : date + '-gap-' + Math.floor(Number(timeOf(now).slice(0, 2)) / 3)
+    key = date + '-gap-' + Math.floor(Number(timeOf(now).slice(0, 2)) / 3)
     const fact = healthFacts(s, now)[0]
     const pref = carePreferences(s, now)
     const summary = dailySummary(s, now)

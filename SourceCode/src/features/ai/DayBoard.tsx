@@ -16,7 +16,6 @@ import {
   type Preview,
 } from '../../domain/dayPlanner'
 import { dayKey, timeOf, campusTime } from '../../domain/time'
-import { emptyTable, lessons } from '../../domain/timetable'
 import { activePath } from '../../domain/selectors'
 import { CampusHeader } from '../../ui/Campus'
 import campus from '../../ui/Campus.module.css'
@@ -26,7 +25,7 @@ export default function DayBoard() {
   const now = useNow()
   return (
     <div className={campus.page}>
-      <CampusHeader title="每日规划" now={now} />
+      <CampusHeader title="今日健康计划" now={now} />
       <Board key={dayKey(now)} now={now} />
     </div>
   )
@@ -52,7 +51,7 @@ function Board({ now }: { now: number }) {
   const [input, setInput] = useState<DayInput>(() => {
     if (preview?.plan.date === date) return preview.input
     const initial = defaults(state, now, q)
-    if (prior) initial.start = timeOf(now)
+    if (prior && shift) initial.start = timeOf(now)
     const m = /(?:延长|延期|推迟|顺延)(?:了)?\s*(\d+|半)\s*(?:个)?(小时|分钟)/.exec(q)
     if (m) initial.delay = (m[1] === '半' ? 0.5 : Number(m[1])) * (m[2] === '小时' ? 60 : 1)
     if (recover)
@@ -72,8 +71,6 @@ function Board({ now }: { now: number }) {
   const [undoFailed, failUndo] = useState(false)
   const ref = useRef<HTMLElement>(null)
   const busy = useRef(false)
-  const table = state.timetable ?? emptyTable(date)
-  const courses = lessons(table, date)
   const saved =
     receipt &&
     JSON.stringify(receipt.plan) === JSON.stringify(state.healthPlan) &&
@@ -134,7 +131,7 @@ function Board({ now }: { now: number }) {
     <>
       <div className={css.bar}>
         <Link to="/today">返回首页</Link>
-        <Link to="/today/schedule">日程课表</Link>
+        <Link to="/agent?tab=plan">我的健康计划</Link>
         <Link to="/agent/review">每日复盘</Link>
       </div>
       <div className={css.layout}>
@@ -148,7 +145,7 @@ function Board({ now }: { now: number }) {
                   ? '保留已完成项，待办每项最多 20 分钟。'
                   : '按恢复日生成轻量安排。'
                 : '已保留原有草稿，可修改后重新生成。'}
-              确认前不会改变日程。
+              确认前不会改变健康计划。
             </p>
           )}
           {q && <p>你的要求 · {q}</p>}
@@ -296,35 +293,20 @@ function Board({ now }: { now: number }) {
               />
             </label>
           </div>
-          {shift && <small>按原时段与最早开始中较晚的时间顺延。填 0 只避开已过时段和课表。</small>}
+          {shift && <small>按原时段与最早开始中较晚的时间顺延。填 0 只避开已过时段。</small>}
           <label className={css.check}>
             <input
               type="checkbox"
               checked={input.remind}
               onChange={(e) => change({ remind: e.target.checked })}
             />
-            {isAndroid ? '开启本次日程提醒' : '开启本次日程的应用内提醒'}
+            {isAndroid ? '开启本次健康计划提醒' : '开启本次健康计划的应用内提醒'}
           </label>
           {input.remind && <ReminderSwitch type="plan" />}
-          <small>日程保存后生效，专注、午休和免打扰时暂停。系统通知可在设置中单独开启。</small>
+          <small>健康计划保存后生效，专注、午休和免打扰时暂停。系统通知可在设置中单独开启。</small>
           <button onClick={generate}>{shift ? '预览顺延' : '生成今日安排'}</button>
           {message && <p role="status">{message}</p>}
           {activePath(state) && <Link to={activePath(state)!}>当前有计时，排期不会结束它 →</Link>}
-          <div className={css.divider}>
-            <h3>固定课表 · 课前预留 {table.travel} 分钟</h3>
-            {courses.length ? (
-              courses.map((c) => (
-                <div className={css.bar} key={c.course.id}>
-                  <b>{c.course.title}</b>
-                  <span>
-                    {timeOf(c.start)} – {timeOf(c.end)}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <Link to="/today/schedule">暂无课程，去添加课表</Link>
-            )}
-          </div>
         </section>
         <section className={css.box} ref={ref}>
           {preview ? (
@@ -401,9 +383,7 @@ function Board({ now }: { now: number }) {
                 )
               })}
               {issue && <p role="alert">{issue}</p>}
-              {retry && (
-                <div role="alert">计划未保存 · 日程未写入 · 提醒未变更。请检查本机存储后重试。</div>
-              )}
+              {retry && <div role="alert">计划未保存，提醒未变更。请检查本机存储后重试。</div>}
               <div className={css.bar}>
                 <button disabled={!!issue} onClick={() => commit(preview)}>
                   {retry ? '重试保存' : preview.shift ? '确认调整' : '采纳计划'}
@@ -419,14 +399,14 @@ function Board({ now }: { now: number }) {
                 <CheckCircle2 /> 已完成排期
               </h2>
               <b>计划 · 已保存 {saved.plan.steps.length} 项</b>
-              <Link to="/today/schedule">日程 · 已写入今日时间轴 →</Link>
+              <Link to="/agent?tab=plan">查看今日健康计划 →</Link>
               <p>
                 提醒 ·{' '}
                 {saved.plan.foregroundReminder
                   ? state.preferences.planNotifications
                     ? '已启用应用内提醒，系统通知受设备权限限制'
                     : '已启用应用内提醒'
-                  : '本次日程未开启提醒'}
+                  : '本次健康计划未开启提醒'}
               </p>
               <button
                 className="secondary"
@@ -450,7 +430,7 @@ function Board({ now }: { now: number }) {
                   </div>
                 ))
               ) : (
-                <p>填写目标和时间后生成预览。课程和路程优先保留，确认前不会写入日程。</p>
+                <p>填写目标和可用时间，预览学习、运动与休息的分配。确认后才会保存。</p>
               )}
               <Link to="/agent/review">对照实际记录与计划 →</Link>
             </>

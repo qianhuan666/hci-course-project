@@ -58,7 +58,12 @@ export function Demonstration({
     )
   }
   return (
-    <svg viewBox="-85 -62 170 190" className={css.demo} aria-label={movements[id]![0] + '示范'}>
+    <svg
+      role="img"
+      viewBox="-85 -62 170 190"
+      className={css.demo}
+      aria-label={movements[id]![0] + '示范'}
+    >
       <ellipse cx="0" cy="115" rx="45" ry="5" fill="#143d4e" opacity=".24" />
       {seated && (
         <path d="M-30 107V50H30V107 M-32 62H32" stroke="#b88655" fill="none" strokeWidth="6" />

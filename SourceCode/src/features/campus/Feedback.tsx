@@ -1,5 +1,4 @@
 import { useApp } from '../../app/state'
-import { available } from '../../domain/timetable'
 import { courses, movements } from '../../domain/campusCourses'
 import { Choices } from './OptionsPanel'
 import css from './Grove.module.css'
@@ -39,15 +38,22 @@ export function CheckIn({
     </div>
   )
 }
-export function CourseAdvice({ pick, hide }: { pick: (id: string) => void; hide: () => void }) {
+export function CourseAdvice({
+  pick,
+  hide,
+  selected,
+}: {
+  selected: string
+  pick: (id: string) => void
+  hide: () => void
+}) {
   const { state, services, place, minutes } = useApp()
   const now = services.clock.now()
-  const gap = state.timetable ? available(state.timetable, now, minutes).minutes : minutes
   const recent = state.activities.find(
     (a) => a.campusSession?.module === 'stretch' && a.status === 'confirmed',
   )?.campusSession
   const tired = dailySummary(state, now).feedback?.answer
-  if (gap === 0 || recent?.after === '不适' || tired === '眼睛累' || tired === '身体疲惫')
+  if (minutes === 0 || recent?.after === '不适' || tired === '眼睛累' || tired === '身体疲惫')
     return (
       <p>
         杉团建议先离开屏幕，休息一下。<Link to="/rest">去休息</Link>
@@ -58,37 +64,46 @@ export function CourseAdvice({ pick, hide }: { pick: (id: string) => void; hide:
       ? courses.find((c) => c.id === recent.courseId)
       : undefined
   const id =
-    gap !== undefined && gap < 3
+    minutes !== undefined && minutes < 3
       ? 'quick'
       : place === 'library'
         ? 'desk'
-        : good && good.min <= (gap ?? 5)
+        : good && good.min <= (minutes ?? 5)
           ? good.id
-          : gap !== undefined && gap < 5
+          : minutes !== undefined && minutes < 5
             ? 'desk'
             : 'daily'
   const chosen = courses.find((c) => c.id === id)!
   return (
-    <div className={css.advice}>
-      <p>杉团帮我选 · {chosen.name}</p>
-      <small>
-        {id === 'quick'
-          ? '时间不多，先活动一分钟。'
-          : place === 'library'
-            ? '图书馆里可以坐着静静跟练。'
-            : good?.id === id
-              ? '上次你反馈紧绷感有所减轻。'
-              : '按可用时间，选一组舒展。'}
-      </small>
-      <div className={css.choices}>
-        <button className="secondary" onClick={() => pick(id)}>
-          选这套
-        </button>
-        <button className="secondary" onClick={hide}>
-          这次不用
-        </button>
+    <details>
+      <summary>杉团帮我选课</summary>
+      <div className={css.advice}>
+        <p>
+          {chosen.name} · {chosen.min} 分钟
+        </p>
+        <small>
+          {id === 'quick'
+            ? '时间不多，先活动一分钟。'
+            : place === 'library'
+              ? '图书馆里可以坐着静静跟练。'
+              : good?.id === id
+                ? '上次你反馈紧绷感有所减轻。'
+                : '按可用时间，选一组舒展。'}
+        </small>
+        <div className={css.choices}>
+          {id === selected ? (
+            <small>已选择这套课程</small>
+          ) : (
+            <button className="secondary" onClick={() => pick(id)}>
+              选这套
+            </button>
+          )}
+          <button className="secondary" onClick={hide}>
+            这次不用
+          </button>
+        </div>
       </div>
-    </div>
+    </details>
   )
 }
 export function SkipList({

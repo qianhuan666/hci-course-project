@@ -17,10 +17,10 @@ export function PlannerLink() {
         {preview
           ? '继续核对今日安排'
           : late
-            ? '待办已错过或与课表冲突，预览调整'
+            ? '有计划已错过，预览调整'
             : applied
               ? '查看排期结果'
-              : '杉团每日规划'}
+              : '杉团健康规划'}
       </span>
       <ArrowRight size={17} />
     </Link>

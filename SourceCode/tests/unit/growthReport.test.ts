@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest'
 import { at, scenario } from '../fixtures/scenario'
 import { growthReport } from '../../src/domain/selectors/growthReport'
-import { DAY } from '../../src/domain/timetable'
+import { DAY } from '../../src/domain/planTime'
 
 it('按醒来日归并分段睡眠，两期各至少三晚才比较，按实际记录天数求平均', () => {
   const ctx = scenario()

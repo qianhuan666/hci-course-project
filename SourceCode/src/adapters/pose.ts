@@ -3,12 +3,10 @@ import type {
   ExercisePosePort,
   PoseCounterPort,
   PoseCameraPort,
-  StretchPosePort,
   CameraFailure,
   VideoExercise,
 } from '../ports'
 import type { Landmark } from '../domain/posture'
-import { StretchRepTracker, type StretchStep, type StretchView } from '../domain/stretchRecognition'
 import { ReachTracker, type Side, type Round } from '../domain/reach'
 import { ExerciseRepTracker } from '../domain/exerciseRecognition'
 import { FrameBudget, LandmarkFilter, ReadyGate, missingPart, regions } from '../domain/framing'
@@ -117,71 +115,6 @@ export class ExercisePoseCounter implements ExercisePosePort {
       onStatus,
       () => onStatus('ready'),
     )
-  }
-
-  stop() {
-    this.camera.stop()
-  }
-}
-
-export class StretchPoseCounter implements StretchPosePort {
-  private tracker = new StretchRepTracker()
-  private camera: PoseCamera
-  private step: StretchStep = 0
-  private gate = new ReadyGate()
-
-  constructor(video: HTMLVideoElement) {
-    this.camera = new PoseCamera(video, 95)
-  }
-
-  start(
-    signal: AbortSignal,
-    step: StretchStep,
-    onCount: (count: number, step: StretchStep) => void,
-    onFrame: (view: StretchView) => void,
-    onStatus: (state: 'ready' | CameraFailure) => void,
-  ) {
-    this.step = step
-    return this.camera.start(
-      signal,
-      (points, at) => {
-        const required = [regions.shrug, regions.spread, regions.turn][this.step]!
-        const issue = missingPart(points, required, 0.45)
-        const aligned = !issue && Math.abs(points[11]!.x - points[12]!.x) >= 0.08
-        const countdown = this.gate.update(aligned, at, points[11])
-        if (countdown !== 0) {
-          this.tracker.update([], at, this.step)
-          onFrame({
-            count: this.trackerCount,
-            valid: aligned,
-            countdown,
-            hint:
-              issue ||
-              (countdown ? '保持放松，' + countdown + ' 秒后开始' : '请靠近一点，正对镜头'),
-            tracked: [],
-          })
-          return
-        }
-        const view = this.tracker.update(points, at, this.step)
-        onFrame(view)
-        if (view.count !== this.trackerCount) {
-          this.trackerCount = view.count
-          onCount(view.count, this.step)
-        }
-      },
-      onStatus,
-      () => onStatus('ready'),
-    )
-  }
-
-  private trackerCount = 0
-
-  setStep(step: StretchStep) {
-    if (step === this.step) return
-    this.step = step
-    this.gate.reset()
-    this.tracker = new StretchRepTracker()
-    this.trackerCount = 0
   }
 
   stop() {

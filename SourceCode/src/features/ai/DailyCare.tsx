@@ -132,7 +132,7 @@ export function DailyCare({ home = false }: { home?: boolean }) {
                 </>
               )}
               {offer.scene === 'study' && (
-                <Link to="/study/stretch" onClick={() => dismiss()}>
+                <Link to="/study/stretch" state={{ from: pathname }} onClick={() => dismiss()}>
                   肩颈放松
                 </Link>
               )}

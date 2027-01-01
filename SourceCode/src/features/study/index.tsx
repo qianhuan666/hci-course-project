@@ -442,7 +442,7 @@ function StudyStart({
           <Link to="/study/stretch" aria-label="肩颈放松">
             <PersonStanding />
             <span>
-              肩颈放松<small>跟练舒展</small>
+              肩颈放松<small>杉境舒展</small>
             </span>
             <ArrowUpRight size={16} />
           </Link>

@@ -28,13 +28,14 @@ public class ReminderReceiver extends BroadcastReceiver {
     static final String STUDY = "campus_study";
     static final String SILENT = "campus_silent";
     static final String OPEN = "io.github.qianhuan666.campushealth.OPEN_TIMER";
-    private static final String[] KINDS = {"study","break","nap","activity","turn","plan","course","bed","care"};
+    // Keep the retired course slot reserved so existing notification IDs stay stable.
+    private static final String[] KINDS = {"study","break","nap","activity","turn","plan",null,"bed","care"};
     private static final int ID = 3107;
     private static final String EVENTS = "pending_v2";
     static volatile boolean foreground;
 
     static int index(String kind) {
-        for (int i = 0; i < KINDS.length; i++) if (KINDS[i].equals(kind)) return i;
+        for (int i = 0; i < KINDS.length; i++) if (KINDS[i] != null && KINDS[i].equals(kind)) return i;
         return -1;
     }
 
@@ -56,8 +57,8 @@ public class ReminderReceiver extends BroadcastReceiver {
         manager.createNotificationChannel(nap);
         addChannel(manager, "study", "学习与短休");
         addChannel(manager, "activity", "运动与折返");
-        addChannel(manager, "plan", "今日日程");
-        addChannel(manager, "course", "课程出发");
+        addChannel(manager, "plan", "今日健康计划");
+        if (manager.getNotificationChannel("campus_course") != null) manager.deleteNotificationChannel("campus_course");
         addChannel(manager, "bed", "睡前收尾");
         addChannel(manager, "care", "杉团关怀");
         NotificationChannel silent = new NotificationChannel(SILENT, "安静提醒", NotificationManager.IMPORTANCE_LOW);
@@ -233,6 +234,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         if (!manager.areNotificationsEnabled()) return;
         String kind = item.optString("kind");
+        if (index(kind) < 0) return;
         boolean nap = "nap".equals(kind);
         boolean silent = item.optBoolean("silent", true);
         // A muted scene must not bypass a category the user disabled in Android settings.
@@ -247,8 +249,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             case "break": title = "短休结束了"; body = "轻触返回，继续刚才的任务。"; break;
             case "activity": title = "运动计时到点"; body = "轻触查看进度并核对记录。"; break;
             case "turn": title = "步行折返提醒"; body = "已到预计折返时间，请按实际情况决定。"; break;
-            case "plan": title = "日程提醒"; body = "有一项安排已到时间，轻触查看。"; break;
-            case "course": title = "课程提醒"; body = "下一节课快开始了，请查看课表。"; break;
+            case "plan": title = "健康计划提醒"; body = "有一项安排已到时间，轻触查看。"; break;
             case "bed": title = "睡前收尾提醒"; body = "轻触打开睡前收尾。"; break;
             case "care": title = "杉团提醒"; body = "有一条日常建议，轻触查看。"; break;
             default: return;

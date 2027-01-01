@@ -23,7 +23,7 @@ export const movements = [
   ['坐姿伸展', '坐稳后抬起双臂，轻轻向上伸展。'],
 ] as const
 export const courses = [
-  { id: 'quick', name: '闪电舒展', min: 1, ids: [1, 2, 3] },
+  { id: 'quick', name: '快速放松', min: 1, ids: [1, 2, 3] },
   { id: 'desk', name: '图书馆静音', min: 3, ids: [1, 8, 6, 9, 3] },
   { id: 'daily', name: '日常肩颈', min: 5, ids: [1, 7, 2, 10, 9, 3, 4, 8] },
   { id: 'back', name: '胸背协调', min: 6, ids: [1, 8, 2, 10, 15, 13, 11, 16, 9] },
@@ -51,7 +51,7 @@ export function defaults(type: Module, params: URLSearchParams): Options {
   return {
     minutes:
       type === 'breathe' ? 0 : [1, 3, 5].includes(minutes) ? minutes : type === 'wake' ? 1 : 3,
-    course: params.get('course') ?? 'desk',
+    course: courses.find((c) => c.id === params.get('course'))?.id ?? 'quick',
     cycle: 7,
     spot: params.get('scene') === 'cedar' ? 1 : 2,
     route: params.get('route') ?? 'lake',

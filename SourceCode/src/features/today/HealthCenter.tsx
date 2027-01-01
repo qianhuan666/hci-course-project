@@ -17,7 +17,7 @@ import {
 import { useApp, useNow } from '../../app/state'
 import { trendDays, goalsAt } from '../../domain/selectors/progress'
 import { dayKey } from '../../domain/time'
-import { midnight, weekday } from '../../domain/timetable'
+import { midnight, weekday } from '../../domain/planTime'
 import { Ask, useAssistant } from '../ai/Assistant'
 import { CampusHeader } from '../../ui/Campus'
 import campus from '../../ui/Campus.module.css'
@@ -172,8 +172,8 @@ export default function HealthCenter() {
           />
           <Entry
             icon={CalendarDays}
-            title="杉团每日规划"
-            hint="避开课程与路程，调整待办时间"
+            title="杉团健康规划"
+            hint="按可用时间安排学习、活动和休息"
             to="/agent/day"
           />
           <Entry
@@ -197,12 +197,6 @@ export default function HealthCenter() {
                 : '和杉团安排今天的学习、运动与休息'
             }
             action={() => open({ mode: 'health' })}
-          />
-          <Entry
-            icon={CalendarDays}
-            title="全天日程"
-            hint="管理课表、查空档与调整计划"
-            to="/today/schedule"
           />
           <Entry
             icon={NotebookPen}

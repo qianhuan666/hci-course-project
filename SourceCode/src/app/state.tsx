@@ -173,7 +173,7 @@ export function AppProvider({ services, children }: { services: Services; childr
     const now = services.clock.now()
     if (plan && (!planSchema.safeParse(plan).success || (!undo && plan.date !== dayKey(now))))
       return false
-    // The timed plan is also the source for the timetable and foreground reminders.
+    // The timed plan is also the source for foreground reminders.
     // Commit these together. Undo changes this field alone, never health records.
     return commitSnapshot({ ...state, healthPlan: plan, savedAt: now })
   }

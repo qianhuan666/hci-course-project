@@ -60,17 +60,6 @@ export interface ExercisePosePort {
   ): Promise<void>
   stop(): void
 }
-export interface StretchPosePort {
-  start(
-    signal: AbortSignal,
-    step: import('../domain/stretchRecognition').StretchStep,
-    onCount: (count: number, step: import('../domain/stretchRecognition').StretchStep) => void,
-    onFrame: (view: import('../domain/stretchRecognition').StretchView) => void,
-    onStatus: (state: 'ready' | CameraFailure) => void,
-  ): Promise<void>
-  setStep(step: import('../domain/stretchRecognition').StretchStep): void
-  stop(): void
-}
 export type CameraFailure = 'denied' | 'unavailable' | 'model'
 export interface PoseCameraPort {
   start(
@@ -113,7 +102,6 @@ export interface Services {
     video: HTMLVideoElement,
     exercise: import('../domain/exerciseRecognition').VideoExercise,
   ) => ExercisePosePort
-  stretchCounter: (video: HTMLVideoElement) => StretchPosePort
   postureCamera: (video: HTMLVideoElement, interval?: number) => PoseCameraPort
   poseCounter: (
     video: HTMLVideoElement,

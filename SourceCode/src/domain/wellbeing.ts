@@ -1,4 +1,4 @@
-import { clock, midnight, DAY } from './timetable'
+import { clock, midnight, DAY } from './planTime'
 import { campusTime } from './time'
 import { z } from 'zod'
 import type { Snapshot, Place } from './model'

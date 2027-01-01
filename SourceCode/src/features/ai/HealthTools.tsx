@@ -213,7 +213,6 @@ export function Planner({
   const { state, send, minutes } = useApp()
   const agent = useAgent()
   const suggest = agent.profile.permission === 'suggest'
-  const navigate = useNavigate()
   const now = useNow(),
     date = dayKey(now)
   const saved = state.healthPlan?.date === date ? state.healthPlan : undefined
@@ -262,7 +261,7 @@ export function Planner({
     return (
       <div className={css.pane}>
         <header>
-          <small>今日计划 · {date}</small>
+          <small>今日健康计划 · {date}</small>
           <h2>{saved.goal}</h2>
           <p>
             共 {totalMinutes(saved.steps)} 分钟 · 已勾选 {saved.done.length} / {saved.steps.length}{' '}
@@ -270,15 +269,6 @@ export function Planner({
           </p>
           <small>勾选只标记进度，不创建健康记录。每一项都由你手动开始。</small>
         </header>
-        <button
-          className={css.light}
-          onClick={() => {
-            close()
-            navigate('/today/schedule')
-          }}
-        >
-          查看课表与安排时间
-        </button>
         {saved.steps.map((a, i) => (
           <section className={css.card} key={i}>
             <b>

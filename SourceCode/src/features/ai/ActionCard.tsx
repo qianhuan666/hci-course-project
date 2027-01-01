@@ -4,7 +4,6 @@ import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, activePath } from '../../domain/selectors'
 import { timeOf, dayKey } from '../../domain/time'
 import { actionSchema, actionLabels, type HealthAction } from '../../domain/wellbeing'
-import { available, emptyTable } from '../../domain/timetable'
 import { useLaunch } from '../../ui/useLaunch'
 import css from './Care.module.css'
 export function Fields({
@@ -79,8 +78,6 @@ export function ActionCard({
   const busy = currentActivity(state) || (draft.kind === 'study' && study)
   const valid = actionSchema.safeParse(draft)
   const end = now + draft.minutes * 60000
-  const gap = available(state.timetable ?? emptyTable(dayKey(now)), now)
-  const conflicts = gap.leave !== undefined && end > gap.leave
   const suggest = state.agent?.permission === 'suggest'
   function confirm() {
     if (!valid.success || busy || started.current || suggest) return
@@ -125,9 +122,6 @@ export function ActionCard({
           </>
         ) : (
           <p className={css.error}>请填写任务名和 1 至 180 分钟的整数时长。</p>
-        )}
-        {conflicts && (
-          <p role="alert">与「{gap.next?.course.title}」上课或出发时间冲突，请先核对时长。</p>
         )}
         {suggest && <p>仅建议模式下请到功能页手动开始。</p>}
         {busy && <p role="alert">已有未结束的计时，请先处理当前任务。</p>}

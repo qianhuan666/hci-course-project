@@ -52,7 +52,7 @@ public class CampusRemindersPlugin extends Plugin {
         result.put("nap", allowed(ReminderReceiver.NAP, true));
         result.put("study", allowed(ReminderReceiver.STUDY, false));
         result.put("silent", allowed(ReminderReceiver.SILENT, false));
-        for (String kind : new String[]{"activity", "plan", "course", "bed", "care"}) {
+        for (String kind : new String[]{"activity", "plan", "bed", "care"}) {
             result.put(kind, allowed(ReminderReceiver.channel(kind), false));
         }
         return result;

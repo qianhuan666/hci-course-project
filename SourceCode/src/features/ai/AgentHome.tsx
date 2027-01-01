@@ -4,12 +4,13 @@ import { PlannerLink } from './PlannerLink'
 import { useWeather } from '../../app/useWeather'
 import { weatherDescription } from '../../domain/weather'
 import { healthFacts } from '../../domain/guidance'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { ReminderSwitch } from '../../app/AndroidReminders'
 import { ChevronRight, Clock3, HeartPulse } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { activePath, currentStudy, currentActivity } from '../../domain/selectors'
-import { dayKey, timeOf } from '../../domain/time'
-import { available, emptyTable } from '../../domain/timetable'
+import { dayKey } from '../../domain/time'
 import { CampusHeader } from '../../ui/Campus'
 import { AvatarArt, labels } from '../../ui/common'
 import campus from '../../ui/Campus.module.css'
@@ -32,18 +33,33 @@ function GardenWeather() {
   )
 }
 
-const tabs = { chat: '对话', plan: '今日计划', memory: '记忆', review: '复盘' } as const
+const tabs = { chat: '对话', plan: '今日健康计划', memory: '记忆', review: '复盘' } as const
 function Plan() {
-  const { state } = useApp()
+  const { state, send } = useApp()
   const { open } = useAssistant()
   const { steps } = useAgent()
   const plan = state.healthPlan?.date === dayKey(useNow()) ? state.healthPlan : undefined
   return (
     <section className={css.stack}>
-      <div className={css.line}>
-        <h2>今日计划</h2>
-        <Link to="/today/schedule">日程课表</Link>
-      </div>
+      <h2>今日健康计划</h2>
+      {plan?.times && (
+        <>
+          <label className="row">
+            <input
+              type="checkbox"
+              checked={!!plan.foregroundReminder}
+              onChange={(e) =>
+                send({
+                  type: 'healthPlan',
+                  plan: { ...plan, foregroundReminder: e.target.checked },
+                })
+              }
+            />
+            提醒我今天的计划
+          </label>
+          {plan.foregroundReminder && <ReminderSwitch type="plan" />}
+        </>
+      )}
       <PlannerLink />
       {plan ? (
         <>
@@ -99,14 +115,18 @@ function Review() {
   )
 }
 export function AgentHome() {
-  const { state, minutes } = useApp()
+  const { state } = useApp()
   const { tab, select, turns, text, draft, quietSupport } = useAgent()
   const { open } = useAssistant()
   const now = useNow()
-  const date = dayKey(now)
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('tab') === 'plan') {
+      select('plan')
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams, select])
   const facts = healthFacts(state, now).slice(0, 2)
-  const gap = available(state.timetable ?? emptyTable(date), now, minutes)
-  const lesson = gap.next
   const task = activePath(state)
   const activity = currentActivity(state)
   const title = activity ? activity.name || labels[activity.kind] : currentStudy(state)?.title
@@ -194,19 +214,6 @@ export function AgentHome() {
             <Link to="/settings">关怀与通知设置 →</Link>
           </section>
           {tab !== 'memory' && <CareInsights />}
-          {tab !== 'plan' && (
-            <details className={css.box}>
-              <summary>日程与课表</summary>
-              {lesson && (
-                <Link to="/today/schedule">
-                  {gap.inClass ? '上课中' : '下一节'} · {lesson.course.title} {timeOf(lesson.start)}
-                  {!gap.inClass ? ' · 可用 ' + gap.minutes + ' 分钟' : ''}
-                </Link>
-              )}
-              <PlannerLink />
-              <Link to="/today/schedule">日程课表</Link>
-            </details>
-          )}
           <button
             className={css.link}
             onClick={() =>

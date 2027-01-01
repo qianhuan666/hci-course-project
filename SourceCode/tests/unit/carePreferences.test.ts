@@ -3,7 +3,7 @@ import { scenario, at } from '../fixtures/scenario'
 import { carePreferences, recordCare, careTiming } from '../../src/domain/carePreferences'
 import { profileSchema } from '../../src/domain/agent'
 import { careOffer } from '../../src/domain/guidance'
-import { DAY } from '../../src/domain/timetable'
+import { DAY } from '../../src/domain/planTime'
 import { additionalReminders } from '../../src/domain/selectors/reminderPlan'
 import { defaults } from '../../src/domain/dayPlanner'
 

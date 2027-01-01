@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { amount, parseActions } from './actions'
+import { parseActions } from './actions'
+import { amount, freeMinutes } from '../../domain/planTime'
 import { actionSchema, type HealthAction } from '../../domain/wellbeing'
 import { memoryInput, type MemoryInput } from '../../domain/agent'
 import { campusTime, dayKey, localInput } from '../../domain/time'
@@ -51,7 +52,6 @@ export type Intent =
   | { type: 'support'; need: Support }
   | Draft
   | { type: 'records'; period: Period }
-  | { type: 'schedule' }
   | { type: 'daily'; page: 'new' | 'shift' | 'review' }
   | { type: 'reply'; text: string }
   | { type: 'steps'; steps: HealthAction[] }
@@ -60,14 +60,12 @@ const schemas = {
   start_timer: actionSchema,
   record_sport: sportArgs,
   query_records: z.object({ days: z.number().int().min(1).max(30) }).strict(),
-  query_schedule: z.object({}).strict(),
   suggest_memory: memoryInput,
 }
 const descriptions: Record<keyof typeof schemas, string> = {
   start_timer: '按明确指令立即开始计时，仅提议草稿，minutes 为分钟',
   record_sport: '用户刚刚完成的运动补记，截止现在。羽毛球等用 ball，name 填项目，minutes 为分钟',
   query_records: '在本机查询截至今天的健康统计，days 为天数',
-  query_schedule: '在本机查看下一节课与可用空档',
   suggest_memory: '提取用户明确的个人偏好，需本人确认，不推断疾病或身份',
 }
 export const functions = Object.entries(schemas).map(([name, schema]) => {
@@ -109,9 +107,6 @@ export function decodeCall(raw: string, now: number): Intent {
           type: 'records',
           period: { end: now, length: schemas.query_records.parse(args).days },
         }
-      case 'query_schedule':
-        schemas.query_schedule.parse(args)
-        return { type: 'schedule' }
     }
   } catch {
     /* Invalid arguments never reach the business layer. */
@@ -199,13 +194,16 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
     if (draft.type === 'sport') return { ...draft, value: { ...draft.value, minutes } }
     return { ...draft, value: { ...draft.value, minutes } }
   }
+  if (/课表|下节课|下一节课|多久上课/.test(q))
+    return reply('我无法查询课程。告诉我有多少空闲时间，我可以帮你安排学习、运动和休息。')
   if (!/不要|别帮我|不想|明天|后天|下周|昨天/.test(q)) {
     if (/复盘今天|今日复盘|今天的?计划完成|今天完成了什么/.test(q))
       return { type: 'daily', page: 'review' }
-    if (/学习.*延长|学习.*延期|推迟.*计划|顺延|调整.*(?:安排|计划|日程)|重新安排|重新规划/.test(q))
+    if (/学习.*延长|学习.*延期|推迟.*计划|顺延|调整.*(?:安排|计划)|重新安排|重新规划/.test(q))
       return { type: 'daily', page: 'shift' }
     if (
-      /(?:安排|规划|制定).*(?:今天|下午|晚上|全天|今日|一天|日程)|(?:今天|下午|晚上|全天|今日).*(?:怎么安排|计划|帮我安排)/.test(
+      (freeMinutes(q) && /安排|计划|规划|学习|复习|休息|运动/.test(q)) ||
+      /(?:安排|规划|制定).*(?:今天|下午|晚上|全天|今日|一天)|(?:今天|下午|晚上|全天|今日).*(?:怎么安排|计划|帮我安排)/.test(
         q,
       )
     )
@@ -213,7 +211,6 @@ export function interpret(question: string, now: number, draft?: Draft): Intent 
   }
   if (supportFor(q) === 'mood' && !/记住|记录|补记|开始|查询|查看|不紧张|没有压力|不焦虑/.test(q))
     return { type: 'support', need: 'mood' }
-  if (/下一节|下节课|查课表|看课表|空闲|空档|有空|多久上课/.test(q)) return { type: 'schedule' }
   if (/只想聊|只想坐|想安静|想静静|不想做|不想动/.test(q))
     return { type: 'support', need: 'listen' }
   const period = queryPeriod(q, now)

@@ -2,8 +2,6 @@ import type { Preview } from '../../domain/dayPlanner'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useApp } from '../../app/state'
 import { defaultProfile, type Profile } from '../../domain/agent'
-import { dayKey, timeOf } from '../../domain/time'
-import { available, emptyTable } from '../../domain/timetable'
 import { localCards } from './summary'
 import { complete, type Config } from './client'
 import {
@@ -16,11 +14,10 @@ import {
   type Draft,
   type Intent,
 } from './agentTools'
-import { activePath } from '../../domain/selectors'
 import type { HealthAction } from '../../domain/wellbeing'
 
 function useWorkspace(config?: Config) {
-  const { state, send, services, minutes } = useApp()
+  const { state, send, services } = useApp()
   const profile = state.agent ?? defaultProfile
   const [draft, edit] = useState<Draft>()
   const [text, write] = useState('')
@@ -97,7 +94,7 @@ function useWorkspace(config?: Config) {
             ? '可以对照计划、实际记录和手动勾选。'
             : intent.page === 'shift'
               ? '先核对延期时长，再对照变化。原始计时会保留。'
-              : '请核对目标和可用时段。我会避开课程和路程，确认后再写入日程。'
+              : '请核对目标和可用时段，我会结合近期状态安排学习、运动和休息，确认后再保存。'
         break
       case 'cancel':
         setPreview(undefined)
@@ -126,31 +123,6 @@ function useWorkspace(config?: Config) {
               ? '已按运动结束时间生成补记草稿，请核对时段。'
               : '请核对计时任务，确认后才会开始。'
         break
-      case 'schedule': {
-        const gap = available(state.timetable ?? emptyTable(dayKey(now)), now, minutes)
-        answer = gap.next
-          ? (gap.inClass
-              ? '正在上课'
-              : dayKey(gap.next.start) === dayKey(now)
-                ? '下一节'
-                : '明天') +
-            ' · ' +
-            gap.next.course.title +
-            ' ' +
-            timeOf(gap.next.start) +
-            '–' +
-            timeOf(gap.next.end) +
-            (gap.inClass
-              ? ''
-              : '。预留 ' +
-                state.timetable?.travel +
-                ' 分钟路程，还可用 ' +
-                gap.minutes +
-                ' 分钟。')
-          : '今明两天没有后续课程。'
-        if (activePath(state)) answer += ' 你还有未结束的计时。'
-        break
-      }
       case 'records': {
         const card = localCards(state, intent.period, now)[0]!
         answer = [
@@ -245,7 +217,7 @@ function useWorkspace(config?: Config) {
           {
             role: 'system',
             content:
-              '你是校园健康管家杉团。请根据用户本句话选择至多一个工具，仅生成候选操作。过去的运动用补记，未来日程不启动计时。缺少时长或语义不明先问问题。没有任何本地数据。不要声称已经执行、记录或读取。中文简短作答。',
+              '你是校园健康管家杉团。请根据用户本句话选择至多一个工具，仅生成候选操作。过去的运动用补记，未来计划不启动计时。缺少时长或语义不明先问问题。没有任何本地数据。不要声称已经执行、记录或读取。中文简短作答。',
           },
           { role: 'user', content: q },
         ],

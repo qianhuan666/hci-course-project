@@ -6,8 +6,6 @@ import { useNow, useApp } from '../../app/state'
 import { useAgent } from './AgentState'
 import { useAssistant } from './Assistant'
 import type { Support } from './agentTools'
-import { dayKey } from '../../domain/time'
-import { available, emptyTable } from '../../domain/timetable'
 import { activePath } from '../../domain/selectors'
 import css from './Agent.module.css'
 
@@ -24,7 +22,6 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
   const listen = () => open({ mode: 'listen', onQuiet: quietSupport })
   const path = activePath(state)
   const fromAgent = useLocation().pathname === '/agent'
-  const gap = available(state.timetable ?? emptyTable(dayKey(now)), now, minutes)
   const [other, swap] = useState(false)
   const keys: (keyof typeof options)[] =
     need === 'move' ? ['walk', 'break'] : need === 'sleep' ? ['nap', 'break'] : ['break', 'nap']
@@ -34,7 +31,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
   )
   const kind = allowed[other ? 1 : 0] ?? allowed[0] ?? 'break'
   const choice = options[kind]
-  const duration = allowed.length ? Math.min(choice.minutes, gap.minutes ?? Infinity) : 0
+  const duration = allowed.length ? Math.min(choice.minutes, minutes ?? Infinity) : 0
   const chat = need === 'listen' || need === 'mood'
   const campusOnly = need === 'play' || need === 'seated'
   return (
@@ -59,7 +56,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
                 肩颈放松
               </Link>
             ) : null}
-            {!path && !gap.inClass && duration > 0 && (
+            {!path && duration > 0 && (
               <button
                 onClick={() =>
                   respond('核对' + choice.title, {
@@ -71,7 +68,7 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
                 {choice.title} {duration} 分钟
               </button>
             )}
-            {!path && !gap.inClass && duration > 0 && allowed.length > 1 && (
+            {!path && duration > 0 && allowed.length > 1 && (
               <button className="secondary" onClick={() => swap(!other)}>
                 换一个
               </button>
@@ -126,8 +123,8 @@ export function SupportOptions({ need, close }: { need: Support; close?: () => v
             ? '保留当前计时，切换页面不会结束它。'
             : !allowed.length
               ? '暂时不推荐计时，可以按自己的节奏休息。'
-              : gap.inClass || duration <= 0
-                ? '正在上课或准备出发，不安排新计时。'
+              : duration <= 0
+                ? '当前没有合适的可用时间，可以稍后再试。'
                 : '点击计时建议后还可以修改时长。'}
         </small>
       )}

@@ -2,7 +2,6 @@ import type { Place, Snapshot } from '../model'
 import type { Routine } from '../studio'
 import type { WeatherSnapshot } from '../weather'
 import { weatherDescription } from '../weather'
-import { available } from '../timetable'
 import { campusTime, dayKey } from '../time'
 import { currentStudy, dailySummary, prefersQuiet, studySeconds } from './index'
 
@@ -15,16 +14,15 @@ export function moveAdvice(
   weather?: WeatherSnapshot,
   games = false,
 ): Suggestion | undefined {
-  const gap = state.timetable ? available(state.timetable, now, limit).minutes : limit
-  if (gap === 0 || (state.windDowns[0]?.quietUntil ?? 0) > now) return
+  if (limit === 0 || (state.windDowns[0]?.quietUntil ?? 0) > now) return
   const day = dailySummary(state, now)
   const tired = day.feedback?.answer === '身体疲惫' || day.feedback?.answer === '眼睛累'
   const sleepy =
     state.preferences.morningAdviceDate === dayKey(now) && (day.morning?.energy ?? 5) <= 2
   if (tired || sleepy)
     return { routine: 'bend', reason: '今天有点累？也可以先休息。', offerRest: true }
-  if (gap !== undefined && gap <= 3)
-    return { routine: 'alternate', reason: '只有 ' + gap + ' 分钟，原地动一动。' }
+  if (limit !== undefined && limit <= 3)
+    return { routine: 'alternate', reason: '只有 ' + limit + ' 分钟，原地动一动。' }
   if (place === 'library' || prefersQuiet(state, place, now))
     return { routine: 'lift', reason: '坐着就能练，适合安静场合。' }
   const study =

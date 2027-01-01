@@ -12,7 +12,6 @@ import {
   Settings,
   ShieldCheck,
   HeartPulse,
-  CalendarDays,
   ChartNoAxesColumn,
   NotebookPen,
   type LucideIcon,
@@ -48,12 +47,8 @@ const Habits = lazy(() => import('../features/today/Habits'))
 const Report = lazy(() => import('../features/today/Report'))
 const Weekly = lazy(() => import('../features/today/Weekly'))
 const Usage = lazy(() => import('../features/study/Usage').then((m) => ({ default: m.Usage })))
-const Stretch = lazy(() =>
-  import('../features/study/Stretch').then((m) => ({ default: m.Stretch })),
-)
 const Review = lazy(() => import('../features/move/Review'))
 const HealthCenter = lazy(() => import('../features/today/HealthCenter'))
-const Schedule = lazy(() => import('../features/today/Schedule'))
 const Studio = lazy(() => import('../features/move/Studio'))
 const Mirror = lazy(() => import('../features/move/Mirror'))
 const Mood = lazy(() => import('../features/today/Mood'))
@@ -88,7 +83,7 @@ const activities: Entry[] = [
   ['/rest', '休息', Moon],
 ]
 const desktopGroups: [string, Entry[]][] = [
-  ['日常', [shantuan, today, ['/today/schedule', '日程课表', CalendarDays]]],
+  ['日常', [shantuan, today]],
   ['健康活动', activities],
   [
     '健康管理',
@@ -106,7 +101,6 @@ function listenWidth(update: () => void) {
   return () => phoneQuery?.removeEventListener('change', update)
 }
 function currentEntry(path: string, phone: boolean) {
-  if (path === '/today/schedule') return phone ? '/today' : path
   if (path === '/today/mood' || path === '/today/trends') return phone ? '/health' : path
   if (path === '/today/report' || path === '/today/habits' || path === '/today/weekly')
     return '/health'
@@ -121,9 +115,7 @@ function GroveRoute({ type }: { type: 'stretch' | 'breathe' | 'wake' | 'walk' | 
   const params = new URLSearchParams(loc.search)
   return (
     <Suspense fallback={<p role="status">正在打开杉境…</p>}>
-      {type === 'stretch' && !params.has('course') ? (
-        <Stretch />
-      ) : type === 'breathe' && params.get('scene') !== 'snow' ? (
+      {type === 'breathe' && params.get('scene') !== 'snow' ? (
         <Breathing />
       ) : (
         <Grove key={type + loc.search + loc.key} type={type} />
@@ -254,14 +246,7 @@ export default function App({ services = defaults }) {
                         </Suspense>
                       }
                     />
-                    <Route
-                      path="/today/schedule"
-                      element={
-                        <Suspense fallback={<p role="status">正在打开日程…</p>}>
-                          <Schedule />
-                        </Suspense>
-                      }
-                    />
+                    <Route path="/today/schedule" element={<Navigate to="/today" replace />} />
                     <Route
                       path="/today/mood"
                       element={

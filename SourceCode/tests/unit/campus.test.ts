@@ -6,6 +6,8 @@ import {
   tick,
   totalMs,
   confirmedRun,
+  recordReps,
+  followDemo,
 } from '../../src/domain/campusSession'
 import { scenario } from '../fixtures/scenario'
 function wake(now: number) {
@@ -132,4 +134,43 @@ it('新课程超过九组可存档，更正不改变原始组数，删除清除�
   expect(c.state.activities[0]?.campusSession?.segments[0]?.count).toBe(12)
   c.send({ type: 'deleteRecord', kind: 'activity', id: a.id })
   expect(c.state.activities).toHaveLength(0)
+})
+
+function quickCamera() {
+  const options = defaults('stretch', new URLSearchParams())
+  expect(options.course).toBe('quick')
+  const segments = coursePlan('stretch', options).map((p) => ({ ...p, target: 3 }))
+  expect(segments.map((s) => s.move)).toEqual([1, 2, 3])
+  const r = createRun({ ...wake(0).data, module: 'stretch', courseId: 'quick', segments }, 0)
+  r.tracking = true
+  r.since = null
+  return r
+}
+it('快速放松相机每步识别三次才换步，入镜等待不计时', () => {
+  let r = quickCamera()
+  for (let i = 0; i < 3; i++) {
+    const start = 5000 + i * 30000
+    r = recordReps(r, start, 0)
+    r = recordReps(r, start + 2000, 1)
+    r = tick(r, start + 21000)
+    expect(r.index).toBe(i)
+    r = recordReps(r, start + 23000, 1)
+    r = recordReps(r, start + 25000, 1)
+    expect(r.since).toBeNull()
+  }
+  expect(totalMs(r)).toBe(75000)
+  expect(r.data.segments.every((p) => p.count === 3 && p.result === 'done')).toBe(true)
+  expect(confirmedRun(r, 90000)).toBe(true)
+})
+it('暂停后关闭相机，保留已识别次数并按剩余时间跟示范', () => {
+  let r = recordReps(quickCamera(), 1000, 0)
+  r = recordReps(r, 3000, 1)
+  r = change(r, 5000, 'pause')
+  expect(recordReps(r, 5500, 1)).toBe(r)
+  r = followDemo(r, 6000)
+  expect(r.since).toBeNull()
+  r = tick(change(r, 10000, 'resume'), 66000)
+  expect(r.data.segments.map((s) => s.count)).toEqual([1, null, null])
+  expect(totalMs(r)).toBe(60000)
+  expect(confirmedRun(r, 66000)).toBe(true)
 })

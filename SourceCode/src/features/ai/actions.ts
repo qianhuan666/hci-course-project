@@ -1,3 +1,4 @@
+import { amount } from '../../domain/planTime'
 import { actionLabels, stepsSchema, type HealthAction } from '../../domain/wellbeing'
 type Kind = HealthAction['kind']
 const types: Record<string, Kind> = {
@@ -19,16 +20,6 @@ const types: Record<string, Kind> = {
   小睡: 'nap',
 }
 const names = Object.keys(types).join('|')
-export function amount(s: string): number {
-  const digits = '零一二三四五六七八九'
-  if (/^\d+$/.test(s)) return Number(s)
-  if (s === '两') return 2
-  if (s === '半') return 0.5
-  const parts = s.split('十')
-  if (parts.length === 1) return digits.indexOf(s)
-  if (parts.length !== 2 || parts.some((p) => p.length > 1)) return NaN
-  return (parts[0] ? digits.indexOf(parts[0]) : 1) * 10 + (parts[1] ? digits.indexOf(parts[1]) : 0)
-}
 // Match immediate, explicit requests only. Model text never reaches this parser.
 function one(text: string): HealthAction | undefined {
   const body = text

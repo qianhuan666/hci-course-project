@@ -36,19 +36,19 @@ describe('杉团工具和草稿', () => {
   })
   it('查询、分段和即时计时明确区分', () => {
     expect(interpret('查今天的记录', now)?.type).toBe('records')
-    expect(interpret('下一节课是什么', now)?.type).toBe('schedule')
+    expect(interpret('下一节课是什么', now)?.type).toBe('reply')
     expect(interpret('学习 25 分钟', now)?.type).toBe('timer')
     expect(interpret('学习25分钟，再休息5分钟', now)?.type).toBe('steps')
   })
   it('只接受白名单函数、严格参数，模型文本不转成操作', () => {
-    expect(functions).toHaveLength(5)
+    expect(functions).toHaveLength(4)
     expect(call('record_sport', { kind: 'run', minutes: 16, name: '慢跑' })).toMatchObject({
       type: 'sport',
       value: { minutes: 16 },
     })
     expect(call('start_timer', { kind: 'study', minutes: 30, title: '复习' }).type).toBe('timer')
     expect(call('query_records', { days: 7 })).toMatchObject({ period: { length: 7 } })
-    expect(call('query_schedule', {}).type).toBe('schedule')
+    expect(() => call('query_schedule', {})).toThrow()
     expect(call('suggest_memory', { kind: 'study', text: '喜欢早读' }).type).toBe('memory')
     expect(decodeCall(JSON.stringify({ answer: '学习20分钟' }), now).type).toBe('reply')
     expect(() => call('delete_records', {})).toThrow()

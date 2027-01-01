@@ -1,7 +1,7 @@
 import { Soundscape } from '../adapters/soundscape'
 import { BrowserPhoneMotion } from '../adapters/motion'
 import { fetchCampusWeather } from '../adapters/weather'
-import { ExercisePoseCounter, PoseCamera, PoseCounter, StretchPoseCounter } from '../adapters/pose'
+import { ExercisePoseCounter, PoseCamera, PoseCounter } from '../adapters/pose'
 import { ManualContext, ManualCounter, systemClock } from '../adapters/defaults'
 import { shantuan } from '../adapters/shantuan'
 import { localSnapshot } from '../adapters/storage'
@@ -17,7 +17,6 @@ export function createServices(): Services {
     phoneMotion: () => new BrowserPhoneMotion(),
     counter: () => new ManualCounter(),
     exerciseCounter: (video, exercise) => new ExercisePoseCounter(video, exercise),
-    stretchCounter: (video) => new StretchPoseCounter(video),
     postureCamera: (video, interval = 250) => new PoseCamera(video, interval),
     poseCounter: (video, side, round, practice) => new PoseCounter(video, side, round, practice),
     sound: () => new Soundscape(),

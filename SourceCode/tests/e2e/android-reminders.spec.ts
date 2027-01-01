@@ -164,13 +164,13 @@ test('安卓学习通知只打开当前任务，暂停撤销通知', async ({ pa
   await expect.poll(async () => (await latest(page))?.kind).toBeUndefined()
 })
 
-test('日程在采纳后才安排，点击进入日程，取消后清空并忽略旧通知', async ({ page }) => {
+test('健康计划在采纳后才安排，点击进入健康计划，取消后清空并忽略旧通知', async ({ page }) => {
   await mockAndroid(page, true)
   await page.goto('/#/agent/day')
-  await page.getByLabel('开启本次日程提醒').check()
-  await expect(page.getByLabel('今日日程通知')).not.toBeChecked()
+  await page.getByLabel('开启本次健康计划提醒').check()
+  await expect(page.getByLabel('今日健康计划通知')).not.toBeChecked()
   expect((await calls(page)).some((c) => c.method === 'requestNotices')).toBe(false)
-  await page.getByLabel('今日日程通知').check()
+  await page.getByLabel('今日健康计划通知').check()
   await page.getByLabel('今日目标').fill('私密内容')
   await page.getByRole('button', { name: '生成今日安排', exact: true }).click()
   expect((await latest(page))?.items).toEqual([])
@@ -183,7 +183,7 @@ test('日程在采纳后才安排，点击进入日程，取消后清空并忽�
   await page.clock.fastForward(first.due - (await page.evaluate(() => Date.now())) + 1000)
   const tap = () => page.evaluate((event) => (window as unknown as Device).openTimer(event), first)
   await tap()
-  await expect(page).toHaveURL(/#\/today\/schedule$/)
+  await expect(page).toHaveURL(/#\/agent$/)
   await page.getByLabel('提醒我今天的计划').uncheck()
   await expect.poll(planned).toEqual([])
   await page.goto('/#/rest')

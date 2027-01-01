@@ -1,4 +1,3 @@
-import { available } from '../domain/timetable'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useApp, useNow } from '../app/state'
@@ -136,22 +135,6 @@ export function SessionNotice() {
       return (
         <Link className="notice" to={path}>
           已到预计折返时间 · 查看路线
-        </Link>
-      )
-  }
-  if (
-    state.preferences.courseNotifications &&
-    state.timetable &&
-    !quiet &&
-    !path &&
-    pathname !== '/today/schedule' &&
-    !prefersQuiet(state, place, now)
-  ) {
-    const { next, leave } = available(state.timetable, now)
-    if (next && leave !== undefined && leave <= now && now < next.start + 5 * 60000)
-      return (
-        <Link className="notice" to="/today/schedule">
-          {next.start <= now ? '课程已开始' : '课程出发时间到了'} · 查看课表
         </Link>
       )
   }

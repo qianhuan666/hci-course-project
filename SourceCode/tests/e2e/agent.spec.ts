@@ -134,7 +134,7 @@ test('320 像素夜间表单和工作区无横向溢出', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-17T22:00:00+08:00'))
   await page.reload()
   await say(page, '刚打了半小时羽毛球')
-  for (const tab of ['对话', '今日计划', '记忆', '复盘']) {
+  for (const tab of ['对话', '今日健康计划', '记忆', '复盘']) {
     await button(page, tab).click()
     if (tab === '记忆') await button(page, '添加记忆').click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -175,7 +175,7 @@ test('计时暂停后切换不重建任务和提醒', async ({ page }) => {
   await expect(button(page, '继续学习')).toBeVisible()
 })
 
-test('课表预留路程，过长任务在确认前显示冲突', async ({ page }) => {
+test('升级后不再展示或读取旧课表，原数据保留', async ({ page }) => {
   const current = await snapshot(page)
   const date = '2026-12-17'
   const timetable = {
@@ -197,19 +197,26 @@ test('课表预留路程，过长任务在确认前显示冲突', async ({ page 
   }
   await page.evaluate((s) => localStorage.setItem('campus-health.snapshot', JSON.stringify(s)), {
     ...current,
+    preferences: { ...current.preferences, courseNotifications: true },
     timetable,
   })
   await page.reload()
-  await page.getByText('日程与课表').click()
-  await expect(
-    page.getByRole('link', { name: /下一节 · 数据结构 14:35 · 可用 25 分钟/ }),
-  ).toBeVisible()
+  await expect(page.getByText(/日程与课表|下一节/)).toHaveCount(0)
   await say(page, '学习30分钟')
-  await expect(page.getByText(/与「数据结构」上课或出发时间冲突/)).toBeVisible()
+  await expect(button(page, '确认开始')).toBeVisible()
+  await expect(page.getByText(/数据结构/)).toHaveCount(0)
   await say(page, '改成 20 分钟')
   await expect(page.getByText(/与「数据结构」上课或出发时间冲突/)).toHaveCount(0)
   await button(page, '取消').click()
   expect((await snapshot(page)).studies).toHaveLength(0)
+  await page.goto('/#/today/schedule')
+  await expect(page).toHaveURL(/#\/today$/)
+  await expect(page.locator('a[href*="schedule"]')).toHaveCount(0)
+  await button(page, '状态不错').click()
+  await expect
+    .poll(async () => (await snapshot(page)).preferences.courseNotifications)
+    .toBeUndefined()
+  expect((await snapshot(page)).timetable).toEqual(timetable)
 })
 test('已有用户升级后仍保留手动布局和原记录', async ({ page, isMobile }) => {
   await say(page, '刚跑了10分钟')

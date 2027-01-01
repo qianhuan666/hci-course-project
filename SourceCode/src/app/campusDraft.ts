@@ -1,4 +1,4 @@
-import { campusSession, type Run, type Module } from '../domain/campusSession'
+import { campusSession, segmentLimitMs, type Run, type Module } from '../domain/campusSession'
 import type { Options } from '../domain/campusCourses'
 import { z } from 'zod'
 // A tab-local draft never starts a camera, resumes time or becomes a health record by itself.
@@ -37,7 +37,7 @@ export function readDraft(type: Module, now: number) {
     )
       return
     if (
-      run.data.segments.some((p) => p.ms > p.sec * 1000) ||
+      run.data.segments.some((p) => p.ms > segmentLimitMs(p)) ||
       run.spans.some((s) => s.end < s.start || s.end > now)
     )
       return

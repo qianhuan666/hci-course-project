@@ -183,3 +183,89 @@ test('手机计步切到相机时解除旧监听，不重放步数', async ({ pa
   await emit()
   await expect(p.getByText(/2 步 · 虚拟进度/)).toBeVisible()
 })
+
+test('快速放松相机识别三轮三次，自动换步，保存九次动作', async ({ page: p }) => {
+  await fakeCamera(p)
+  await p.emulateMedia({ reducedMotion: 'reduce' })
+  await p.route('**/adapters/vision.ts*', (r) =>
+    r.fulfill({
+      contentType: 'application/javascript',
+      body: `export async function openVision(){return {close(){},detect(){
+      const pose=document.body.dataset.pose
+      const points=Array.from({length:33},(_,i)=>({x:i%2?.65:.35,y:.7,visibility:1}))
+      points[7].y=points[8].y=.28
+      points[11].y=points[12].y=pose==='shrug'?.39:.47
+      points[0].x=pose==='left'?.4:pose==='right'?.6:.5
+      if(pose==='spread'){
+        points[13].x=.8
+        points[14].x=.2
+        points[13].y=points[14].y=.47
+      }
+      return points
+    }}}`,
+    }),
+  )
+  await p.goto('/#/study/stretch')
+  const area = p.locator('[data-grove]')
+  async function pose(name: string, hint: string) {
+    await p.evaluate((value) => (document.body.dataset.pose = value), name)
+    await expect(area).toContainText(hint, { timeout: 10000 })
+  }
+  await p.getByRole('button', { name: '开启相机跟练' }).click()
+  for (const [start, phases] of [
+    ['轻轻耸肩', [['shrug', '双肩放松回位']]],
+    ['双臂向两侧展开', [['spread', '双臂放回身侧']]],
+    [
+      '慢慢转向一侧',
+      [
+        ['left', '再转向另一侧'],
+        ['right', '回到正中完成一次'],
+      ],
+    ],
+  ] as const) {
+    await pose('rest', start)
+    for (let n = 1; n <= 3; n++) {
+      for (const [action, hint] of phases) await pose(action, hint)
+      await pose(
+        'rest',
+        n < 3 ? n + ' / 3 次' : start === '慢慢转向一侧' ? '3 / 3 段完成' : '0 / 3 次',
+      )
+    }
+  }
+  await expect(p.locator('html')).toHaveAttribute('data-stopped', '1')
+  await p.getByRole('button', { name: '保存记录' }).click()
+  await expect(area).toContainText('已保存')
+  expect(
+    await p.evaluate(
+      () => JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities[0],
+    ),
+  ).toMatchObject({ kind: 'stretch', count: 9, countSource: 'pose' })
+})
+
+test('各雪景使用大画面，可固定视角和恢复运镜，静景不加载三维场景', async ({
+  page: p,
+  isMobile,
+}) => {
+  const { height, width } = p.viewportSize()!
+  for (const path of [
+    '/study/stretch',
+    '/rest/breathe?scene=snow',
+    '/study/wake',
+    '/move/walk-scene',
+    '/rest/grove',
+  ]) {
+    await p.goto('/#' + path)
+    const scene = p.locator('[data-grove] [data-place]')
+    await expect(scene).toBeVisible()
+    const box = (await scene.boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(height * (isMobile ? 0.37 : 0.59))
+    expect(box.width).toBeGreaterThan(width * (isMobile ? 0.86 : 0.46))
+    await scene.getByRole('button', { name: '固定视角' }).click()
+    await scene.getByRole('button', { name: '恢复运镜' }).click()
+    if (path !== '/rest/grove') {
+      await p.getByRole('button', { name: '轻量静景' }).click()
+      await expect(scene.locator('iframe')).toHaveCount(0)
+      await expect(scene.getByText(/静景/)).toBeVisible()
+    }
+  }
+})

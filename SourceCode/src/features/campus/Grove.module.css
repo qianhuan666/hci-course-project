@@ -485,6 +485,28 @@
   }
 }
 
+.card[data-stretch-setup] {
+  gap: 9px;
+  padding: clamp(14px, 2cqw, 22px);
+}
+.card[data-stretch-setup] details summary {
+  display: list-item;
+  min-height: 36px;
+  padding-block: 6px;
+}
+.card[data-stretch-setup] .choices button {
+  padding-inline: 7px;
+}
+.card[data-stretch-setup] > p {
+  font-size: 14px;
+}
+@media (max-height: 715px) and (max-width: 640px) {
+  .card[data-stretch-setup] .start {
+    position: static;
+    box-shadow: none;
+  }
+}
+
 .page .angle {
   position: absolute;
   z-index: 2;

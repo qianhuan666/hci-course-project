@@ -1,7 +1,7 @@
 import { activeMemories, defaultProfile, type Profile } from './agent'
 import type { Snapshot } from './model'
 import { dayKey } from './time'
-import { DAY } from './timetable'
+import { DAY } from './planTime'
 
 type Choice = NonNullable<Profile['careResponses']>[number]['choice']
 const week = 7 * DAY

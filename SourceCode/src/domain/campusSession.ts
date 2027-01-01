@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { elapsedMs } from './time'
 
 export const modules = {
-  stretch: ['杉境舒展', '肩颈与上背跟练', '/study/stretch?course=desk'],
+  stretch: ['杉境舒展', '肩颈与上背跟练', '/study/stretch'],
   breathe: ['雪境呼吸', '放慢节奏，安静一会儿', '/rest/breathe?scene=snow'],
   wake: ['校园唤醒', '久坐后的限时活动', '/study/wake'],
   walk: ['体感漫步', '原地踏步，游览校园', '/move/walk-scene'],
@@ -67,27 +67,78 @@ export function createRun(data: CampusData, now: number, studyId?: string, tour 
 }
 export const totalMs = (r: Run) => elapsedMs(r.spans, 0)
 export const duration = (r: Run) => r.data.segments.reduce((n, p) => n + p.sec, 0)
+// In quick camera practice the 20 seconds are an estimate, not the completion criterion.
+export const segmentLimitMs = (p: Part) => (p.target ? 3600 : p.sec) * 1000
 export function tick(run: Run, now: number): Run {
   if (run.since === null || run.status !== 'playing' || now <= run.since) return run
   const r = structuredClone(run)
   let at = run.since
   while (at < now && r.status === 'playing') {
     const p = r.data.segments[r.index]!
-    const dt = Math.min(now - at, p.sec * 1000 - p.ms)
+    const dt = Math.min(now - at, segmentLimitMs(p) - p.ms)
     const last = r.spans.at(-1)
     if (last && last.end === at) last.end += dt
     else r.spans.push({ start: at, end: at + dt })
     at += dt
     p.ms += dt
-    if (p.ms >= p.sec * 1000) {
+    if (p.target && p.ms >= segmentLimitMs(p)) {
+      p.result = 'partial'
+      r.status = 'review'
+    } else if (!p.target && p.ms >= p.sec * 1000) {
       p.result =
         p.source === 'pose' && p.count === 0 && r.data.module === 'stretch' ? 'partial' : 'done'
       if (r.index === r.data.segments.length - 1) r.status = 'review'
-      else r.index++
+      else {
+        r.index++
+        if (r.data.segments[r.index]!.target) {
+          r.since = null
+          return r
+        }
+      }
     }
   }
   r.since = r.status === 'playing' ? now : null
   return r
+}
+export function recordReps(run: Run, at: number, increment: number): Run {
+  if (
+    run.status !== 'playing' ||
+    !run.tracking ||
+    !Number.isSafeInteger(increment) ||
+    increment < 0
+  )
+    return run
+  const old = run.data.segments[run.index]!
+  if (old.count !== null && !increment && run.since !== null) return run
+  const r = structuredClone(run)
+  const p = r.data.segments[r.index]!
+  p.source = 'pose'
+  p.count = (p.count ?? 0) + increment
+  r.since ??= at
+  if (!p.target || p.count < p.target) return r
+  const next = tick(r, at)
+  if (next.status === 'review') return next
+  next.data.segments[next.index]!.result = 'done'
+  if (next.index + 1 === next.data.segments.length) next.status = 'review'
+  else next.index++
+  next.since = next.status === 'playing' && !next.data.segments[next.index]!.target ? at : null
+  return next
+}
+
+export function followDemo(run: Run, at: number) {
+  const next = structuredClone(tick(run, at))
+  next.tracking = false
+  next.since = next.status === 'playing' ? at : null
+  for (const part of next.data.segments.slice(next.index)) {
+    if (!part.target || part.result !== 'pending') continue
+    delete part.target
+    part.sec = Math.max(part.sec, Math.floor(part.ms / 1000) + 1)
+    if (!part.count) {
+      part.count = null
+      part.source = 'timer'
+    }
+  }
+  return next
 }
 export function change(run: Run, now: number, action: 'pause' | 'resume' | 'finish' | 'skip'): Run {
   if (run.status === 'review') return run
@@ -105,7 +156,7 @@ export function change(run: Run, now: number, action: 'pause' | 'resume' | 'fini
   }
   if (action === 'resume') r.status = 'playing'
   if (action === 'pause') r.status = 'paused'
-  r.since = r.status === 'playing' ? now : null
+  r.since = r.status === 'playing' && !r.data.segments[r.index]!.target ? now : null
   return r
 }
 export function confirmedRun(run: Run, now: number) {
@@ -129,7 +180,9 @@ export function confirmedRun(run: Run, now: number) {
     ms >= 1000 &&
     ms <= 86400000 &&
     segments.reduce((n, p) => n + p.ms, 0) === ms &&
-    segments.every((p) => p.ms <= p.sec * 1000 && (p.source !== 'timer' || p.count === null)) &&
+    segments.every(
+      (p) => p.ms <= segmentLimitMs(p) && (p.source !== 'timer' || p.count === null),
+    ) &&
     (module !== 'breathe' ||
       !cycle ||
       segments.every((p) => [5, 7, 9].includes(p.sec) && (!p.ms || p.ms === p.sec * 1000)))

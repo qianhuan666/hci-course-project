@@ -38,7 +38,7 @@ export function DailyReview() {
       <CampusHeader title="每日复盘" now={now} />
       <div className={css.bar}>
         <Link to="/today">返回首页</Link>
-        <Link to="/agent/day">每日规划</Link>
+        <Link to="/agent/day">健康规划</Link>
         <Link to="/today/report?from=review">健康成长报告</Link>
         <Link to="/health">健康中心</Link>
       </div>

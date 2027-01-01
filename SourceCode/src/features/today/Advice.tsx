@@ -1,5 +1,4 @@
 import { useAssistant } from '../ai/Assistant'
-import { available } from '../../domain/timetable'
 import { contextualAdvice, carePriority } from '../../domain/selectors/health'
 import type { WeatherSnapshot } from '../../domain/weather'
 import { useEffect, useRef, useState } from 'react'
@@ -100,15 +99,13 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
   const [carry, setCarry] = useState<string>()
   const priority = priorityPrompt(state, now)
   const [weather, setWeather] = useState<WeatherSnapshot>()
-  const gap = state.timetable && available(state.timetable, now, minutes)
-  const budget = gap?.minutes === undefined ? minutes : Math.min(minutes ?? 5, gap.minutes)
   const { options, key, reason, next, quiet, hour, recent, missing, energy, tense } =
-    contextualAdvice(state, now, place, budget, summary, weather)
+    contextualAdvice(state, now, place, minutes, summary, weather)
   const current = choice?.key === key ? choice : undefined
   const offset = current?.offset ?? 0
   const override = !!current?.inconvenient || offset > 0
   const kind = options[offset] ?? options[0]!
-  const duration = Math.min(budget ?? 5, kind === 'break' ? 3 : kind === 'walk' ? 10 : 5)
+  const duration = Math.min(minutes ?? 5, kind === 'break' ? 3 : kind === 'walk' ? 10 : 5)
   const pause = state.preferences.homeAdvicePause
   const dismissed = pause === dayKey(now)
   const postponed = dismissed || (typeof pause === 'number' && now < pause)
@@ -146,7 +143,7 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
       to: '/wind-down',
     },
   }
-  const showAdvice = budget !== 0 && !priority && !recent && state.preferences.showHomeAdvice
+  const showAdvice = minutes !== 0 && !priority && !recent && state.preferences.showHomeAdvice
   const prompt = priority ?? (showAdvice ? prompts[kind] : undefined)
   const hidden = showAdvice && postponed
   const status = answer
@@ -305,9 +302,6 @@ export function Hero({ now, summary }: { now: number; summary: ReturnType<typeof
                   ? (current?.inconvenient ? '这里不方便，已替换本次建议。' : '已换一项活动。') +
                     '其他场景和长期偏好不变。'
                   : reason}
-                {gap?.next && gap.leave !== undefined && dayKey(now) === dayKey(gap.leave) && (
-                  <> 已预留去上课的时间，{timeOf(gap.leave)} 前出发。</>
-                )}
               </p>
               <div className={styles.inputs}>
                 <label>

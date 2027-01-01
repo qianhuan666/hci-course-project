@@ -1,10 +1,9 @@
 import { DailyCare } from '../ai/DailyCare'
 import { ResumeAgent } from '../ai/AgentChat'
-import { available } from '../../domain/timetable'
 import { Ask, useAssistant } from '../ai/Assistant'
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronRight, Plus, Sprout, CalendarDays, Heart, ListChecks } from 'lucide-react'
+import { ChevronRight, Plus, Sprout, Heart, ListChecks } from 'lucide-react'
 import growth from './Growth.module.css'
 import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
@@ -338,7 +337,6 @@ export function Today() {
   const { state } = useApp()
   const now = useNow()
   const summary = dailySummary(state, now)
-  const nextClass = state.timetable && available(state.timetable, now).next
   const plan = state.healthPlan?.date === dayKey(now) ? state.healthPlan : undefined
   return (
     <div className={`${campus.page} ${styles.today}`}>
@@ -377,23 +375,6 @@ export function Today() {
           </Link>
         ))}
       </div>
-      <Link className={growth.entry} to="/today/schedule">
-        <CalendarDays />
-        <span>
-          <b>全天日程</b>
-          <small>
-            {nextClass
-              ? (nextClass.start <= now
-                  ? '上课中'
-                  : (dayKey(nextClass.start) === dayKey(now) ? '下一节 ' : '明天 ') +
-                    timeOf(nextClass.start)) +
-                ' · ' +
-                nextClass.course.title
-              : '课表、空闲时间与健康计划'}
-          </small>
-        </span>
-        <ChevronRight size={18} />
-      </Link>
       {plan && (
         <button className={growth.entry} onClick={() => open({ mode: 'health' })}>
           <ListChecks />

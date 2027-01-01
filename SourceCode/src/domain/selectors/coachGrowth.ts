@@ -1,6 +1,6 @@
 import type { Activity, Snapshot } from '../model'
 import { dayKey } from '../time'
-import { midnight, DAY } from '../timetable'
+import { midnight, DAY } from '../planTime'
 import type { growthReport } from './growthReport'
 
 export function coached(a: Activity) {
