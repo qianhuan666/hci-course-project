@@ -1,3 +1,5 @@
+import hud from '../campus/Immersive.module.css'
+import { useMirrorDrag } from '../campus/useMirrorDrag'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
@@ -180,6 +182,7 @@ export default function Studio() {
   const routineSet = copySet(count ?? 0, level)
   const previewing = id === 'copy' && showStep !== undefined
   const [speed, tempo] = useState(1)
+  const drag = useMirrorDrag()
   const [mirror, resizeMirror] = useState<'小窗' | '放大' | '隐藏'>('小窗')
   const [beat, flash] = useState(0)
   const lit = beat % 2 === 0
@@ -436,8 +439,24 @@ export default function Studio() {
       ? Math.max(-1, Math.min(1, (0.5 - (frame.points[11].x + frame.points[12].x) / 2) * 4))
       : 0
   return (
-    <div className={campus.page + ' ' + css.session} data-focus data-training={training}>
-      <header className={css.bar}>
+    <div
+      className={[campus.page, hud.space, css.session].join(' ')}
+      data-focus
+      data-immersive="studio"
+      data-training={training}
+    >
+      <CampusView
+        view={environment}
+        activity={id}
+        pulse={collected}
+        beat={id === 'beat' && running ? beat : undefined}
+        step={id === 'march' && !environment.fixed ? collected : undefined}
+        paused={training && !active}
+        sky={campusSky(now)}
+        night={studyLight(now) === 'night'}
+      />
+
+      <header className={hud.bar}>
         {training ? (
           <span className={css.state} data-active={active}>
             {active ? '训练中' : '已暂停'}
@@ -448,7 +467,13 @@ export default function Studio() {
             {origin?.from?.startsWith('/study') ? '返回学习' : origin?.from ? '返回' : '返回运动'}
           </Link>
         )}
-        <h1>{name}</h1>
+        <h1 aria-label={name}>
+          {name}{' '}
+          <span className={css.location}>
+            {campusSites.find((s) => s[0] === environment.spot)?.[1]} ·{' '}
+            {environment.light ? '静景' : '杉境'}
+          </span>
+        </h1>
         <div>
           <CampusPicker
             view={environment}
@@ -464,292 +489,277 @@ export default function Studio() {
           <Fullscreen autoEnter={training} />
         </div>
       </header>
-      <div className={css.layout}>
-        <div
-          className={css.stage}
-          data-camera={camera}
-          data-mirror={mirrorMode}
-          data-routine={id}
-          data-quiet={environment.light}
-          data-playing={running}
-        >
-          <CampusView
-            view={environment}
-            activity={id}
-            pulse={collected}
-            beat={id === 'beat' && running ? beat : undefined}
-            step={id === 'march' && !environment.fixed ? collected : undefined}
-            paused={training && !active}
-            sky={campusSky(now)}
-            night={studyLight(now) === 'night'}
-          />
-          {id === 'copy' && <div className={css.podium} data-lit={view?.active} />}
-          {id === 'beat' && (
-            <div className={css.strip} data-lit={running && lit}>
-              {Array.from({ length: 9 }, (_, n) => (
-                <i key={n} data-hot={running && n === beat % 9} />
-              ))}
-            </div>
-          )}
-          {collecting && (
-            <div
-              className={css.basket}
-              style={{
-                left:
-                  (camera && mirror === '小窗' ? 77 : 50) +
-                  (id === 'fruit' ? shift * (camera && mirror === '小窗' ? 10 : 17) : 0) +
-                  '%',
-              }}
-              aria-hidden="true"
-            >
-              <svg viewBox="0 0 100 66">
-                <path d="M19 34 Q50 -22 81 34" stroke="#6d432d" strokeWidth="7" fill="none" />
-                <path d="M6 25 H94 L81 61 H19Z" fill="#e89938" stroke="#76401c" strokeWidth="4" />
-                <path
-                  d="M19 38 H82 M23 49 H77 M35 27 L39 60 M64 27 L60 60"
-                  stroke="#ffcd72"
-                  strokeWidth="5"
+      <div className={css.metrics + ' ' + hud.glass}>
+        <b className={css.badge}>
+          {camera
+            ? '相机已开启'
+            : id === 'heel'
+              ? '侧面示范'
+              : fullBody(id)
+                ? '全身入镜'
+                : '上半身入镜'}
+        </b>
+        <div>
+          <small>
+            <Timer size={16} />
+            训练时长
+          </small>
+          <strong role={training ? 'timer' : undefined}>{timerText(duration)}</strong>
+        </div>
+        <div>
+          <small>
+            <Repeat2 size={16} />
+            动作计次
+          </small>
+          <strong>
+            {count !== undefined
+              ? count + ' 次'
+              : camera
+                ? '准备中'
+                : training || id === 'heel'
+                  ? '仅计时'
+                  : '0 次'}
+          </strong>
+        </div>
+      </div>
+
+      <div
+        className={css.stage}
+        data-camera={camera}
+        data-mirror={mirrorMode}
+        data-routine={id}
+        data-quiet={environment.light}
+        data-playing={running}
+      >
+        {id === 'copy' && <div className={css.podium} data-lit={view?.active} />}
+        {id === 'beat' && (
+          <div className={css.strip} data-lit={running && lit}>
+            {Array.from({ length: 9 }, (_, n) => (
+              <i key={n} data-hot={running && n === beat % 9} />
+            ))}
+          </div>
+        )}
+        {collecting && (
+          <div
+            className={css.basket}
+            style={{
+              left:
+                (camera && mirror === '小窗' ? 77 : 50) +
+                (id === 'fruit' ? shift * (camera && mirror === '小窗' ? 10 : 17) : 0) +
+                '%',
+            }}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 100 66">
+              <path d="M19 34 Q50 -22 81 34" stroke="#6d432d" strokeWidth="7" fill="none" />
+              <path d="M6 25 H94 L81 61 H19Z" fill="#e89938" stroke="#76401c" strokeWidth="4" />
+              <path
+                d="M19 38 H82 M23 49 H77 M35 27 L39 60 M64 27 L60 60"
+                stroke="#ffcd72"
+                strokeWidth="5"
+              />
+            </svg>
+            <b>{collected}</b>
+          </div>
+        )}
+        <div className={css.mirror} {...(mirrorMode === '小窗' ? drag : {})}>
+          <video muted playsInline ref={video} aria-label="体感练习镜像" />
+          {camera ? (
+            <>
+              {frame && (
+                <Skeleton
+                  required={jointsFor(id)}
+                  frame={{ ...frame, pose: { valid: true, count: 0, phase: 'start' } }}
                 />
-              </svg>
-              <b>{collected}</b>
-            </div>
-          )}
-          <div className={css.mirror}>
-            <video muted playsInline ref={video} aria-label="体感练习镜像" />
-            {camera ? (
-              <>
-                {frame && (
-                  <Skeleton
-                    required={jointsFor(id)}
-                    frame={{ ...frame, pose: { valid: true, count: 0, phase: 'start' } }}
-                  />
-                )}
-                {guide && (
-                  <CameraGuide
-                    full={fullBody(id)}
-                    countdown={view?.countdown}
-                    lost={view?.lost || !!issue}
-                  />
-                )}
-                {target && frame && (
-                  <svg className={css.targets} viewBox={'0 0 ' + frame.width + ' ' + frame.height}>
-                    {id === 'fruit' && frame.points[11] && frame.points[12] && (
-                      <path
-                        d="M-29 0 Q0 29 29 0"
-                        fill="#ffcf67"
-                        stroke="#744120"
-                        strokeWidth="3"
-                        transform={
-                          'translate(' +
-                          (1 - (frame.points[11].x + frame.points[12].x) / 2) * frame.width +
-                          ' ' +
-                          (target.y * frame.height + frame.height * 0.06) +
-                          ') scale(' +
-                          frame.height / 390 +
-                          ')'
-                        }
-                      />
-                    )}
-                    <g
+              )}
+              {guide && (
+                <CameraGuide
+                  full={fullBody(id)}
+                  countdown={view?.countdown}
+                  lost={view?.lost || !!issue}
+                />
+              )}
+              {target && frame && (
+                <svg className={css.targets} viewBox={'0 0 ' + frame.width + ' ' + frame.height}>
+                  {id === 'fruit' && frame.points[11] && frame.points[12] && (
+                    <path
+                      d="M-29 0 Q0 29 29 0"
+                      fill="#ffcf67"
+                      stroke="#744120"
+                      strokeWidth="3"
                       transform={
                         'translate(' +
-                        target.x * frame.width +
+                        (1 - (frame.points[11].x + frame.points[12].x) / 2) * frame.width +
                         ' ' +
-                        target.y * frame.height +
+                        (target.y * frame.height + frame.height * 0.06) +
                         ') scale(' +
                         frame.height / 390 +
                         ')'
                       }
-                    >
-                      <g key={collected} className={id === 'fruit' ? css.falling : css.leaf}>
-                        <circle
-                          r="25"
-                          fill={view?.active ? '#ffe797' : '#024f43'}
-                          stroke="#fff"
-                          strokeWidth="2"
-                        />
-                        {id === 'fruit' ? (
-                          <Apple x={-15} y={-15} size={30} fill="#ff9079" color="#642f26" />
-                        ) : (
-                          <Leaf x={-15} y={-15} size={30} fill="#bce98b" color="#275d2c" />
-                        )}
-                      </g>
+                    />
+                  )}
+                  <g
+                    transform={
+                      'translate(' +
+                      target.x * frame.width +
+                      ' ' +
+                      target.y * frame.height +
+                      ') scale(' +
+                      frame.height / 390 +
+                      ')'
+                    }
+                  >
+                    <g key={collected} className={id === 'fruit' ? css.falling : css.leaf}>
+                      <circle
+                        r="25"
+                        fill={view?.active ? '#ffe797' : '#024f43'}
+                        stroke="#fff"
+                        strokeWidth="2"
+                      />
+                      {id === 'fruit' ? (
+                        <Apple x={-15} y={-15} size={30} fill="#ff9079" color="#642f26" />
+                      ) : (
+                        <Leaf x={-15} y={-15} size={30} fill="#bce98b" color="#275d2c" />
+                      )}
                     </g>
-                  </svg>
-                )}
+                  </g>
+                </svg>
+              )}
 
-                <CoachCue cue={hint} count={count} />
-              </>
-            ) : null}
-          </div>
-          {showCoach && (
-            <div
-              className={css.coach}
-              style={
-                camera && id === 'fruit'
-                  ? { transform: 'translateX(' + shift * 23 + '%)' }
-                  : undefined
-              }
-            >
-              <Guide
-                key={id}
-                id={id}
-                target={
-                  previewing
-                    ? routineSet[showStep]
-                    : camera && (id === 'copy' || id === 'beat' || id === 'leaves')
-                      ? view?.target
-                      : undefined
-                }
-                beat={running && id === 'beat' ? beat : undefined}
-              />
-            </div>
-          )}
-          <b className={css.badge}>
-            {camera
-              ? '相机已开启'
-              : id === 'heel'
-                ? '侧面示范'
-                : fullBody(id)
-                  ? '全身入镜'
-                  : '上半身入镜'}
-          </b>
-          {camera && (
-            <div className={css.resize}>
-              <button
-                aria-label={mirror === '放大' ? '缩小镜像' : '放大镜像'}
-                onClick={() => resizeMirror(mirror === '放大' ? '小窗' : '放大')}
-              >
-                {mirror === '放大' ? '缩小' : '放大'}
-              </button>
-              <button
-                aria-label={mirror === '隐藏' ? '显示镜像' : '隐藏镜像'}
-                onClick={() => resizeMirror(mirror === '隐藏' ? '小窗' : '隐藏')}
-              >
-                {mirror === '隐藏' ? '显示' : '隐藏'}
-              </button>
-            </div>
-          )}
-          {camera && collected > 0 && running && (
-            <div key={collected} className={css.reward} aria-hidden="true">
-              {id === 'leaves' ? (
-                <Leaf fill="#e2c641" />
-              ) : id === 'fruit' ? (
-                <Apple fill={collected % 5 === 0 ? '#ffe569' : '#ff8769'} />
-              ) : id === 'copy' ? (
-                '模仿成功'
-              ) : id === 'beat' ? (
-                '好节奏'
-              ) : (
-                '✦'
-              )}
-            </div>
-          )}
-          <span className={css.location}>
-            {campusSites.find((s) => s[0] === environment.spot)?.[1]} ·{' '}
-            {environment.light ? '静景' : '杉境'}
-          </span>
-          {id === 'beat' && running && (
-            <span className={css.pulse} data-lit={lit}>
-              {lit ? '跟拍' : '准备'}
-            </span>
-          )}
+              <CoachCue cue={hint} count={count} />
+            </>
+          ) : null}
         </div>
-        <section className={css.side}>
-          {training && camera && mirror === '放大' && (id === 'copy' || id === 'beat') && (
-            <Guide id={id} target={previewing ? routineSet[showStep] : view?.target} />
-          )}
-          <div className={css.metrics}>
-            <div>
-              <small>
-                <Timer size={16} />
-                训练时长
-              </small>
-              <strong role={training ? 'timer' : undefined}>{timerText(duration)}</strong>
-            </div>
-            <div>
-              <small>
-                <Repeat2 size={16} />
-                动作计次
-              </small>
-              <strong>
-                {count !== undefined
-                  ? count + ' 次'
-                  : camera
-                    ? '准备中'
-                    : training || id === 'heel'
-                      ? '仅计时'
-                      : '0 次'}
-              </strong>
-            </div>
+        {showCoach && (
+          <div
+            className={css.coach}
+            style={
+              camera && id === 'fruit'
+                ? { transform: 'translateX(' + shift * 23 + '%)' }
+                : undefined
+            }
+          >
+            <Guide
+              key={id}
+              id={id}
+              target={
+                previewing
+                  ? routineSet[showStep]
+                  : camera && (id === 'copy' || id === 'beat' || id === 'leaves')
+                    ? view?.target
+                    : undefined
+              }
+              beat={running && id === 'beat' ? beat : undefined}
+            />
           </div>
-          <strong role="status" className={css.tip}>
-            {hint}
-          </strong>
-          {!training && (
-            <small>
-              {id === 'heel' ? (
-                '此动作提供侧面示范与计时，暂不计次。'
-              ) : camera ? (
-                hands ? (
-                  '双手分开举高开始，右手来回挥动换示范。'
-                ) : (
-                  '请保持稳定，倒计时结束后自动开始。'
-                )
-              ) : (
-                <>
-                  相机仅在本机识别，不录音、不上传画面。
-                  {hands ? '可用手势开始。' : '稳定入镜 3 秒后自动开始。'}
-                </>
-              )}
-              {currentStudy(state) && '开始后会暂停学习。'}
-            </small>
-          )}
-          {id === 'copy' && (
-            <div className={css.series}>
-              <div aria-label="组合顺序">
-                {routineSet.map((t, i) => (
-                  <span key={i} data-current={i === (showStep ?? (count ?? 0) % routineSet.length)}>
-                    {actionWords[t]}
-                  </span>
-                ))}
-              </div>
-              <button
-                className="secondary"
-                disabled={previewing || (training && !active)}
-                onClick={() => {
-                  tracker.current = null
-                  draw(undefined)
-                  demoStep(0)
-                }}
-              >
-                重看示范
-              </button>
-            </div>
-          )}
-          {training && speedOptions}
-          {camera && gestureControl}
-          {camera && hands && (
-            <small>
-              {running && '双臂交叉暂停。'}双手在头顶合拢呼出杉团。静止手势保持约 1.4
-              秒确认，放下可取消。
-            </small>
-          )}
-          {!training && (
-            <div className={css.tools}>
-              <button aria-haspopup="dialog" onClick={() => showDialog(picker.current)}>
-                <ArrowLeftRight size={17} />
-                换个动作
-              </button>
-              <button aria-haspopup="dialog" onClick={() => showDialog(settings.current)}>
-                <SlidersHorizontal size={17} />
-                训练设置
-              </button>
-            </div>
-          )}
-        </section>
+        )}
+        {camera && (
+          <div className={css.resize}>
+            <button
+              aria-label={mirror === '放大' ? '缩小镜像' : '放大镜像'}
+              onClick={() => resizeMirror(mirror === '放大' ? '小窗' : '放大')}
+            >
+              {mirror === '放大' ? '缩小' : '放大'}
+            </button>
+            <button
+              aria-label={mirror === '隐藏' ? '显示镜像' : '隐藏镜像'}
+              onClick={() => resizeMirror(mirror === '隐藏' ? '小窗' : '隐藏')}
+            >
+              {mirror === '隐藏' ? '显示' : '隐藏'}
+            </button>
+          </div>
+        )}
+        {camera && collected > 0 && running && (
+          <div key={collected} className={css.reward} aria-hidden="true">
+            {id === 'leaves' ? (
+              <Leaf fill="#e2c641" />
+            ) : id === 'fruit' ? (
+              <Apple fill={collected % 5 === 0 ? '#ffe569' : '#ff8769'} />
+            ) : id === 'copy' ? (
+              '模仿成功'
+            ) : id === 'beat' ? (
+              '好节奏'
+            ) : (
+              '✦'
+            )}
+          </div>
+        )}
+        {id === 'beat' && running && (
+          <span className={css.pulse} data-lit={lit}>
+            {lit ? '跟拍' : '准备'}
+          </span>
+        )}
       </div>
-      <div className={css.dock}>
+      <section className={css.side + ' ' + hud.glass}>
+        {training && camera && mirror === '放大' && (id === 'copy' || id === 'beat') && (
+          <Guide id={id} target={previewing ? routineSet[showStep] : view?.target} />
+        )}
+        <strong role="status" className={css.tip}>
+          {hint}
+        </strong>
+        {!training && (
+          <small>
+            {id === 'heel' ? (
+              '此动作提供侧面示范与计时，暂不计次。'
+            ) : camera ? (
+              hands ? (
+                '双手分开举高开始，右手来回挥动换示范。'
+              ) : (
+                '请保持稳定，倒计时结束后自动开始。'
+              )
+            ) : (
+              <>
+                相机仅在本机识别，不录音、不上传画面。
+                {hands ? '可用手势开始。' : '稳定入镜 3 秒后自动开始。'}
+              </>
+            )}
+            {currentStudy(state) && '开始后会暂停学习。'}
+          </small>
+        )}
+        {id === 'copy' && (
+          <div className={css.series}>
+            <div aria-label="组合顺序">
+              {routineSet.map((t, i) => (
+                <span key={i} data-current={i === (showStep ?? (count ?? 0) % routineSet.length)}>
+                  {actionWords[t]}
+                </span>
+              ))}
+            </div>
+            <button
+              className="secondary"
+              disabled={previewing || (training && !active)}
+              onClick={() => {
+                tracker.current = null
+                draw(undefined)
+                demoStep(0)
+              }}
+            >
+              重看示范
+            </button>
+          </div>
+        )}
+        {training && speedOptions}
+        {camera && gestureControl}
+        {camera && hands && (
+          <small>
+            {running && '双臂交叉暂停。'}双手在头顶合拢呼出杉团。静止手势保持约 1.4
+            秒确认，放下可取消。
+          </small>
+        )}
+        {!training && (
+          <div className={css.tools}>
+            <button aria-haspopup="dialog" onClick={() => showDialog(picker.current)}>
+              <ArrowLeftRight size={17} />
+              换个动作
+            </button>
+            <button aria-haspopup="dialog" onClick={() => showDialog(settings.current)}>
+              <SlidersHorizontal size={17} />
+              训练设置
+            </button>
+          </div>
+        )}
+      </section>
+      <div className={hud.dock}>
         {(!training || active) && id !== 'heel' && (
           <button className="secondary" onClick={() => (status === 'off' ? connect() : release())}>
             {status === 'off' ? <Camera /> : <CameraOff />}

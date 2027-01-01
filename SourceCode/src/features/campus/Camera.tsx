@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useApp } from '../../app/state'
 import { Combination } from '../../domain/campusTracker'
+import { useMirrorDrag } from './useMirrorDrag'
 import css from './Grove.module.css'
 
 export function Camera({
@@ -20,6 +21,8 @@ export function Camera({
   }, [move, sequence])
   const video = useRef<HTMLVideoElement>(null)
   const { services } = useApp()
+  const drag = useMirrorDrag()
+  const [large, enlarge] = useState(false)
   const [hide, toggle] = useState(false)
   const callback = useRef({ step, fail })
   useEffect(() => {
@@ -48,9 +51,26 @@ export function Camera({
     }
   }, [services])
   return (
-    <div className={css.cam}>
+    <div
+      className={css.cam}
+      data-large={large && !hide}
+      data-hidden={hide}
+      {...(!large && !hide ? drag : {})}
+    >
       <video muted playsInline autoPlay ref={video} style={{ display: hide ? 'none' : 'block' }} />
-      <button onClick={() => toggle(!hide)}>相机使用中 · {hide ? '显示' : '隐藏'}</button>
+      <div>
+        {!hide && (
+          <button aria-label={large ? '缩小镜像' : '放大镜像'} onClick={() => enlarge(!large)}>
+            {large ? '缩小' : '放大'}
+          </button>
+        )}
+        <button
+          aria-label={'相机使用中 · ' + (hide ? '显示' : '隐藏')}
+          onClick={() => toggle(!hide)}
+        >
+          {hide ? '显示相机' : '隐藏'}
+        </button>
+      </div>
     </div>
   )
 }

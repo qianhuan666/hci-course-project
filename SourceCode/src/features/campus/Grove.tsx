@@ -46,6 +46,7 @@ import { Ongoing } from '../../ui/common'
 import { Fullscreen } from '../../ui/Fullscreen'
 import { Scene } from './Scene'
 import css from './Grove.module.css'
+import hud from './Immersive.module.css'
 const icons = { stretch: Trees, breathe: Wind, wake: Sunrise, walk: Footprints }
 const keys = Object.keys(modules) as Module[]
 export default function Grove({ type }: { type: Module | 'explore' }) {
@@ -359,19 +360,10 @@ export function Practice({
     return camera
   })
   if (currentActivity(state)) return <Ongoing />
-  const scene = (
-    <Scene
-      light={light}
-      pulse={walk ? 0 : (p.count ?? 0)}
-      breathing={breath && active && !!o.cycle ? (inhale ? 1 : 2) : 0}
-      route={walk ? route.index : -1}
-      preview={!run}
-      calm={breath}
-      position={progress}
-      spot={[6, 2, 4, 3, 11][p.spot] ?? 6}
-      paused={!!run && !active}
-      night={p.spot === 4 || o.course === 'bed'}
-    >
+  const immersive = !breath && !review
+  const actors = (
+    <>
+      {' '}
       {active && sensor && (
         <Motion
           step={step}
@@ -423,11 +415,74 @@ export function Practice({
           still={light || run?.status === 'paused'}
         />
       )}
+    </>
+  )
+  const launch = (
+    <div className={css.start}>
+      {walk ? (
+        <button onClick={() => start(false, 'pose')}>开启相机踏步</button>
+      ) : (
+        !breath &&
+        plan.some((s) => countable.includes(s.move ?? 0)) && (
+          <button disabled={before === '不适'} onClick={() => start(false, 'pose')}>
+            开启相机跟练
+          </button>
+        )
+      )}
+      {(!walk || !o.destination) && (
+        <button
+          disabled={before === '不适'}
+          className={
+            (!breath && !walk && plan.some((s) => countable.includes(s.move ?? 0))) || walk
+              ? 'secondary'
+              : ''
+          }
+          onClick={() => start()}
+        >
+          <Play size={18} />
+          {walk ? '仅计时健走' : '开始引导'}
+        </button>
+      )}
+    </div>
+  )
+  const sources = (
+    <details>
+      <summary>场景与数据来源</summary>雪落南理 · Dragon7，基于
+      Three.js。校园为近似表现，仅供虚拟游览。地图数据 ©{' '}
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+        OpenStreetMap 贡献者
+      </a>
+      （ODbL 1.0）。
+      <a href="./campus-snow.html" download="雪落南理-场景数据.html">
+        下载含数据与许可的场景源码
+      </a>
+    </details>
+  )
+  const scene = (
+    <Scene
+      light={light}
+      pulse={walk ? 0 : (p.count ?? 0)}
+      breathing={breath && active && !!o.cycle ? (inhale ? 1 : 2) : 0}
+      route={walk ? route.index : -1}
+      preview={!run}
+      calm={breath}
+      position={progress}
+      spot={[6, 2, 4, 3, 11][p.spot] ?? 6}
+      paused={!!run && !active}
+      night={p.spot === 4 || o.course === 'bed'}
+    >
+      {breath && actors}
     </Scene>
   )
   return (
-    <div className={css.page} data-grove="" data-focus={run && !review ? '' : undefined}>
-      <div className={css.bar}>
+    <div
+      className={immersive ? [css.page, css.space, hud.space].join(' ') : css.page}
+      data-grove=""
+      data-focus={immersive || (run && !review) ? '' : undefined}
+      data-setup={!run || undefined}
+      data-immersive={immersive ? type : undefined}
+    >
+      <div className={immersive ? hud.bar : css.bar}>
         {run && !review ? (
           <button className="secondary" onClick={() => update('finish')}>
             <ArrowLeft size={18} />
@@ -448,7 +503,7 @@ export function Practice({
           <button className="secondary" onClick={() => toggle(!light)}>
             {light ? '启用雪景' : '轻量静景'}
           </button>
-          <Fullscreen />
+          <Fullscreen key={immersive ? 'practice' : 'page'} autoEnter={immersive && !!run} />
         </div>
       </div>
       {run && review ? (
@@ -532,8 +587,9 @@ export function Practice({
       ) : (
         <div className={css.layout}>
           {scene}
+          {immersive && <div className={css.performers}>{actors}</div>}
           <div
-            className={css.card}
+            className={immersive ? (run ? css.running : css.setup + ' ' + hud.glass) : css.card}
             data-stretch-setup={type === 'stretch' && !run ? '' : undefined}
           >
             {!run ? (
@@ -705,95 +761,129 @@ export function Practice({
                     )}
                   </>
                 )}
-                <div className={css.start}>
-                  {walk ? (
-                    <button onClick={() => start(false, 'pose')}>开启相机踏步</button>
-                  ) : (
-                    !breath &&
-                    plan.some((s) => countable.includes(s.move ?? 0)) && (
-                      <button disabled={before === '不适'} onClick={() => start(false, 'pose')}>
-                        开启相机跟练
-                      </button>
-                    )
-                  )}
-                  {(!walk || !o.destination) && (
-                    <button
-                      disabled={before === '不适'}
-                      className={
-                        (!breath && !walk && plan.some((s) => countable.includes(s.move ?? 0))) ||
-                        walk
-                          ? 'secondary'
-                          : ''
-                      }
-                      onClick={() => start()}
-                    >
-                      <Play size={18} />
-                      {walk ? '仅计时健走' : '开始引导'}
-                    </button>
-                  )}
-                </div>
+                {breath && launch}
                 {walk && (
                   <button className="secondary" onClick={() => start(true)}>
                     自动游览 · 不记录运动
                   </button>
                 )}
                 <small>按舒适节奏进行，感到不适请停止。</small>
+                {immersive && sources}
               </>
             ) : (
               <>
-                <small>
-                  {run.tour
-                    ? '仅游览'
-                    : run.index +
-                      1 +
-                      ' / ' +
-                      run.data.segments.length +
-                      (breath && o.cycle ? ' 轮' : ' 段')}
-                </small>
-                <h1>{breath && active ? instruction : p.name}</h1>
-                <strong>
-                  {p.target
-                    ? (p.count ?? 0) + ' / ' + p.target + ' 次'
-                    : timerText(
-                        run.data.destination
-                          ? elapsed
-                          : breath
-                            ? total - elapsed
-                            : Math.ceil(p.sec - p.ms / 1000),
-                      )}
-                </strong>
-                <progress value={breath ? elapsed : progress} max={breath ? total : 1} />
-                {walk && (
-                  <>
-                    <p>
-                      {p.count !== null ? p.count + ' 步 · ' : ''}虚拟进度{' '}
-                      {Math.round(progress * 100)}%
-                    </p>
+                <div className={immersive ? css.stats + ' ' + hud.glass : css.pass}>
+                  <small>
+                    {run.tour
+                      ? '仅游览'
+                      : run.index +
+                        1 +
+                        ' / ' +
+                        run.data.segments.length +
+                        (breath && o.cycle ? ' 轮' : ' 段')}
+                  </small>
+                  <h1>{breath && active ? instruction : p.name}</h1>
+                  <strong>
+                    {p.target
+                      ? (p.count ?? 0) + ' / ' + p.target + ' 次'
+                      : timerText(
+                          run.data.destination
+                            ? elapsed
+                            : breath
+                              ? total - elapsed
+                              : Math.ceil(p.sec - p.ms / 1000),
+                        )}
+                  </strong>
+                  <progress value={breath ? elapsed : progress} max={breath ? total : 1} />
+                </div>
+                <div className={immersive ? css.caption + ' ' + hud.glass : css.pass}>
+                  {walk && (
+                    <>
+                      <p>
+                        {p.count !== null ? p.count + ' 步 · ' : ''}虚拟进度{' '}
+                        {Math.round(progress * 100)}%
+                      </p>
+                      <div className={css.choices}>
+                        {tracked && canSense && (
+                          <button
+                            className="secondary"
+                            onClick={() => {
+                              const source = sensor ? 'pose' : 'sensor'
+                              enable(source === 'pose' && active)
+                              since(clock.now())
+                              note('')
+                              guide('请重新入镜')
+                              set({
+                                ...run,
+                                since: null,
+                                sinceStep: clock.now(),
+                                data: {
+                                  ...run.data,
+                                  sources: [
+                                    ...new Set([...(run.data.sources ?? []), source] as const),
+                                  ],
+                                  segments: [{ ...p, source }],
+                                },
+                              })
+                            }}
+                          >
+                            {sensor ? '切换相机' : '换手机计步'}
+                          </button>
+                        )}
+                        {tracked && (
+                          <button
+                            className="secondary"
+                            onClick={() => {
+                              enable(false)
+                              note('识别已关闭，后续只计时。')
+                              set({
+                                ...run,
+                                tracking: false,
+                                since: active ? clock.now() : null,
+                                data: {
+                                  ...run.data,
+                                  destination: false,
+                                  progress: undefined,
+                                  segments: [
+                                    {
+                                      ...p,
+                                      sec: run.data.destination
+                                        ? Math.ceil(p.ms / 1000) + 180
+                                        : p.sec,
+                                      ...(!p.count ? { source: 'timer', count: null } : {}),
+                                    },
+                                  ],
+                                },
+                              })
+                            }}
+                          >
+                            关闭相机 · 仅计时
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  {walk && active && !run.tour && progress >= 0.45 && !run.marker && (
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        update('pause')
+                        stop(true)
+                      }}
+                    >
+                      在{route.stop}停下舒展
+                    </button>
+                  )}
+                  {halt && !active && <p>已暂停计时。轻轻耸肩再放松，准备好再继续。</p>}
+                  {!walk && !breath && (
                     <div className={css.choices}>
-                      {tracked && canSense && (
+                      {!sound.quiet && sound.voice && (
                         <button
                           className="secondary"
-                          onClick={() => {
-                            const source = sensor ? 'pose' : 'sensor'
-                            enable(source === 'pose' && active)
-                            since(clock.now())
-                            note('')
-                            guide('请重新入镜')
-                            set({
-                              ...run,
-                              since: null,
-                              sinceStep: clock.now(),
-                              data: {
-                                ...run.data,
-                                sources: [
-                                  ...new Set([...(run.data.sources ?? []), source] as const),
-                                ],
-                                segments: [{ ...p, source }],
-                              },
-                            })
-                          }}
+                          aria-pressed={speak}
+                          onClick={() => talk(!speak)}
                         >
-                          {sensor ? '切换相机' : '换手机计步'}
+                          杉团语音
                         </button>
                       )}
                       {tracked && (
@@ -801,192 +891,139 @@ export function Practice({
                           className="secondary"
                           onClick={() => {
                             enable(false)
-                            note('识别已关闭，后续只计时。')
-                            set({
-                              ...run,
-                              tracking: false,
-                              since: active ? clock.now() : null,
-                              data: {
-                                ...run.data,
-                                destination: false,
-                                progress: undefined,
-                                segments: [
-                                  {
-                                    ...p,
-                                    sec: run.data.destination
-                                      ? Math.ceil(p.ms / 1000) + 180
-                                      : p.sec,
-                                    ...(!p.count ? { source: 'timer', count: null } : {}),
-                                  },
-                                ],
-                              },
-                            })
+                            note('已切换为示范计时')
+                            set(followDemo(run, clock.now()))
                           }}
                         >
-                          关闭相机 · 仅计时
+                          关闭相机 · 跟示范
                         </button>
                       )}
                     </div>
-                  </>
-                )}
-                {walk && active && !run.tour && progress >= 0.45 && !run.marker && (
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      update('pause')
-                      stop(true)
-                    }}
-                  >
-                    在{route.stop}停下舒展
-                  </button>
-                )}
-                {halt && !active && <p>已暂停计时。轻轻耸肩再放松，准备好再继续。</p>}
-                {!walk && !breath && (
-                  <div className={css.choices}>
-                    {!sound.quiet && sound.voice && (
-                      <button
-                        className="secondary"
-                        aria-pressed={speak}
-                        onClick={() => talk(!speak)}
-                      >
-                        杉团语音
-                      </button>
-                    )}
-                    {tracked && (
+                  )}
+                  {wake && (
+                    <>
+                      <small>
+                        整套剩余{' '}
+                        {timerText(
+                          run.data.segments.reduce(
+                            (n, s) =>
+                              s.result === 'pending' ? n + Math.ceil(s.sec - s.ms / 1000) : n,
+                            0,
+                          ),
+                        )}{' '}
+                        · {run.data.seated ? '坐姿' : '站姿'}
+                      </small>
                       <button
                         className="secondary"
                         onClick={() => {
-                          enable(false)
-                          note('已切换为示范计时')
-                          set(followDemo(run, clock.now()))
-                        }}
-                      >
-                        关闭相机 · 跟示范
-                      </button>
-                    )}
-                  </div>
-                )}
-                {wake && (
-                  <>
-                    <small>
-                      整套剩余{' '}
-                      {timerText(
-                        run.data.segments.reduce(
-                          (n, s) =>
-                            s.result === 'pending' ? n + Math.ceil(s.sec - s.ms / 1000) : n,
-                          0,
-                        ),
-                      )}{' '}
-                      · {run.data.seated ? '坐姿' : '站姿'}
-                    </small>
-                    <button
-                      className="secondary"
-                      onClick={() => {
-                        const next = structuredClone(run)
-                        next.data.seated = !next.data.seated
-                        const list = coursePlan(type, { ...o, seated: next.data.seated })
-                        next.data.segments = next.data.segments.map((s, i) =>
-                          i < next.index
-                            ? s
-                            : {
-                                ...exercise(list[i]!.move!, s.sec, s.spot, {
-                                  ...o,
-                                  seated: next.data.seated,
-                                }),
-                                ms: s.ms,
-                              },
-                        )
-                        set(next)
-                      }}
-                    >
-                      换成{run.data.seated ? '站姿' : '坐姿'}
-                    </button>
-                  </>
-                )}
-                {!breath && (
-                  <p>
-                    {active
-                      ? walk && tracked && idle && now - idle > 4000 && p.count
-                        ? '已停下，继续踏步即可前进。'
-                        : instruction
-                      : '练习已暂停'}
-                  </p>
-                )}
-                {breath && active && (
-                  <div className={css.choices}>
-                    {o.cycle > 0 && (
-                      <button
-                        className="secondary"
-                        onClick={() => {
-                          const next = finishRounds(change(run, clock.now(), 'finish'))
-                          next.data.segments = next.data.segments.filter((s) => s.result === 'done')
-                          next.index = next.data.segments.length
-                          next.data.segments.push({
-                            ...p,
-                            name: '自然呼吸',
-                            ms: 0,
-                            sec: Math.max(1, total - Math.floor(totalMs(next) / 1000)),
-                            result: 'pending',
-                          })
-                          next.data.cycle = 0
-                          patch({ cycle: 0 })
-                          next.status = 'playing'
-                          next.since = clock.now()
+                          const next = structuredClone(run)
+                          next.data.seated = !next.data.seated
+                          const list = coursePlan(type, { ...o, seated: next.data.seated })
+                          next.data.segments = next.data.segments.map((s, i) =>
+                            i < next.index
+                              ? s
+                              : {
+                                  ...exercise(list[i]!.move!, s.sec, s.spot, {
+                                    ...o,
+                                    seated: next.data.seated,
+                                  }),
+                                  ms: s.ms,
+                                },
+                          )
                           set(next)
                         }}
                       >
-                        自然节奏
+                        换成{run.data.seated ? '站姿' : '坐姿'}
                       </button>
-                    )}
-                    {mode === '仅听引导' && (
-                      <button className="secondary" onClick={() => choose('文字')}>
-                        关闭语音
-                      </button>
-                    )}
-                    {wind && (
-                      <button className="secondary" onClick={() => setWind(false)}>
-                        关闭风声
-                      </button>
-                    )}
-                  </div>
-                )}
-                {breath && o.cycle > 0 && run.index < run.data.segments.length - 1 && (
-                  <Choices
-                    label="下一轮节奏"
-                    value={run.data.segments[run.index + 1]?.sec ?? p.sec}
-                    items={[
-                      [5, '吸 2 呼 3'],
-                      [7, '吸 3 呼 4'],
-                      [9, '吸 4 呼 5'],
-                    ]}
-                    change={(sec) => {
-                      const next = structuredClone(run)
-                      next.data.segments.slice(next.index + 1).forEach((s) => (s.sec = sec))
-                      set(next)
-                    }}
-                  />
-                )}
-                {active && tracked && !walk && !pose && (
-                  <small>本段为示范，已关闭相机，下个识别动作自动恢复。</small>
-                )}
-                {active && pose && p.move === 16 && (
-                  <small>动作顺序 · Y ↗ → T ↔ → W → 放下双臂</small>
-                )}
-                {notice && <small role="status">{notice}</small>}
-                {!active && (
-                  <button
-                    className="secondary"
-                    onClick={() => {
-                      leave(!!saved)
-                    }}
-                  >
-                    放弃本次练习
-                  </button>
-                )}
-                {!breath && run.data.segments[run.index + 1] && (
-                  <small>下一步 · {run.data.segments[run.index + 1]!.name}</small>
-                )}
-                <div className={css.actions}>
+                    </>
+                  )}
+                  {!breath && (
+                    <p className={css.cue}>
+                      {active
+                        ? walk && tracked && idle && now - idle > 4000 && p.count
+                          ? '已停下，继续踏步即可前进。'
+                          : instruction
+                        : '练习已暂停'}
+                    </p>
+                  )}
+                  {breath && active && (
+                    <div className={css.choices}>
+                      {o.cycle > 0 && (
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            const next = finishRounds(change(run, clock.now(), 'finish'))
+                            next.data.segments = next.data.segments.filter(
+                              (s) => s.result === 'done',
+                            )
+                            next.index = next.data.segments.length
+                            next.data.segments.push({
+                              ...p,
+                              name: '自然呼吸',
+                              ms: 0,
+                              sec: Math.max(1, total - Math.floor(totalMs(next) / 1000)),
+                              result: 'pending',
+                            })
+                            next.data.cycle = 0
+                            patch({ cycle: 0 })
+                            next.status = 'playing'
+                            next.since = clock.now()
+                            set(next)
+                          }}
+                        >
+                          自然节奏
+                        </button>
+                      )}
+                      {mode === '仅听引导' && (
+                        <button className="secondary" onClick={() => choose('文字')}>
+                          关闭语音
+                        </button>
+                      )}
+                      {wind && (
+                        <button className="secondary" onClick={() => setWind(false)}>
+                          关闭风声
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {breath && o.cycle > 0 && run.index < run.data.segments.length - 1 && (
+                    <Choices
+                      label="下一轮节奏"
+                      value={run.data.segments[run.index + 1]?.sec ?? p.sec}
+                      items={[
+                        [5, '吸 2 呼 3'],
+                        [7, '吸 3 呼 4'],
+                        [9, '吸 4 呼 5'],
+                      ]}
+                      change={(sec) => {
+                        const next = structuredClone(run)
+                        next.data.segments.slice(next.index + 1).forEach((s) => (s.sec = sec))
+                        set(next)
+                      }}
+                    />
+                  )}
+                  {active && tracked && !walk && !pose && (
+                    <small>本段为示范，已关闭相机，下个识别动作自动恢复。</small>
+                  )}
+                  {active && pose && p.move === 16 && (
+                    <small>动作顺序 · Y ↗ → T ↔ → W → 放下双臂</small>
+                  )}
+                  {notice && <small role="status">{notice}</small>}
+                  {!active && (
+                    <button
+                      className="secondary"
+                      onClick={() => {
+                        leave(!!saved)
+                      }}
+                    >
+                      放弃本次练习
+                    </button>
+                  )}
+                  {!breath && run.data.segments[run.index + 1] && (
+                    <small>下一步 · {run.data.segments[run.index + 1]!.name}</small>
+                  )}
+                </div>
+                <div className={immersive ? hud.dock : css.actions}>
                   <button onClick={() => update(active ? 'pause' : 'resume')}>
                     {active ? <Pause size={18} /> : <Play size={18} />}
                     {active ? '暂停' : '继续'}
@@ -1003,21 +1040,10 @@ export function Practice({
               </>
             )}
           </div>
+          {immersive && !run && <div className={hud.dock}>{launch}</div>}
         </div>
       )}
-      {!run && (
-        <details>
-          <summary>场景与数据来源</summary>雪落南理 · Dragon7，基于
-          Three.js。校园为近似表现，仅供虚拟游览。地图数据 ©{' '}
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-            OpenStreetMap 贡献者
-          </a>
-          （ODbL 1.0）。
-          <a href="./campus-snow.html" download="雪落南理-场景数据.html">
-            下载含数据与许可的场景源码
-          </a>
-        </details>
-      )}
+      {!run && breath && sources}
     </div>
   )
 }
